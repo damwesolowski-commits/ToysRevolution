@@ -8,3 +8,10 @@ MemoryCaptures/
 sysinfo.txt
 *.unitypackage
 .vs/
+
+# Pliki generowane przez Unity / edytory
+*.csproj
+*.sln
+*.slnx
+.vscode/
+.idea/
