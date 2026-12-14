@@ -25,3 +25,8 @@ MonoBehaviour:
     - {fileID: 11400000, guid: a26faf3a13a54a2896b61538dd65d640, type: 2}
     - {fileID: 11400000, guid: 9c6eda41df8640ed946dd2c8300612e8, type: 2}
     destroysTool: 1
+  - label: Mur
+    tile: {fileID: 11400000, guid: 594aaa3484164afda88f6ff41ef390dc, type: 2}
+    swings: 1
+    damagedStages: []
+    destroysTool: 0

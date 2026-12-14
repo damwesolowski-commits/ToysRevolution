@@ -169,6 +169,23 @@ public class PlayerMeleeAttack : MonoBehaviour
         CancelMovement();
     }
 
+    /// <summary>Czy pasek akcji jest naładowany (można wykonać akcję bronią, np. zbudować mur).</summary>
+    public bool IsActionReady()
+    {
+        GetAttackStats(out _, out float cd, out _);
+        return Time.time >= lastAttackTime + cd;
+    }
+
+    /// <summary>Wykonano akcję (np. budowę): pasek ładowania zaczyna się od zera.</summary>
+    public void StartActionCooldown()
+    {
+        GetAttackStats(out _, out float cd, out _);
+        lastAttackTime = Time.time;
+
+        if (cooldownBar != null)
+            cooldownBar.StartCooldown(cd);
+    }
+
     private void DoAttack()
     {
         // bierzemy staty z broni (lub pięści)

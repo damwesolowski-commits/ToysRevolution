@@ -63,6 +63,18 @@ public class GridPickupManager : MonoBehaviour
             pickupsByTile.Remove(tile);
     }
 
+    /// <summary>Czy na tym polu leży jakikolwiek przedmiot do podniesienia.</summary>
+    public bool HasPickupAt(Vector2Int tile)
+    {
+        if (!pickupsByTile.TryGetValue(tile, out var list) || list == null) return false;
+
+        for (int i = 0; i < list.Count; i++)
+        {
+            if (list[i] != null) return true;
+        }
+        return false;
+    }
+
     private void HandleUnitEnteredTile(GameObject unit, Vector2Int tile)
     {
         if (unit == null) return;

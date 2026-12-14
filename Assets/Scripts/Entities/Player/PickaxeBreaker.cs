@@ -6,7 +6,7 @@ using UnityEngine.Tilemaps;
 
 /// <summary>
 /// Rozbijanie przeszkód kilofem. Dodawany automatycznie do jednostki przez ClickToMove2D.
-/// PPM na rozbijalną przeszkodę: żołnierz podchodzi do niej i rozbija ją w jednej akcji
+/// LPM na rozbijalną przeszkodę: żołnierz podchodzi do niej i rozbija ją w jednej akcji
 /// (bez paska cooldownu); liczba machnięć i czasy pochodzą z BreakableTilesConfig.
 /// </summary>
 public class PickaxeBreaker : MonoBehaviour
@@ -38,7 +38,7 @@ public class PickaxeBreaker : MonoBehaviour
     }
 
     /// <summary>
-    /// Wywoływane po kliknięciu PPM. Zwraca true, jeśli kliknięto rozbijalną przeszkodę
+    /// Wywoływane po kliknięciu LPM. Zwraca true, jeśli kliknięto rozbijalną przeszkodę
     /// i jednostka ma kilof (wtedy rozpoczyna się rozbijanie).
     /// </summary>
     public bool TryStartBreaking(Vector3 worldClick)
@@ -62,6 +62,19 @@ public class PickaxeBreaker : MonoBehaviour
 
         routine = StartCoroutine(BreakRoutine(cell));
         return true;
+    }
+
+    /// <summary>Czy ta jednostka może teraz rozbić przeszkodę na polu we wskazanym miejscu (używane też do zmiany kursora).</summary>
+    public bool CanUseAt(Vector3 worldPos)
+    {
+        var tl = TileLogicManager.Instance;
+        if (tl == null || tl.groundTilemap == null || inventory == null || gridMover == null)
+            return false;
+
+        if (!inventory.TryGetWeaponAbility(out PickaxeAbility ability) || ability.breakableTiles == null)
+            return false;
+
+        return FindBreakable(tl, tl.groundTilemap.WorldToCell(worldPos), ability, out _, out _, out _);
     }
 
     /// <summary>Przerywa rozbijanie (np. przy nowym rozkazie ruchu lub ataku).</summary>
@@ -273,75 +286,6 @@ public class PickaxeBreaker : MonoBehaviour
     /// <summary>Po usunięciu kafelka: odśwież dane siatki i graf A*, żeby pole stało się przechodnie.</summary>
     private void OnTileRemoved(TileLogicManager tl, Vector3Int cell)
     {
-        tl.RefreshTileLogic(cell);
-
-        if (AstarPath.active == null) return;
-
-        var data = tl.gridData != null ? tl.gridData.GetCell((Vector2Int)cell) : null;
-        bool walkable = data == null || data.walkable;
-
-        Vector3 center = tl.groundTilemap.GetCellCenterWorld(cell);
-        // GraphUpdateObject w A* przy aktualizacji pola RESETUJE kary i tagi węzłów w jego okolicy
-        // (skały miały karę 1000000 – po aktualizacji spadała do 0 i A* zaczynał prowadzić trasy przez nie).
-        // Dlatego zapamiętujemy kary i tagi okolicy i po aktualizacji je przywracamy.
-        var savedNodes = new System.Collections.Generic.List<(Pathfinding.GraphNode node, uint penalty, uint tag)>();
-        Pathfinding.GraphNode clearedNode = null;
-        foreach (var graph in AstarPath.active.data.graphs)
-        {
-            var gg = graph as GridGraph;
-            if (gg == null) continue;
-            clearedNode = gg.GetNearest(center).node;
-            for (int dy = -5; dy <= 5; dy++)
-                for (int dx = -5; dx <= 5; dx++)
-                {
-                    var n = gg.GetNearest(center + new Vector3(dx, dy, 0)).node;
-                    if (n != null) savedNodes.Add((n, n.Penalty, n.Tag));
-                }
-        }
-
-        var guo = new GraphUpdateObject(new Bounds(center, new Vector3(0.4f, 0.4f, 1f)))
-        {
-            updatePhysics = false,
-            modifyWalkability = true,
-            setWalkability = walkable
-        };
-
-        AstarPath.active.UpdateGraphs(guo);
-        AstarPath.active.FlushGraphUpdates();
-
-        foreach (var sn in savedNodes)
-        {
-            if (sn.node == clearedNode) continue; // rozbite pole dostaje nową karę/tag niżej
-            sn.node.Penalty = sn.penalty;
-            sn.node.Tag = sn.tag;
-        }
-
-
-        // WAŻNE: pola przeszkód miały w grafie A* tag "Deadly" (są oznaczone jako zabijające).
-        // Samo odblokowanie pola nie wystarcza – ścieżki wielopolowe omijały je lub urywały się przed nim.
-        // Ustawiamy tag zgodnie z aktualnymi danymi pola (zwykle 0 = zwykłe pole).
-        var setter = GraphPenaltySetter.Instance;
-        uint deadlyTag = setter != null ? (uint)setter.deadlyTag : 1u;
-        uint spikesTag = setter != null ? (uint)setter.spikesTag : 2u;
-
-        uint newTag = 0u;
-        if (data != null)
-        {
-            if (data.isSpike) newTag = spikesTag;
-            else if (data.isDeadly) newTag = deadlyTag;
-        }
-
-        foreach (var graph in AstarPath.active.data.graphs)
-        {
-            var gridGraph = graph as GridGraph;
-            if (gridGraph == null) continue;
-
-            var node = gridGraph.GetNearest(center).node;
-            if (node != null) node.Tag = newTag;
-        }
-
-        // przelicz też karę za ruch (woda, mosty, soft-maski) dla tego pola
-        if (setter != null)
-            setter.RefreshPenaltyAtPosition(center);
+        GraphCellUpdater.OnCellChanged(tl, cell);
     }
 }

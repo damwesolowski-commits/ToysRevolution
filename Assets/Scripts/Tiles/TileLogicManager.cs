@@ -203,7 +203,7 @@ public class TileLogicManager : MonoBehaviour
             cellData.isSpike = false;
             cellData.isDeadly = false;
 
-            if (tileSpikes != null && spikesTiles != null)
+            if (tileSpikes != null && spikesTiles != null && !cellData.isObstacleHard && !cellData.isObstacleSoft)
             {
                 foreach (var spike in spikesTiles)
                 {
@@ -650,20 +650,23 @@ public class TileLogicManager : MonoBehaviour
             cellData.isDeadly = true;
         }
 
+        // Przeszkoda (np. mur zbudowany na polu z kolcami) zawsze wygrywa: pole zostaje nieprzechodnie
+        bool hasObstacle = cellData.isObstacleHard || cellData.isObstacleSoft;
+
         // 2) ARROWS — przechodnie + flaga isArrow
-        if (arrowsTilemap != null && arrowsTilemap.GetTile(cellPos) != null)
+        if (!hasObstacle && arrowsTilemap != null && arrowsTilemap.GetTile(cellPos) != null)
         {
             cellData.isArrow = true;
             cellData.walkable = true;
         }
 
         // 3) DEADLY / SPIKES — przechodnie, ale z obrażeniami
-        if (deadlyTilemap != null && deadlyTilemap.GetTile(cellPos) != null)
+        if (!hasObstacle && deadlyTilemap != null && deadlyTilemap.GetTile(cellPos) != null)
         {
             cellData.isDeadly = true;
             cellData.walkable = true;
         }
-        if (spikesTilemap != null && spikesTilemap.GetTile(cellPos) != null)
+        if (!hasObstacle && spikesTilemap != null && spikesTilemap.GetTile(cellPos) != null)
         {
             cellData.isSpike = true;
             cellData.isDeadly = true;
@@ -745,6 +748,9 @@ public class TileLogicManager : MonoBehaviour
     {
         if (cell == null) return false;
 
+        // Przeszkoda (np. zbudowany mur) zawsze blokuje skrzynię, nawet na polu do budowy
+        if (cell.isObstacleHard || cell.isObstacleSoft) return false;
+
         if (cell.isBuildField) return true;    // Pola do budowy
         if (cell.isSlippery) return true;      // Lód
         if (cell.hasButton) return true;       // Przycisk
@@ -755,6 +761,9 @@ public class TileLogicManager : MonoBehaviour
     public bool CanChestEnter(CellData cell)
     {
         if (cell == null) return false;
+
+        // Przeszkoda (np. zbudowany mur) zawsze blokuje skrzynię, nawet na polu do budowy
+        if (cell.isObstacleHard || cell.isObstacleSoft) return false;
 
         // Pola normalne
         if (cell.isBuildField) return true;

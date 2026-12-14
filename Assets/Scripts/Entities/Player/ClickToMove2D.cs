@@ -6,6 +6,7 @@ public class ClickToMove2D : MonoBehaviour
     [SerializeField] private GridMover gridMover;                  // ruch tej jednostki
     [SerializeField] private PlayerMeleeAttack playerMeleeAttack;  // jej atak
     [SerializeField] private SelectableHighlight selectable;       // info, czy jest zaznaczona
+    private BuilderBuilder builderBuilder;                           // budowanie muru (dodawany automatycznie)
     private PickaxeBreaker pickaxeBreaker;                         // rozbijanie przeszkód kilofem (dodawany automatycznie)
 
     private Camera mainCam;
@@ -27,11 +28,23 @@ public class ClickToMove2D : MonoBehaviour
         pickaxeBreaker = GetComponent<PickaxeBreaker>();
         if (pickaxeBreaker == null)
             pickaxeBreaker = gameObject.AddComponent<PickaxeBreaker>();
+
+        builderBuilder = GetComponent<BuilderBuilder>();
+        if (builderBuilder == null)
+            builderBuilder = gameObject.AddComponent<BuilderBuilder>();
     }
+
+    private const float ClickDragThreshold = 15f; // jak w SelectionManager: dalej = przeciąganie ramki zaznaczenia
+
+    private Vector2 leftPressScreen;
+    private bool leftPressOverUi;
 
     private void Update()
     {
-        // reagujemy tylko na PPM
+        // LPM = użycie zdolności broni (kilof, Budowniczy...)
+        HandleAbilityClick();
+
+        // PPM = ruch lub atak
         if (!Input.GetMouseButtonDown(1))
             return;
 
@@ -45,15 +58,46 @@ public class ClickToMove2D : MonoBehaviour
         if (TryIssueAttackCommand(clickPos))
         {
             if (pickaxeBreaker != null) pickaxeBreaker.Cancel();
+            if (builderBuilder != null) builderBuilder.Cancel();
             return;
         }
 
-        // 2) Kliknięcie w rozbijalną przeszkodę, gdy żołnierz ma kilof → rozbijanie
+        // 2) Jeśli nie kliknęliśmy w wroga → rozkaz ruchu na wskazane pole
+        IssueMoveCommand(clickPos);
+    }
+
+    /// <summary>
+    /// LPM (zwykłe kliknięcie, bez przeciągania ramki zaznaczenia) na polu, na którym zaznaczona jednostka
+    /// może użyć zdolności swojej broni: rozbicie przeszkody kilofem albo budowa muru.
+    /// </summary>
+    private void HandleAbilityClick()
+    {
+        if (Input.GetMouseButtonDown(0))
+        {
+            leftPressScreen = Input.mousePosition;
+            leftPressOverUi = UnityEngine.EventSystems.EventSystem.current != null &&
+                              UnityEngine.EventSystems.EventSystem.current.IsPointerOverGameObject();
+        }
+
+        if (!Input.GetMouseButtonUp(0))
+            return;
+
+        // klik w interfejs albo przeciąganie ramki zaznaczenia → to nie jest użycie zdolności
+        if (leftPressOverUi)
+            return;
+        if (Vector2.Distance(leftPressScreen, (Vector2)Input.mousePosition) > ClickDragThreshold)
+            return;
+
+        if (selectable != null && !selectable.IsSelected)
+            return;
+
+        Vector3 clickPos = GetWorldClickPosition();
+
         if (pickaxeBreaker != null && pickaxeBreaker.TryStartBreaking(clickPos))
             return;
 
-        // 3) Jeśli nie kliknęliśmy w wroga ani w przeszkodę → rozkaz ruchu
-        IssueMoveCommand(clickPos);
+        if (builderBuilder != null && builderBuilder.TryStartBuilding(clickPos))
+            return;
     }
 
     /// <summary>
@@ -102,6 +146,9 @@ public class ClickToMove2D : MonoBehaviour
         // nowy rozkaz ruchu przerywa rozbijanie
         if (pickaxeBreaker != null)
             pickaxeBreaker.Cancel();
+
+        if (builderBuilder != null)
+            builderBuilder.Cancel();
 
         // przerwij ewentualny tryb walki (StopCombat zatrzyma ruch i wyczyści kolejkę)
         if (playerMeleeAttack != null)

@@ -69,6 +69,20 @@ public class GridMover : MonoBehaviour
     private static readonly Dictionary<Vector2Int, GridMover> ReservedBy = new();
     private static readonly List<Vector2Int> s_tempTiles = new(16);
 
+    /// <summary>Czy na tym polu stoi (lub zaraz wejdzie) jakakolwiek jednostka albo skrzynia.</summary>
+    public static bool IsTileOccupiedOrReserved(Vector2Int tile)
+    {
+        return (OccupiedBy.TryGetValue(tile, out var occ) && occ != null)
+            || (ReservedBy.TryGetValue(tile, out var res) && res != null);
+    }
+
+    /// <summary>To samo co wyżej, ale pomija pole zajęte lub zarezerwowane przez wskazaną jednostkę (np. samego budowniczego).</summary>
+    public static bool IsTileOccupiedOrReservedByOther(Vector2Int tile, GridMover ignore)
+    {
+        return (OccupiedBy.TryGetValue(tile, out var occ) && occ != null && occ != ignore)
+            || (ReservedBy.TryGetValue(tile, out var res) && res != null && res != ignore);
+    }
+
     void Awake()
     {
         seeker = GetComponent<Seeker>();
