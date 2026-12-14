@@ -6,6 +6,7 @@ public class ClickToMove2D : MonoBehaviour
     [SerializeField] private GridMover gridMover;                  // ruch tej jednostki
     [SerializeField] private PlayerMeleeAttack playerMeleeAttack;  // jej atak
     [SerializeField] private SelectableHighlight selectable;       // info, czy jest zaznaczona
+    private PickaxeBreaker pickaxeBreaker;                         // rozbijanie przeszkód kilofem (dodawany automatycznie)
 
     private Camera mainCam;
 
@@ -21,6 +22,11 @@ public class ClickToMove2D : MonoBehaviour
 
         if (selectable == null)
             selectable = GetComponent<SelectableHighlight>();
+
+        // komponent do rozbijania kilofem – dodajemy sami, żeby nie trzeba było zmieniać prefabu
+        pickaxeBreaker = GetComponent<PickaxeBreaker>();
+        if (pickaxeBreaker == null)
+            pickaxeBreaker = gameObject.AddComponent<PickaxeBreaker>();
     }
 
     private void Update()
@@ -37,9 +43,16 @@ public class ClickToMove2D : MonoBehaviour
 
         // 1) Najpierw spróbuj wydać rozkaz ataku
         if (TryIssueAttackCommand(clickPos))
+        {
+            if (pickaxeBreaker != null) pickaxeBreaker.Cancel();
+            return;
+        }
+
+        // 2) Kliknięcie w rozbijalną przeszkodę, gdy żołnierz ma kilof → rozbijanie
+        if (pickaxeBreaker != null && pickaxeBreaker.TryStartBreaking(clickPos))
             return;
 
-        // 2) Jeśli nie kliknęliśmy w wroga → rozkaz ruchu
+        // 3) Jeśli nie kliknęliśmy w wroga ani w przeszkodę → rozkaz ruchu
         IssueMoveCommand(clickPos);
     }
 
@@ -86,6 +99,10 @@ public class ClickToMove2D : MonoBehaviour
     /// </summary>
     private void IssueMoveCommand(Vector3 clickPos)
     {
+        // nowy rozkaz ruchu przerywa rozbijanie
+        if (pickaxeBreaker != null)
+            pickaxeBreaker.Cancel();
+
         // przerwij ewentualny tryb walki (StopCombat zatrzyma ruch i wyczyści kolejkę)
         if (playerMeleeAttack != null)
         {

@@ -31,6 +31,18 @@ public class UnitInventory : MonoBehaviour
         OnWeaponChanged?.Invoke(equippedWeapon);
     }
 
+    /// <summary>
+    /// Zabiera broń z ręki (np. gdy kilof zniszczył się po rozbiciu betonu).
+    /// Żołnierz zostaje bez broni (używa pięści).
+    /// </summary>
+    public void ClearWeapon()
+    {
+        if (equippedWeapon == null) return;
+
+        equippedWeapon = null;
+        OnWeaponChanged?.Invoke(null);
+    }
+
     // ========== ITEM ==========
     public bool HasItem() => carriedItem != null && carriedItemCount > 0;
 
@@ -110,6 +122,23 @@ public class UnitInventory : MonoBehaviour
         if (!CanPickupItems) return false;
         return TryAddItem(item, amount);
     }
+    /// <summary>Zwraca zdolność danego typu z aktualnie trzymanej broni (jeśli ją ma).</summary>
+    public bool TryGetWeaponAbility<T>(out T ability) where T : WeaponAbility
+    {
+        ability = null;
+        if (equippedWeapon == null || equippedWeapon.abilities == null) return false;
+
+        for (int i = 0; i < equippedWeapon.abilities.Length; i++)
+        {
+            if (equippedWeapon.abilities[i] is T found)
+            {
+                ability = found;
+                return true;
+            }
+        }
+        return false;
+    }
+
     public bool HasWeaponAbility<T>() where T : WeaponAbility
     {
         if (equippedWeapon == null) return false;

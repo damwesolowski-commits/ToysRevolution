@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f823f5cd927347a8858778b3deb852d6, type: 3}
+  m_Name: Pickaxe_BreakableTiles
+  m_EditorClassIdentifier: Assembly-CSharp::BreakableTilesConfig
+  entries:
+  - label: Skala
+    tile: {fileID: 11400000, guid: 8b25eade95ed62a44b09f7e46f8bbf8c, type: 2}
+    swings: 2
+    damagedStages: []
+    destroysTool: 0
+  - label: Beton
+    tile: {fileID: 11400000, guid: 9a64ef6caff62964aa47a1e23250fe2d, type: 2}
+    swings: 3
+    damagedStages:
+    - {fileID: 11400000, guid: a26faf3a13a54a2896b61538dd65d640, type: 2}
+    - {fileID: 11400000, guid: 9c6eda41df8640ed946dd2c8300612e8, type: 2}
+    destroysTool: 1
