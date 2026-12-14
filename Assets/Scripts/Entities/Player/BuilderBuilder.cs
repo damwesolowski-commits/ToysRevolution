@@ -50,7 +50,7 @@ public class BuilderBuilder : MonoBehaviour
         Vector3Int cell = tl.groundTilemap.WorldToCell(worldClick);
 
         // przy samym budowaniu obowiązuje ścisła zasada: nikt (także ten żołnierz) nie stoi na polu
-        if (!CanBuildAt(tl, cell))
+        if (!CanBuildOrRebuildAt(tl, cell, null))
             return false;
 
         Cancel();
@@ -70,11 +70,11 @@ public class BuilderBuilder : MonoBehaviour
             inventory == null || gridMover == null)
             return false;
 
-        if (!inventory.TryGetWeaponAbility(out BuilderAbility ability) || ability.wallTile == null)
+        if (!inventory.TryGetWeaponAbility(out BuilderAbility ability))
             return false;
 
         // do kursora: pole zajęte/zarezerwowane przez tego samego żołnierza (idzie na nie po PPM) nadal się liczy
-        return CanBuildAt(tl, tl.groundTilemap.WorldToCell(worldPos), gridMover);
+        return CanBuildOrRebuildAt(tl, tl.groundTilemap.WorldToCell(worldPos), gridMover);
     }
 
     /// <summary>Przerywa budowanie (np. przy nowym rozkazie ruchu lub ataku).</summary>
@@ -116,7 +116,7 @@ public class BuilderBuilder : MonoBehaviour
                 idle = gridMover.IsMoving() ? 0f : idle + Time.deltaTime;
 
                 if (elapsed > approachTimeout || idle > maxIdleWhileApproaching ||
-                    IsUnitDead() || !CanBuildAt(tl, cell))
+                    IsUnitDead() || !CanBuildOrRebuildAt(tl, cell, null))
                 {
                     if (logDebug) Debug.Log("[BuilderBuilder] Nie udało się podejść do miejsca budowy.");
                     routine = null;
@@ -155,7 +155,7 @@ public class BuilderBuilder : MonoBehaviour
             yield break;
         }
 
-        float perBuild = Mathf.Max(0.1f, ability.secondsPerBuild);
+        float perBuild = Mathf.Max(0.1f, IsHoleAt(cell) ? ability.secondsPerDig : ability.secondsPerBuild);
         float t = 0f;
         while (t < perBuild)
         {
@@ -171,6 +171,38 @@ public class BuilderBuilder : MonoBehaviour
         // ostatnie sprawdzenie tuż przed postawieniem muru
         if (!StillValid(tl, cell, out ability))
         {
+            routine = null;
+            yield break;
+        }
+
+        // 4b) DZIURA: zasyp otwartą albo odkop zasypaną
+        var hole = Hole.GetAt((Vector2Int)cell);
+        if (hole != null)
+        {
+            finishing = true;
+            hole.Toggle();
+
+            if (logDebug) Debug.Log($"[BuilderBuilder] Dziura na polu {cell}: {(hole.IsOpen ? "odkopana" : "zasypana")}.");
+
+            if (melee != null) melee.StartActionCooldown();
+
+            finishing = false;
+            routine = null;
+            yield break;
+        }
+
+        // 4a) ODBUDUJ MOST (pole po zawalonym moście)
+        var collapsed = BridgeFalling.GetCollapsedAt((Vector2Int)cell);
+        if (collapsed != null)
+        {
+            finishing = true;
+            collapsed.Rebuild();
+
+            if (logDebug) Debug.Log($"[BuilderBuilder] Odbudowano most na polu {cell}.");
+
+            if (melee != null) melee.StartActionCooldown();
+
+            finishing = false;
             routine = null;
             yield break;
         }
@@ -203,8 +235,37 @@ public class BuilderBuilder : MonoBehaviour
         ability = null;
         if (IsUnitDead()) return false;
         if (!IsInRange((Vector2Int)cell)) return false;
-        if (!CanBuildAt(tl, cell)) return false;
-        return inventory.TryGetWeaponAbility(out ability) && ability.wallTile != null;
+        if (!CanBuildOrRebuildAt(tl, cell, null)) return false;
+        if (!inventory.TryGetWeaponAbility(out ability)) return false;
+
+        // mur wymaga kafelka muru w zdolności; odbudowa mostu i dziury go nie potrzebują
+        return IsBridgeRebuild(cell) || IsHoleAt(cell) || ability.wallTile != null;
+    }
+
+    private static bool IsHoleAt(Vector3Int cell)
+    {
+        return Hole.GetAt((Vector2Int)cell) != null;
+    }
+
+    private static bool IsBridgeRebuild(Vector3Int cell)
+    {
+        return BridgeFalling.GetCollapsedAt((Vector2Int)cell) != null;
+    }
+
+    /// <summary>
+    /// Czy na tym polu można coś zbudować: mur na polu do budowy albo odbudować zawalony most.
+    /// ignoreUnit = jednostka, której zajmowanie/rezerwacja pola nie przeszkadza (tylko dla kursora).
+    /// </summary>
+    private bool CanBuildOrRebuildAt(TileLogicManager tl, Vector3Int cell, GridMover ignoreUnit)
+    {
+        // zawalony most do odbudowy albo dziura do zasypania/odkopania
+        if (IsBridgeRebuild(cell) || IsHoleAt(cell))
+            return !GridMover.IsTileOccupiedOrReservedByOther((Vector2Int)cell, ignoreUnit);
+
+        if (!inventory.TryGetWeaponAbility(out BuilderAbility ability) || ability.wallTile == null)
+            return false;
+
+        return CanBuildAt(tl, cell, ignoreUnit);
     }
 
     private bool IsUnitDead() => health != null && health.CurrentHP <= 0;

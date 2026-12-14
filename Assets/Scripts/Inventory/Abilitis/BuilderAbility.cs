@@ -13,4 +13,7 @@ public class BuilderAbility : WeaponAbility
 
     [Min(0.1f), Tooltip("Ile sekund trwa budowa jednego muru")]
     public float secondsPerBuild = 1f;
+
+    [Min(0.1f), Tooltip("Ile sekund trwa zasypanie albo odkopanie jednej dziury")]
+    public float secondsPerDig = 2f;
 }

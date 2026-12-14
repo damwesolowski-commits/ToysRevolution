@@ -85,6 +85,17 @@ public class TileLogicManager : MonoBehaviour
     // 🟢 Pamiętamy, które pola są czasowo neutralizowane przez mosty
     private HashSet<Vector3Int> neutralizedTiles = new();
 
+    // Pola z otwartą dziurą (obiekt Hole): zabijają jednostkę, która na nie wejdzie
+    private readonly HashSet<Vector3Int> openHoleCells = new();
+
+    public void SetOpenHole(Vector3Int cell, bool open)
+    {
+        if (open) openHoleCells.Add(cell);
+        else openHoleCells.Remove(cell);
+    }
+
+    public bool IsOpenHole(Vector3Int cell) => openHoleCells.Contains(cell);
+
     // 🔹 Sprawdza, czy dane pole jest zneutralizowane
     public bool IsTileNeutralized(Vector3 worldPos)
     {
@@ -259,6 +270,13 @@ public class TileLogicManager : MonoBehaviour
             // Player / Enemy nie mogą na nią wejść
             cellData.walkable = false;
         }
+        // 🕳️ Otwarta dziura (obiekt Hole) – pole przechodnie, ale śmiertelne
+        if (openHoleCells.Contains(cell))
+        {
+            cellData.walkable = true;
+            cellData.isDeadly = true;
+        }
+
         return cellData;
     }
 
@@ -672,6 +690,13 @@ public class TileLogicManager : MonoBehaviour
             cellData.isDeadly = true;
             cellData.walkable = true;
         }
+        // 🕳️ Otwarta dziura (obiekt Hole)
+        if (!hasObstacle && openHoleCells.Contains(cellPos))
+        {
+            cellData.walkable = true;
+            cellData.isDeadly = true;
+        }
+
         // === REAKCJA NA ZMIANĘ POLA, GDY KTOŚ JUŻ NA NIM STOI ===
         Vector3 center = new Vector3(cellPos.x + 0.5f, cellPos.y + 0.5f, 0f);
         var hits = Physics2D.OverlapPointAll(center);

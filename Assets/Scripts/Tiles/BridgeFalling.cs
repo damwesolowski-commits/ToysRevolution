@@ -1,5 +1,6 @@
 ﻿using UnityEngine;
 using UnityEngine.Tilemaps;
+using System.Collections.Generic;
 
 [RequireComponent(typeof(SpriteRenderer))]
 [RequireComponent(typeof(BoxCollider2D))]
@@ -18,6 +19,26 @@ public class BridgeFalling : MonoBehaviour
     private bool isTriggered = false;
     private bool isCollapsed = false;
     private float timer = 0f;
+    private Sprite originalSprite;   // wygląd całego mostu (do odbudowy)
+
+    // Rejestr mostów po polach siatki – po to, żeby Budowniczy mógł znaleźć zawalony most do odbudowy
+    private static readonly Dictionary<Vector2Int, BridgeFalling> Registry = new();
+    private Vector2Int registeredCell;
+
+    /// <summary>Czy ten most jest teraz zawalony (pole czeka na odbudowę).</summary>
+    public bool IsCollapsed => isCollapsed;
+
+    /// <summary>Zwraca zawalony most stojący na tym polu (albo null).</summary>
+    public static BridgeFalling GetCollapsedAt(Vector2Int cell)
+    {
+        return Registry.TryGetValue(cell, out var b) && b != null && b.isCollapsed ? b : null;
+    }
+
+    void OnDestroy()
+    {
+        if (Registry.TryGetValue(registeredCell, out var b) && b == this)
+            Registry.Remove(registeredCell);
+    }
 
     private TileLogicManager tileLogic;
     private GraphPenaltySetter graphPenaltySetter;
@@ -30,6 +51,11 @@ public class BridgeFalling : MonoBehaviour
         // 🔹 Ustal pozycję mostu na siatce
         Vector3Int bridgeCell = tileLogic.groundTilemap.WorldToCell(transform.position);
         Vector2Int gridPos = (Vector2Int)bridgeCell;
+
+        var srStart = GetComponent<SpriteRenderer>();
+        if (srStart != null) originalSprite = srStart.sprite;
+        registeredCell = gridPos;
+        Registry[gridPos] = this;
 
         // 🔹 Pobierz lub utwórz dane komórki w GridData
         var cell = tileLogic.gridData.GetCell(gridPos);
@@ -194,6 +220,50 @@ public class BridgeFalling : MonoBehaviour
             sr.sprite = brokenSprite;
         }
         //Debug.Log($"💥 Most {name} zawalił się!");
+    }
+
+    /// <summary>
+    /// Odbudowa mostu przez Budowniczego: most znowu jest cały, neutralizuje pole pod sobą
+    /// i zawali się ponownie po wejściu jednostki.
+    /// </summary>
+    public void Rebuild()
+    {
+        if (!isCollapsed) return;
+
+        isCollapsed = false;
+        isTriggered = false;
+        timer = 0f;
+
+        var sr = GetComponent<SpriteRenderer>();
+        var col = GetComponent<BoxCollider2D>();
+        if (sr != null)
+        {
+            sr.enabled = true;
+            if (originalSprite != null) sr.sprite = originalSprite;
+        }
+        if (col != null) col.enabled = true;
+
+        if (animator != null)
+        {
+            animator.Rebind();
+            animator.Update(0f);
+        }
+
+        // most znowu neutralizuje pole pod sobą (woda/deadly)
+        tileLogic.SetTileNeutralized(transform.position, true);
+
+        var cell = tileLogic.GetCellDataAt(transform.position);
+        if (cell != null)
+        {
+            cell.walkable = true;
+            cell.isBridge = true;
+            cell.isDeadly = false;
+            cell.isObstacleHard = false;
+            cell.isObstacleSoft = false;
+        }
+
+        if (GraphPenaltySetter.Instance != null)
+            GraphPenaltySetter.Instance.RefreshPenaltyAtPosition(transform.position);
     }
 
     public void TriggerCollapse()
