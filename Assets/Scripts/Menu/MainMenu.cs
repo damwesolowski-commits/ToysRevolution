@@ -5,13 +5,17 @@ using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 /// <summary>
-/// Menu główne: Kampania / Edytor map / Wyjście. Kampania → wybór krainy → wybór etapu (wg GDD).
+/// Menu główne: Kampania / Wczytaj grę / Edytor map / Wyjście. Kampania → wybór krainy → wybór etapu (wg GDD).
 /// Cały interfejs buduje się kodem (jak panel gry), obsługa myszy bez EventSystemu.
 /// Wystarczy obiekt z tym komponentem w scenie „MainMenu” (tworzy ją skrypt edytora MainMenuSceneBuilder).
 /// </summary>
 public class MainMenu : MonoBehaviour
 {
     public const string EditorSceneName = "MapEditor";
+    public const string SceneName = "MainMenu";
+
+    /// <summary>Ustawiane przy powrocie z etapu: menu od razu pokazuje wybór etapu tej krainy (-1 = zwykłe menu główne).</summary>
+    public static int ReturnToWorld = -1;
 
     private enum Screen { Main, Worlds, Stages }
 
@@ -31,6 +35,7 @@ public class MainMenu : MonoBehaviour
     private int selectedWorld;
     private Text toast;
     private float toastUntil;
+    private int panelFrame = -10;
 
     private void Awake()
     {
@@ -52,7 +57,17 @@ public class MainMenu : MonoBehaviour
         scaler.referenceResolution = new Vector2(1920, 1080);
         scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
         scaler.matchWidthOrHeight = 1f;
-        Show(Screen.Main);
+        if (ReturnToWorld >= 0 && ReturnToWorld < CampaignData.Worlds.Length)
+        {
+            selectedWorld = ReturnToWorld;
+            ReturnToWorld = -1;
+            Show(Screen.Stages);
+        }
+        else
+        {
+            ReturnToWorld = -1;
+            Show(Screen.Main);
+        }
     }
 
     // ---------------- ekrany ----------------
@@ -83,9 +98,10 @@ public class MainMenu : MonoBehaviour
     {
         Label(screenRoot.transform, "TOYS REVOLUTION", 130, new Vector2(0, 290), new Vector2(1600, 180), HudUi.Cream);
         Label(screenRoot.transform, "Rewolucja zabawek", 40, new Vector2(0, 190), new Vector2(1000, 60), HudUi.Panel);
-        MakeButton("Kampania", new Vector2(0, 40), new Vector2(560, 110), OpenCampaign);
-        MakeButton("Edytor map", new Vector2(0, -100), new Vector2(560, 110), OpenEditor);
-        MakeButton("Wyjście", new Vector2(0, -240), new Vector2(560, 110), Quit);
+        MakeButton("Kampania", new Vector2(0, 70), new Vector2(560, 100), OpenCampaign);
+        MakeButton("Wczytaj grę", new Vector2(0, -50), new Vector2(560, 100), () => SaveLoadPanel.Open(SaveLoadPanel.Mode.Load));
+        MakeButton("Edytor map", new Vector2(0, -170), new Vector2(560, 100), OpenEditor);
+        MakeButton("Wyjście", new Vector2(0, -290), new Vector2(560, 100), Quit);
     }
 
     private void BuildWorlds()
@@ -178,6 +194,8 @@ public class MainMenu : MonoBehaviour
             Toast("Ten etap jest jeszcze w przygotowaniu.");
             return;
         }
+        CampaignData.CurrentWorld = selectedWorld;
+        CampaignData.CurrentStage = stage;
         SceneManager.LoadScene(scene);
     }
 
@@ -212,6 +230,10 @@ public class MainMenu : MonoBehaviour
     private void Update()
     {
         if (toast != null && toast.text.Length > 0 && Time.unscaledTime > toastUntil) toast.text = "";
+
+        // okno „Wczytaj grę” jest na wierzchu; klatkę po jego zamknięciu jeszcze nie reagujemy
+        if (SaveLoadPanel.IsOpen) { panelFrame = Time.frameCount; return; }
+        if (Time.frameCount <= panelFrame + 1) return;
 
         if (Input.GetKeyDown(KeyCode.Escape))
         {

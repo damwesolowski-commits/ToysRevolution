@@ -34,6 +34,54 @@ public static class CampaignData
         new World { name = "Finał",                   stages = 1, color = HudUi.Hex(0xc8832c) },
     };
 
+    // ---------- aktualnie grany etap (ustawia menu; przy uruchomieniu sceny wprost: Trening, etap 1) ----------
+    public static int CurrentWorld = 0;
+    public static int CurrentStage = 1;
+
+    public static string StageTitle(int world, int stage)
+    {
+        string w = Worlds[world].name;
+        if (stage == SecretStage) return w + " – tajny etap";
+        if (stage == SuperSecretStage) return w + " – supertajny etap";
+        return w + " – etap " + stage;
+    }
+
+    /// <summary>Następny etap kampanii po zwykłym etapie (kolejny w krainie albo pierwszy w następnej). False, gdy to koniec.</summary>
+    public static bool TryGetNext(int world, int stage, out int nextWorld, out int nextStage)
+    {
+        nextWorld = world; nextStage = stage;
+        if (stage < 1) return false;
+        if (stage < Worlds[world].stages) { nextStage = stage + 1; return true; }
+        if (world + 1 < Worlds.Length) { nextWorld = world + 1; nextStage = 1; return true; }
+        return false;
+    }
+
+    /// <summary>
+    /// Zapisuje wynik ukończonego etapu: ukończenie, gwiazdki (najlepszy wynik) i dostarczony tajemny kod.
+    /// Zwraca true, jeśli właśnie odblokował się tajny etap tej krainy (komplet kodów ze wszystkich etapów).
+    /// </summary>
+    public static bool RecordStageResult(int world, int stage, int starsFound, bool secretCodeDelivered)
+    {
+        MarkStageDone(world, stage);
+        if (stage < 1) return false;
+
+        string starsKey = "TR_stars_" + world + "_" + stage;
+        if (starsFound > PlayerPrefs.GetInt(starsKey, 0)) PlayerPrefs.SetInt(starsKey, starsFound);
+        if (secretCodeDelivered) PlayerPrefs.SetInt("TR_code_" + world + "_" + stage, 1);
+
+        bool newlyUnlocked = false;
+        var w = Worlds[world];
+        if (w.hasSecretStage && PlayerPrefs.GetInt("TR_unlock_" + world + "_" + SecretStage, 0) == 0)
+        {
+            bool all = true;
+            for (int i = 1; i <= w.stages; i++)
+                if (PlayerPrefs.GetInt("TR_code_" + world + "_" + i, 0) != 1) { all = false; break; }
+            if (all) { UnlockSecret(world, SecretStage); newlyUnlocked = true; }
+        }
+        PlayerPrefs.Save();
+        return newlyUnlocked;
+    }
+
     public const int SecretStage = -1;
     public const int SuperSecretStage = -2;
 

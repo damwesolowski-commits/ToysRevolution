@@ -12,6 +12,7 @@ public class UnitDeathHandler : MonoBehaviour, IUndoAware
 
     private Health health;
     private bool isDead;
+    public bool IsDead => isDead;
 
     // przyczyna śmierci (animacja). Cios / wybuch ustawiają ją tuż przed śmiercią.
     private DeathCause pendingCause = DeathCause.Other;

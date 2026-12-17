@@ -23,6 +23,9 @@ public abstract class ButtonBase : MonoBehaviour
     // 🧍 Lista jednostek aktualnie stojących na przycisku
     private readonly System.Collections.Generic.List<GameObject> occupants = new();
 
+    /// <summary>Jednostki stojące teraz na przycisku (tylko do odczytu, dla klas pochodnych).</summary>
+    protected System.Collections.Generic.IReadOnlyList<GameObject> Occupants => occupants;
+
     protected virtual void Awake()
     {
         spriteRenderer = GetComponent<SpriteRenderer>();

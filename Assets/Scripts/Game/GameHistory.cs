@@ -41,7 +41,7 @@ public interface IUndoAware
 ///  - rozkazy wydane w odstępie krótszym niż MergeSeconds liczą się jako jeden krok, historia ma MaxSteps kroków.
 /// Tworzy się sam w scenie gry (tam, gdzie jest TileLogicManager).
 /// </summary>
-public sealed class GameHistory : MonoBehaviour
+public sealed partial class GameHistory : MonoBehaviour
 {
     public const int MaxSteps = 20;
     public const float MergeSeconds = 2f;
@@ -49,6 +49,7 @@ public sealed class GameHistory : MonoBehaviour
     /// <summary>Skrypty, których system cofania nie dotyka (interfejs, sterowanie, efekty, obiekty pomocnicze).</summary>
     private static readonly HashSet<string> IgnoredTypes = new HashSet<string>
     {
+        "StageFlow", "SaveSystem", "SaveLoadPanel", "MainMenu",
         "GameHistory", "GameHud", "HudMinimap", "GameHudSettings", "CombatFxSettings", "DamageNumbers",
         "CameraController", "MouseGridPosition", "TileCursorController", "AbilityCursor",
         "SelectionManager", "SelectableHighlight", "RingPulseEffect", "UnitBackpackPopup", "ShowHealthBarOnClick",
@@ -197,6 +198,7 @@ public sealed class GameHistory : MonoBehaviour
     {
         instance = this;
         scene = gameObject.scene;
+        RegisterSceneObjects();   // identyfikatory obiektów sceny dla zapisu gry do pliku
     }
 
     private void Start()
