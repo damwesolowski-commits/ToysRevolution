@@ -45,6 +45,18 @@ public static class ColorBlockRegistryLabelsDrawer
         Handles.EndGUI();
     }
 
+    /// <summary>
+    /// Pozycja punktu świata w układzie GUI okna sceny (w punktach, nie pikselach – poprawnie na ekranach Retina).
+    /// False, gdy punkt jest za kamerą.
+    /// </summary>
+    private static bool ToGui(Camera cam, Vector3 world, out Vector2 gui)
+    {
+        gui = Vector2.zero;
+        if (cam.WorldToViewportPoint(world).z < 0) return false;
+        gui = HandleUtility.WorldToGUIPoint(world);
+        return true;
+    }
+
     private static void DrawBlockLabels(ColorBlock[] objects, Camera cam, GUIStyle baseStyle)
     {
         foreach (var obj in objects)
@@ -54,13 +66,10 @@ public static class ColorBlockRegistryLabelsDrawer
             if (id < 0) continue;
 
             Vector3 worldPos = obj.transform.position + Vector3.up * 0.6f;
-            Vector3 screenPos = cam.WorldToScreenPoint(worldPos);
-            if (screenPos.z < 0) continue;
+            if (!ToGui(cam, worldPos, out Vector2 labelPos)) continue;
 
             var style = new GUIStyle(baseStyle);
             style.normal.textColor = Color.white;
-
-            Vector2 labelPos = new Vector2(screenPos.x, cam.pixelHeight - screenPos.y);
             GUI.Label(new Rect(labelPos.x - 10, labelPos.y - 10, 40, 20), id.ToString(), style);
         }
     }
@@ -80,14 +89,11 @@ public static class ColorBlockRegistryLabelsDrawer
                           : Color.white;
 
             Vector3 worldPos = obj.transform.position + Vector3.up * 0.6f;
-            Vector3 screenPos = cam.WorldToScreenPoint(worldPos);
-            if (screenPos.z < 0) continue;
+            if (!ToGui(cam, worldPos, out Vector2 labelPos)) continue;
 
             var style = new GUIStyle(baseStyle);
             style.normal.textColor = color;
             Handles.color = color;
-
-            Vector2 labelPos = new Vector2(screenPos.x, cam.pixelHeight - screenPos.y);
             GUI.Label(new Rect(labelPos.x - 10, labelPos.y - 10, 40, 20), id.ToString(), style);
         }
     }
@@ -103,14 +109,11 @@ public static class ColorBlockRegistryLabelsDrawer
             Color color = new Color(1f, 0.85f, 0.1f);
 
             Vector3 worldPos = arrow.transform.position + Vector3.up * 0.6f;
-            Vector3 screenPos = cam.WorldToScreenPoint(worldPos);
-            if (screenPos.z < 0) continue;
+            if (!ToGui(cam, worldPos, out Vector2 labelPos)) continue;
 
             var style = new GUIStyle(baseStyle);
             style.normal.textColor = color;
             Handles.color = color;
-
-            Vector2 labelPos = new Vector2(screenPos.x, cam.pixelHeight - screenPos.y);
             GUI.Label(new Rect(labelPos.x - 10, labelPos.y - 10, 40, 20), id.ToString(), style);
         }
     }
@@ -126,13 +129,10 @@ public static class ColorBlockRegistryLabelsDrawer
             Color color = new Color(0.2f, 0.6f, 1f);
 
             Vector3 worldPos = obj.transform.position + Vector3.up * 0.6f;
-            Vector3 screenPos = cam.WorldToScreenPoint(worldPos);
-            if (screenPos.z < 0) continue;
+            if (!ToGui(cam, worldPos, out Vector2 labelPos)) continue;
 
             var style = new GUIStyle(baseStyle);
             style.normal.textColor = color;
-
-            Vector2 labelPos = new Vector2(screenPos.x, cam.pixelHeight - screenPos.y);
             GUI.Label(
                 new Rect(labelPos.x - 10, labelPos.y - 10, 40, 20),
                 id.ToString(),
@@ -164,8 +164,7 @@ public static class ColorBlockRegistryLabelsDrawer
 
             // Pozycja: środek przycisku
             Vector3 worldPos = btn.transform.position;
-            Vector3 screenPos = cam.WorldToScreenPoint(worldPos);
-            if (screenPos.z < 0) continue;
+            if (!ToGui(cam, worldPos, out Vector2 labelPos)) continue;
 
             string text = $"{longest:0.#}";
 
@@ -177,8 +176,6 @@ public static class ColorBlockRegistryLabelsDrawer
                 fontStyle = FontStyle.Bold
             };
             style.normal.textColor = Color.red;
-
-            Vector2 labelPos = new Vector2(screenPos.x, cam.pixelHeight - screenPos.y);
             Rect rect = new Rect(labelPos.x - 25, labelPos.y - 10, 60, 20);
 
             GUI.Label(rect, text, style);
@@ -199,8 +196,7 @@ public static class ColorBlockRegistryLabelsDrawer
 
             // Pozycja: środek bloku
             Vector3 worldPos = block.transform.position;
-            Vector3 screenPos = cam.WorldToScreenPoint(worldPos);
-            if (screenPos.z < 0) continue;
+            if (!ToGui(cam, worldPos, out Vector2 labelPos)) continue;
 
             string text = $"{total:0.#}";
 
@@ -211,8 +207,6 @@ public static class ColorBlockRegistryLabelsDrawer
                 fontStyle = FontStyle.Bold
             };
             style.normal.textColor = Color.red;
-
-            Vector2 labelPos = new Vector2(screenPos.x, cam.pixelHeight - screenPos.y);
             Rect rect = new Rect(labelPos.x - 25, labelPos.y - 10, 60, 20);
 
             GUI.Label(rect, text, style);
