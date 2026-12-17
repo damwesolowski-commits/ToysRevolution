@@ -30,7 +30,7 @@ public class MilkPickup : GridPickupBase
             AudioSource.PlayClipAtPoint(healSound, transform.position);
 
         // 🧼 Usuń mleko
-        Destroy(gameObject);
+        GameHistory.Retire(gameObject);   // znika z gry, ale „Cofnij” może je przywrócić
         return true;
     }
 }

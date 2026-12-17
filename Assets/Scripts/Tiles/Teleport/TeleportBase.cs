@@ -2,7 +2,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-public abstract class TeleportBase : MonoBehaviour
+public abstract class TeleportBase : MonoBehaviour, IUndoAware
 {
     [Header("Group Settings")]
     public int groupId;
@@ -36,6 +36,7 @@ public abstract class TeleportBase : MonoBehaviour
     // ───────────────────────────────
     public void HandleTeleport(GameObject unit)
     {
+        if (!isActiveAndEnabled) return;   // zużyty teleport jednorazowy jest odłożony (nieaktywny)
         if (!CanTeleportFromThis()) return;
 
         StartCoroutine(TeleportRoutine(unit));
@@ -100,6 +101,17 @@ public abstract class TeleportBase : MonoBehaviour
         return true;
     }
 
+    // Teleportacje w toku trzymamy w polach (a nie w korutynie), żeby „Cofnij” mogło je dokończyć.
+    protected class PendingTeleport
+    {
+        public GameObject unit;
+        public SpriteRenderer[] renders;
+        public bool[] wasEnabled;
+        public bool playerWasSelected;
+        public float remaining;          // ile zostało do pojawienia się jednostki na wyjściu
+    }
+    private readonly List<PendingTeleport> pending = new List<PendingTeleport>();
+
     protected virtual IEnumerator TeleportRoutine(GameObject unit)
     {
         // 1) Czy jednostka była zaznaczona? (do kamery)
@@ -129,8 +141,29 @@ public abstract class TeleportBase : MonoBehaviour
             renders[i].enabled = false;
         }
 
-        // 5) 2 sekundy
-        yield return new WaitForSeconds(2f);
+        // 5) 2 sekundy, potem wyjście
+        var p = new PendingTeleport
+        {
+            unit = unit, renders = renders, wasEnabled = wasEnabled,
+            playerWasSelected = playerWasSelected, remaining = 2f
+        };
+        pending.Add(p);
+        yield return FinishTeleport(p);
+    }
+
+    private IEnumerator FinishTeleport(PendingTeleport p)
+    {
+        while (p.remaining > 0f)
+        {
+            p.remaining -= Time.deltaTime;
+            yield return null;
+        }
+        pending.Remove(p);
+
+        GameObject unit = p.unit;
+        if (unit == null) yield break;
+        GridMover mover = unit.GetComponent<GridMover>();
+        if (mover == null) yield break;
 
         // 6) Pobierz rejestr odpowiedni dla TEGO typu teleportu
         var registry = Registry;
@@ -162,14 +195,14 @@ public abstract class TeleportBase : MonoBehaviour
         mover.TeleportTo(exitPos);
 
         // 9) Kamera tylko jeśli Player był zaznaczony
-        if (playerWasSelected && unit.CompareTag("Player"))
+        if (p.playerWasSelected && unit.CompareTag("Player"))
             FocusCamera(exitPos);
 
         // 10) Przywróć poprzedni stan rendererów
-        for (int i = 0; i < renders.Length; i++)
+        for (int i = 0; i < p.renders.Length; i++)
         {
-            if (renders[i] != null)
-                renders[i].enabled = wasEnabled[i];
+            if (p.renders[i] != null)
+                p.renders[i].enabled = p.wasEnabled[i];
         }
 
         // 11) Włącz ruch
@@ -178,10 +211,13 @@ public abstract class TeleportBase : MonoBehaviour
         // 12) Dźwięk wyjścia
         PlaySound(exitSound);
 
-        // 13) Jednorazowy teleport usuwa się po użyciu
+        // 13) To, co klasa pochodna robi po teleportacji (musi być przed zniknięciem teleportu jednorazowego)
+        AfterTeleport(unit);
+
+        // 14) Jednorazowy teleport znika po użyciu (odkładany, żeby „Cofnij” mogło go przywrócić)
         if (IsOneTime())
         {
-            Destroy(gameObject);
+            GameHistory.Retire(gameObject);
         }
         else
         {
@@ -191,8 +227,21 @@ public abstract class TeleportBase : MonoBehaviour
         }
     }
 
+    /// <summary>Wołane tuż po przeniesieniu jednostki na wyjście (dla klas pochodnych).</summary>
+    protected virtual void AfterTeleport(GameObject unit) { }
+
+    // --- Cofnij / Ponów: teleportacje trwające w chwili zapisu kończą się po pozostałym czasie ---
+    public virtual void OnUndoBeforeRestore() { }
+
+    public virtual void OnUndoRestored()
+    {
+        if (!isActiveAndEnabled || pending.Count == 0) return;
+        foreach (var p in pending.ToArray())
+            StartCoroutine(FinishTeleport(p));
+    }
+
     // ───────────────────────────────
-    // 🔧 Pomocnicze
+    // Pomocnicze
     // ───────────────────────────────
 
     protected void PlaySound(AudioClip clip)

@@ -5,6 +5,10 @@ public class GridPickupManager : MonoBehaviour
 {
     public static GridPickupManager Instance { get; private set; }
 
+    [Header("Szczątki")]
+    [Tooltip("Prefab szczątków po zmarłych jednostkach (Prefabs/Objects/Remains). W edytorze znajdowany automatycznie, w buildzie wpisz go tutaj.")]
+    public GameObject remainsPrefab;
+
     private bool hooked = false;
 
     // Pozwalamy na wiele pickupów na tym samym kafelku (rzadkie, ale bezpieczne)

@@ -1,7 +1,7 @@
 ﻿using UnityEngine;
 using System.Collections;
 
-public class HealthBar : MonoBehaviour
+public class HealthBar : MonoBehaviour, IUndoAware
 {
     [Header("Referencje sprite'ów")]
     [SerializeField] private SpriteRenderer fillRenderer;
@@ -242,6 +242,7 @@ public class HealthBar : MonoBehaviour
     public void OnDeselected()
     {
         isSelected = false;
+        if (!gameObject.activeInHierarchy) return;   // jednostka odłożona – nie ma czego chować
 
         // jeśli jednostka ma pełne HP – schowaj od razu
         if (targetHealth != null && targetHealth.CurrentHP >= targetHealth.MaxHP)
@@ -268,5 +269,22 @@ public class HealthBar : MonoBehaviour
         fillRenderer.enabled = false;
         backgroundRenderer.enabled = false;
         isVisible = false;
+    }
+
+    // --- Cofnij / Ponów: pasek pokazuje odtworzone życie; widać go tylko przy zaznaczonej jednostce ---
+    public void OnUndoBeforeRestore() { }
+
+    public void OnUndoRestored()
+    {
+        if (autoHideCoroutine != null) { StopCoroutine(autoHideCoroutine); autoHideCoroutine = null; }
+        if (fadeCoroutine != null) { StopCoroutine(fadeCoroutine); fadeCoroutine = null; }
+        if (targetHealth == null || fillRenderer == null || backgroundRenderer == null) return;
+
+        UpdateHealthBar(targetHealth.CurrentHP, targetHealth.MaxHP);
+
+        var sel = target != null ? target.GetComponent<SelectableHighlight>() : null;
+        isSelected = sel != null && sel.IsSelected && targetHealth.CurrentHP > 0;
+        if (isSelected) Show();
+        else HideImmediate();
     }
 }

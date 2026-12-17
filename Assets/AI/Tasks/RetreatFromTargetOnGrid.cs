@@ -35,7 +35,7 @@ public class RetreatFromTargetOnGrid : Action
         pathRequested = false;
 
         if (mover == null) return;
-        if (target == null || target.Value == null) return;
+        if (target == null || GameHistory.IsGone(target.Value)) return;
         if (homePoint == null || homePoint.Value == null) return;
 
         RequestNewPath();
@@ -44,7 +44,7 @@ public class RetreatFromTargetOnGrid : Action
     public override TaskStatus OnUpdate()
     {
         if (mover == null) return TaskStatus.Failure;
-        if (target == null || target.Value == null) return TaskStatus.Failure;
+        if (target == null || GameHistory.IsGone(target.Value)) return TaskStatus.Failure;
         if (homePoint == null || homePoint.Value == null) return TaskStatus.Failure;
 
         // Jeśli jesteśmy blisko celu ucieczki – sukces (BT i tak wywoła to ponownie,

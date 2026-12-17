@@ -2,7 +2,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-public class TimedColorBlock : ColorBlock
+public class TimedColorBlock : ColorBlock, IUndoAware
 {
     [System.Serializable]
     public class CycleStep
@@ -24,6 +24,11 @@ public class TimedColorBlock : ColorBlock
         initialState = isExtendedAtStart;
     }
 
+    // Postęp cyklu trzymamy w polach (a nie w korutynie), żeby „Cofnij” mogło wznowić go od zapisanego miejsca.
+    private int cycleStep;             // który krok trwa
+    private float cycleStepRemaining;  // ile zostało do końca tego kroku
+    private bool cycleStepApplied;     // stan klocka dla tego kroku jest już ustawiony
+
     public void StartCycle()
     {
         if (cycleSteps == null || cycleSteps.Count == 0)
@@ -32,6 +37,9 @@ public class TimedColorBlock : ColorBlock
         if (activeCycle != null)
             StopCoroutine(activeCycle);
 
+        cycleStep = 0;
+        cycleStepRemaining = 0f;
+        cycleStepApplied = false;
         activeCycle = StartCoroutine(RunCycle());
     }
 
@@ -48,25 +56,46 @@ public class TimedColorBlock : ColorBlock
     {
         isCycleRunning = true;
 
-        foreach (var step in cycleSteps)
+        while (cycleSteps != null && cycleStep < cycleSteps.Count)
         {
-            switch (step.action)
+            var step = cycleSteps[cycleStep];
+
+            if (!cycleStepApplied)
             {
-                case CycleStep.ActionType.Hide:
-                    SetState(false, initialize: false);
-                    break;
-                case CycleStep.ActionType.Show:
-                    SetState(true, initialize: false);
-                    break;
+                switch (step.action)
+                {
+                    case CycleStep.ActionType.Hide:
+                        SetState(false, initialize: false);
+                        break;
+                    case CycleStep.ActionType.Show:
+                        SetState(true, initialize: false);
+                        break;
+                }
+                cycleStepApplied = true;
+                cycleStepRemaining = step.duration;
             }
 
-            if (step.duration > 0f)
-                yield return new WaitForSeconds(step.duration);
+            while (cycleStepRemaining > 0f)
+            {
+                cycleStepRemaining -= Time.deltaTime;
+                yield return null;
+            }
+
+            cycleStep++;
+            cycleStepApplied = false;
         }
 
-        // Po zakończeniu cyklu przywróć stan początkowy
         SetState(initialState, initialize: false);
         isCycleRunning = false;
+    }
+
+    // --- Cofnij / Ponów: cykl biegnie dalej od zapisanego kroku (stan klocka jest już odtworzony) ---
+    public void OnUndoBeforeRestore() { }
+
+    public void OnUndoRestored()
+    {
+        if (isCycleRunning && isActiveAndEnabled)
+            activeCycle = StartCoroutine(RunCycle());
     }
 
     public float GetTotalCycleTime()

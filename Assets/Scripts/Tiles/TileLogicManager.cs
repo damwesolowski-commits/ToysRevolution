@@ -41,6 +41,55 @@ public class TileLogicManager : MonoBehaviour
     [Header("Assety RuleTile dla Slippery Tiles")]
     public List<RuleTile> slipperyTiles = new();
 
+    [Header("Przepaść (animacja wpadania jak do dziury)")]
+    [Tooltip("Kafelki przepaści. Puste = każdy śmiercionośny kafelek z 'Chasm' w nazwie")]
+    public List<TileBase> chasmTiles = new();
+
+    /// <summary>Czy na polu jest przepaść (kafelek z listy chasmTiles albo z 'Chasm' w nazwie).</summary>
+    public bool IsChasmAt(Vector3 worldPos)
+    {
+        if (deadlyTilemap == null) return false;
+        var t = deadlyTilemap.GetTile(deadlyTilemap.WorldToCell(worldPos));
+        if (t == null) return false;
+        if (chasmTiles != null && chasmTiles.Count > 0) return chasmTiles.Contains(t);
+        return t.name.ToLower().Contains("chasm");
+    }
+
+    /// <summary>Dętka / balony z wodą niszczą się na kolcach (broń ze zdolnością BreaksOnSpikesAbility).</summary>
+    private static void BreakWeaponOnSpikes(Component unit)
+    {
+        if (unit == null) return;
+        var inv = unit.GetComponent<UnitInventory>();
+        if (inv != null && inv.HasWeaponAbility<BreaksOnSpikesAbility>())
+            inv.ClearWeapon();
+    }
+
+    /// <summary>
+    /// Jaka animacja śmierci pasuje do śmiercionośnego pola (dziura, przepaść, lawa, bagno, smar, płyta indukcyjna, woda).
+    /// Rozpoznawanie po nazwie kafelka (Lava, Swamp, Grease, InductionHob, Water, Chasm). Inne pola → DeathCause.Other.
+    /// </summary>
+    public DeathCause GetDeadlyDeathCause(Vector3 worldPos)
+    {
+        Vector3Int cell = groundTilemap != null ? groundTilemap.WorldToCell(worldPos) : Vector3Int.zero;
+        if (IsOpenHole(cell) || IsChasmAt(worldPos)) return DeathCause.FallInHole;
+        if (IsWaterTile((Vector2Int)cell)) return DeathCause.Drown;
+
+        if (deadlyTilemap != null)
+        {
+            var t = deadlyTilemap.GetTile(deadlyTilemap.WorldToCell(worldPos));
+            if (t != null)
+            {
+                string n = t.name.ToLower();
+                if (n.Contains("lava")) return DeathCause.Lava;
+                if (n.Contains("swamp") || n.Contains("bagno")) return DeathCause.Swamp;
+                if (n.Contains("grease") || n.Contains("smar")) return DeathCause.Grease;
+                if (n.Contains("induction") || n.Contains("hob")) return DeathCause.InductionHob;
+                if (n.Contains("water")) return DeathCause.Drown;
+            }
+        }
+        return DeathCause.Other;
+    }
+
     [Header("Deadly Water Tiles")]
     public List<TileBase> waterTiles;
 
@@ -84,6 +133,9 @@ public class TileLogicManager : MonoBehaviour
 
     // 🟢 Pamiętamy, które pola są czasowo neutralizowane przez mosty
     private HashSet<Vector3Int> neutralizedTiles = new();
+
+    // Pola, którym odebraliśmy przechodniość, bo były wodą (żeby oddać ją, gdy woda zniknie pod mostem)
+    [UndoIgnore] private readonly HashSet<Vector2Int> waterBlockedCells = new();
 
     // Pola z otwartą dziurą (obiekt Hole): zabijają jednostkę, która na nie wejdzie
     private readonly HashSet<Vector3Int> openHoleCells = new();
@@ -269,6 +321,14 @@ public class TileLogicManager : MonoBehaviour
 
             // Player / Enemy nie mogą na nią wejść
             cellData.walkable = false;
+            waterBlockedCells.Add(gridPos);
+        }
+        else if (waterBlockedCells.Remove(gridPos))
+        {
+            // Pole przestało być wodą (np. wysunął się most cykliczny) – oddajemy mu przechodniość,
+            // którą zabraliśmy, gdy było wodą. Bez tego pole zostawało „nieprzechodnie” na stałe.
+            if (!cellData.isObstacleHard && !cellData.isObstacleSoft)
+                cellData.walkable = true;
         }
         // 🕳️ Otwarta dziura (obiekt Hole) – pole przechodnie, ale śmiertelne
         if (openHoleCells.Contains(cell))
@@ -286,6 +346,11 @@ public class TileLogicManager : MonoBehaviour
         var cell = GetCellDataAt(player.transform.position);
         if (cell == null) return;
         OnUnitEnteredTile?.Invoke(player, cell.position);
+
+        // 🚀 Jetpack: nad polem śliskim / zabijającym / wodą / dziurą / kolcami jednostka leci – pole jej nie dotyczy
+        var jetP = player.GetComponent<JetpackFlyer>();
+        if (jetP != null && jetP.HandleArrive((Vector2Int)groundTilemap.WorldToCell(player.transform.position)))
+            return;
 
         // 🧱 Czy gracz stoi na wysuniętym deadly ColorBlocku?
         if (CheckDeadlyColorBlockUnder(player))
@@ -334,9 +399,13 @@ public class TileLogicManager : MonoBehaviour
         // 🩸 Spikes – 10 HP natychmiast, most NIE chroni
         if (cell.isSpike)
         {
-            hp.TakeDamage(10);
-            Debug.Log($"{player.name} otrzymał 10 obrażeń od kolców");
-            if (animator != null) animator.SetTrigger("Hurt");
+            // szczudła chronią przed kolcami
+            if (inv == null || !inv.HasStiltsEquipped)
+            {
+                BreakWeaponOnSpikes(hp); UnitDeathHandler.Kill(hp, DeathCause.Combat, 10); // kolce: jeśli zabiją – animacja jak w walce
+                Debug.Log($"{player.name} otrzymał 10 obrażeń od kolców");
+                if (animator != null) animator.SetTrigger("Hurt");
+            }
             return; // nie przechodź dalej do deadly
         }
 
@@ -356,7 +425,8 @@ public class TileLogicManager : MonoBehaviour
 
             if (!canSurvive)
             {
-                hp.TakeDamage(hp.MaxHP);
+                // otwarta dziura albo przepaść → animacja wpadania
+                UnitDeathHandler.Kill(hp, GetDeadlyDeathCause(player.transform.position));
                 Debug.Log($"{player.name} zginął na deadly tile ({cell.position})");
                 if (animator != null) animator.SetTrigger("DefaultDeath");
             }
@@ -374,6 +444,11 @@ public class TileLogicManager : MonoBehaviour
         var cell = GetCellDataAt(unit.transform.position);
         if (cell == null) return;
         OnUnitEnteredTile?.Invoke(unit, cell.position);
+
+        // 🚀 Jetpack (wrogowie też)
+        var jetU = unit.GetComponent<JetpackFlyer>();
+        if (jetU != null && jetU.HandleArrive((Vector2Int)groundTilemap.WorldToCell(unit.transform.position)))
+            return;
 
         // 🧱 SPRAWDŹ, czy gracz stoi na wysuniętym deadly-klocku (ColorBlock)
         if (CheckDeadlyColorBlockUnder(unit))
@@ -408,7 +483,12 @@ public class TileLogicManager : MonoBehaviour
         // 2) Spikes → obrażenia
         if (cell.isSpike)
         {
-            hp.TakeDamage(10);
+            // szczudła chronią przed kolcami; jednostka bez Health (np. skrzynia) – nic
+            if (hp != null && (inv == null || !inv.HasStiltsEquipped))
+            {
+                BreakWeaponOnSpikes(hp);
+                UnitDeathHandler.Kill(hp, DeathCause.Combat, 10); // kolce: jeśli zabiją – animacja jak w walce
+            }
             return;
         }
 
@@ -427,8 +507,8 @@ public class TileLogicManager : MonoBehaviour
                     ReplaceWithStandardBridge(gridPos);
                 }
 
-                // Skrzynia znika w każdym przypadku
-                Destroy(unit);
+                // Skrzynia znika w każdym przypadku (odkładana, żeby „Cofnij” mogło ją przywrócić)
+                GameHistory.Retire(unit);
                 return;
             }
 
@@ -440,7 +520,8 @@ public class TileLogicManager : MonoBehaviour
             bool immune = isWater && inv != null && inv.HasFloatEquipped;
             if (!immune)
             {
-                hp.TakeDamage(hp.MaxHP);
+                // otwarta dziura albo przepaść → animacja wpadania
+                UnitDeathHandler.Kill(hp, GetDeadlyDeathCause(unit.transform.position));
                 return;
             }
         }
@@ -486,7 +567,7 @@ public class TileLogicManager : MonoBehaviour
                 Health hp = unit.GetComponent<Health>();
                 if (hp != null)
                 {
-                    hp.TakeDamage(hp.MaxHP);
+                    UnitDeathHandler.Kill(hp, DeathCause.Crushed);
                 }
 
                 return true;
@@ -498,6 +579,9 @@ public class TileLogicManager : MonoBehaviour
 
     public bool IsBridgeAt(Vector3 worldPos)
     {
+        // przy wyjściu z Play tilemapa może być już zniszczona (zwalnianie pól przez GridMover.OnDisable)
+        if (groundTilemap == null) return false;
+
         Vector3Int cellPos = groundTilemap.WorldToCell(worldPos);
         foreach (var bridge in FindObjectsOfType<BridgeFalling>())
         {
@@ -605,7 +689,7 @@ public class TileLogicManager : MonoBehaviour
         if (hit != null && hit.gameObject != player)
         {
             Health hp = hit.gameObject.GetComponent<Health>();
-            if (hp != null) hp.TakeDamage(hp.MaxHP);
+            if (hp != null) UnitDeathHandler.Kill(hp, DeathCause.Crushed);
         }
 
         // Jeżeli przechodnie — ruszamy
@@ -621,6 +705,7 @@ public class TileLogicManager : MonoBehaviour
             else
             {
                 // Zwykła ziemia – klasyczny ruch po 1 klatce
+                mover.NoteArrowMove(dir);
                 StartCoroutine(ArrowMoveDelayed(mover, dir, player));
             }
             return true;
@@ -723,9 +808,14 @@ public class TileLogicManager : MonoBehaviour
                 // 2) Jeśli pojawił się OBSTACLE pod graczem -> natychmiastowa śmierć
                 if ((cellData.isObstacleHard || cellData.isObstacleSoft) && hp != null)
                 {
-                    hp.TakeDamage(hp.MaxHP);
+                    UnitDeathHandler.Kill(hp, DeathCause.Crushed);
                     continue;
                 }
+
+                // 🚀 Jetpack z paliwem: pole pod jednostką zrobiło się niebezpieczne → wisi w powietrzu
+                var jetR = mover.GetComponent<JetpackFlyer>();
+                if (jetR != null && jetR.TryHover((Vector2Int)cellPos))
+                    continue;
 
                 // 3) Jeśli pojawił się DEADLY pod graczem -> zasady jak zwykle (most/neutralizacja)
                 if (cellData.isDeadly && hp != null && !cellData.isSpike)
@@ -735,14 +825,15 @@ public class TileLogicManager : MonoBehaviour
                     bool neutral = IsTileNeutralized(center) || IsBridgeAt(center);
                     if (!neutral && !canFloat)
                     {
-                        hp.TakeDamage(hp.MaxHP);
+                        // np. zawalił się most nad przepaścią / otworzyła się dziura → animacja wpadania
+                        UnitDeathHandler.Kill(hp, GetDeadlyDeathCause(center));
                     }
                 }
 
                 // 4) Kolce (spikes) pojawiające się pod graczem -> od razu zadadzą obrażenia
                 if (cellData.isSpike && hp != null)
                 {
-                    hp.TakeDamage(10);
+                    BreakWeaponOnSpikes(hp); UnitDeathHandler.Kill(hp, DeathCause.Combat, 10); // kolce: jeśli zabiją – animacja jak w walce
                 }
 
                 // 4) BRIDGES — neutralizują deadly tiles

@@ -22,3 +22,4 @@ MonoBehaviour:
   weaponType: 0
   abilities:
   - {fileID: 11400000, guid: ea558d0fd84f31645a68a1865d2a4d2b, type: 2}
+  - {fileID: 11400000, guid: a21056ebcfb04b119877fbe572b0b617, type: 2}

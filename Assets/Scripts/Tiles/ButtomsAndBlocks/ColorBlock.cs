@@ -23,6 +23,19 @@ public class ColorBlock : MonoBehaviour
 
     public bool IsDeadlyNow => blockType == BlockType.Deadly && isExtended;
 
+    /// <summary>Czy na tym polu stoi teraz wysunięty śmiercionośny klocek (dane pola bywają nadpisywane, więc pytamy sam klocek).</summary>
+    public static bool IsDeadlyBlockAt(Vector2Int tile)
+    {
+        var tl = TileLogicManager.Instance;
+        if (tl == null || tl.groundTilemap == null) return false;
+        foreach (var b in FindObjectsOfType<ColorBlock>())
+        {
+            if (b == null || !b.IsDeadlyNow) continue;
+            if ((Vector2Int)tl.groundTilemap.WorldToCell(b.transform.position) == tile) return true;
+        }
+        return false;
+    }
+
     [Header("Sprites")]
     public Sprite extendedSprite; // wysunięty
     public Sprite hiddenSprite;   // schowany
@@ -74,13 +87,27 @@ public class ColorBlock : MonoBehaviour
                             var cell = tileLogic.gridData.GetCell((Vector2Int)tileLogic.groundTilemap.WorldToCell(transform.position));
                             if (cell != null && cell.isDeadly)
                             {
-                                health.TakeDamage(9999);
+                                UnitDeathHandler.Kill(health, DeathCause.Crushed, 9999);
                                 //Debug.Log($"[ColorBlock] {mover.name} zginął, bo deadly klocek wysunął się pod nim.");
                             }
                         }
                     }
                 }
             }
+        }
+
+        // ⚽ Kula na polu (albo wjeżdżająca na pole), na którym wysunął się śmiercionośny klocek, zostaje zniszczona
+        if (isExtended && blockType == BlockType.Deadly)
+        {
+            foreach (var ball in FindObjectsOfType<RollingBall>())
+                if (ball != null && ball.OccupiesTile(gridPos)) ball.DestroyByBlock();
+        }
+
+        // 🦴 Szczątki leżące na polu, na którym wysunął się śmiercionośny klocek, rozsypują się
+        if (isExtended && blockType == BlockType.Deadly)
+        {
+            var remains = RemainsPickup.GetAt(gridPos);
+            if (remains != null) remains.Crumble();
         }
 
         // 🔊 Odtwórz dźwięk i wyświetl log (tylko jeśli nie jest to inicjalizacja i stan się zmienił)

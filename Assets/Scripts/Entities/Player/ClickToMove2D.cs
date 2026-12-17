@@ -8,6 +8,14 @@ public class ClickToMove2D : MonoBehaviour
     [SerializeField] private SelectableHighlight selectable;       // info, czy jest zaznaczona
     private BuilderBuilder builderBuilder;                           // budowanie muru (dodawany automatycznie)
     private PickaxeBreaker pickaxeBreaker;                         // rozbijanie przeszkód kilofem (dodawany automatycznie)
+    private TntCarrier tntCarrier;
+    private RangedShooter rangedShooter;
+    private bool tntPressed;                                        // LPM wciśnięty w trybie celowania TNT
+    private Vector2 tntPressScreen;
+    private bool backpackWasOpenAtPress;
+    private UnitBackpackPopup backpackPopup;                       // plecak nad jednostką (LPM na zaznaczonej jednostce)
+    private bool wasSelectedAtPress;
+    private CookSummoner cookSummoner;                             // zbieranie resztek i tworzenie żołnierzy (dodawany automatycznie)
 
     private Camera mainCam;
 
@@ -32,6 +40,22 @@ public class ClickToMove2D : MonoBehaviour
         builderBuilder = GetComponent<BuilderBuilder>();
         if (builderBuilder == null)
             builderBuilder = gameObject.AddComponent<BuilderBuilder>();
+
+        cookSummoner = GetComponent<CookSummoner>();
+        if (cookSummoner == null)
+            cookSummoner = gameObject.AddComponent<CookSummoner>();
+
+        rangedShooter = GetComponent<RangedShooter>();
+        if (rangedShooter == null && !CompareTag("Enemy"))
+            rangedShooter = gameObject.AddComponent<RangedShooter>();
+
+        tntCarrier = GetComponent<TntCarrier>();
+        if (tntCarrier == null && !CompareTag("Enemy"))
+            tntCarrier = gameObject.AddComponent<TntCarrier>();
+
+        backpackPopup = GetComponent<UnitBackpackPopup>();
+        if (backpackPopup == null && !CompareTag("Enemy"))
+            backpackPopup = gameObject.AddComponent<UnitBackpackPopup>();
     }
 
     private const float ClickDragThreshold = 15f; // jak w SelectionManager: dalej = przeciąganie ramki zaznaczenia
@@ -41,6 +65,28 @@ public class ClickToMove2D : MonoBehaviour
 
     private void Update()
     {
+        // Panel gry właśnie obsługuje kliknięcie w mapę (np. przydzielanie przedmiotu z plecaka)
+        if (GameHud.BlocksWorldInput)
+            return;
+
+        // Tryb celowania beczką TNT (wybranej w plecaku) przejmuje mysz
+        if (tntCarrier != null && tntCarrier.IsTargeting)
+        {
+            HandleTntTargeting();
+            return;
+        }
+
+        // Tryb celowania bronią dystansową (wybraną w plecaku)
+        if (rangedShooter != null && rangedShooter.IsTargeting)
+        {
+            HandleRangedTargeting();
+            return;
+        }
+
+        // po podpaleniu TNT jednostka nie przyjmuje rozkazów
+        if (tntCarrier != null && tntCarrier.IsCommitted)
+            return;
+
         // LPM = użycie zdolności broni (kilof, Budowniczy...)
         HandleAbilityClick();
 
@@ -48,9 +94,16 @@ public class ClickToMove2D : MonoBehaviour
         if (!Input.GetMouseButtonDown(1))
             return;
 
+        // PPM nad otwartym plecakiem albo nad panelem gry nie jest rozkazem
+        if (UnitBackpackPopup.IsMouseOverAny() || GameHud.IsPointerOverUi())
+            return;
+
         // TYLKO zaznaczona jednostka przyjmuje rozkaz
         if (selectable != null && !selectable.IsSelected)
             return;
+
+        // rozkaz gracza (ruch / atak): zapis stanu gry dla „Cofnij” i wznowienie gry zatrzymanej po cofnięciu
+        GameHistory.BeforeOrder(this);
 
         Vector3 clickPos = GetWorldClickPosition();
 
@@ -59,6 +112,7 @@ public class ClickToMove2D : MonoBehaviour
         {
             if (pickaxeBreaker != null) pickaxeBreaker.Cancel();
             if (builderBuilder != null) builderBuilder.Cancel();
+            if (cookSummoner != null) cookSummoner.Cancel();
             return;
         }
 
@@ -75,8 +129,13 @@ public class ClickToMove2D : MonoBehaviour
         if (Input.GetMouseButtonDown(0))
         {
             leftPressScreen = Input.mousePosition;
-            leftPressOverUi = UnityEngine.EventSystems.EventSystem.current != null &&
-                              UnityEngine.EventSystems.EventSystem.current.IsPointerOverGameObject();
+            leftPressOverUi = (UnityEngine.EventSystems.EventSystem.current != null &&
+                               UnityEngine.EventSystems.EventSystem.current.IsPointerOverGameObject()) ||
+                              UnitBackpackPopup.IsMouseOverAny() || GameHud.IsPointerOverUi();
+            // plecak otwiera się tylko, gdy jednostka była zaznaczona JUŻ przed kliknięciem
+            wasSelectedAtPress = selectable == null || selectable.IsSelected;
+            // ponowny LPM na jednostce przy otwartym plecaku zamyka go (nie otwiera od nowa)
+            backpackWasOpenAtPress = backpackPopup != null && backpackPopup.WasOpenAtPress;
         }
 
         if (!Input.GetMouseButtonUp(0))
@@ -93,11 +152,95 @@ public class ClickToMove2D : MonoBehaviour
 
         Vector3 clickPos = GetWorldClickPosition();
 
+        // klik w samą (wcześniej zaznaczoną) jednostkę → plecak
+        if (backpackPopup != null && wasSelectedAtPress && gridMover != null &&
+            TileLogicManager.Instance != null && TileLogicManager.Instance.groundTilemap != null &&
+            (Vector2Int)TileLogicManager.Instance.groundTilemap.WorldToCell(clickPos) == gridMover.GetCurrentTile())
+        {
+            if (!backpackWasOpenAtPress) backpackPopup.Open();
+            return;
+        }
+
         if (pickaxeBreaker != null && pickaxeBreaker.TryStartBreaking(clickPos))
             return;
 
         if (builderBuilder != null && builderBuilder.TryStartBuilding(clickPos))
             return;
+
+        if (cookSummoner != null && cookSummoner.TryUse(clickPos))
+            return;
+    }
+
+    /// <summary>
+    /// Celowanie TNT: LPM na pole = atak; PPM / Esc / odznaczenie jednostki = anuluj.
+    /// </summary>
+    private void HandleTntTargeting()
+    {
+        if ((selectable != null && !selectable.IsSelected) ||
+            Input.GetKeyDown(KeyCode.Escape) || Input.GetMouseButtonDown(1))
+        {
+            tntCarrier.CancelTargeting();
+            tntPressed = false;
+            return;
+        }
+
+        if (Input.GetMouseButtonDown(0))
+        {
+            bool overUi = (UnityEngine.EventSystems.EventSystem.current != null &&
+                           UnityEngine.EventSystems.EventSystem.current.IsPointerOverGameObject()) ||
+                          GameHud.IsPointerOverUi();
+            tntPressed = !overUi;
+            tntPressScreen = Input.mousePosition;
+        }
+
+        if (!Input.GetMouseButtonUp(0) || !tntPressed)
+            return;
+        tntPressed = false;
+
+        if (Vector2.Distance(tntPressScreen, (Vector2)Input.mousePosition) > ClickDragThreshold)
+            return;
+
+        var tl = TileLogicManager.Instance;
+        if (tl == null || tl.groundTilemap == null) return;
+
+        Vector2Int tile = (Vector2Int)tl.groundTilemap.WorldToCell(GetWorldClickPosition());
+        tntCarrier.StartAttack(tile);   // StartAttack kończy też celowanie
+    }
+
+    /// <summary>
+    /// Celowanie bronią dystansową: LPM na pole w zasięgu = strzał; PPM / Esc / odznaczenie = anuluj.
+    /// </summary>
+    private void HandleRangedTargeting()
+    {
+        if ((selectable != null && !selectable.IsSelected) ||
+            Input.GetKeyDown(KeyCode.Escape) || Input.GetMouseButtonDown(1))
+        {
+            rangedShooter.CancelTargeting();
+            tntPressed = false;
+            return;
+        }
+
+        if (Input.GetMouseButtonDown(0))
+        {
+            bool overUi = (UnityEngine.EventSystems.EventSystem.current != null &&
+                           UnityEngine.EventSystems.EventSystem.current.IsPointerOverGameObject()) ||
+                          GameHud.IsPointerOverUi();
+            tntPressed = !overUi;
+            tntPressScreen = Input.mousePosition;
+        }
+
+        if (!Input.GetMouseButtonUp(0) || !tntPressed)
+            return;
+        tntPressed = false;
+
+        if (Vector2.Distance(tntPressScreen, (Vector2)Input.mousePosition) > ClickDragThreshold)
+            return;
+
+        var tl = TileLogicManager.Instance;
+        if (tl == null || tl.groundTilemap == null) return;
+
+        Vector2Int tile = (Vector2Int)tl.groundTilemap.WorldToCell(GetWorldClickPosition());
+        rangedShooter.TryShootAt(tile);   // poza zasięgiem – nic się nie dzieje, celowanie trwa dalej
     }
 
     /// <summary>
@@ -127,6 +270,17 @@ public class ClickToMove2D : MonoBehaviour
             return false;
 
         var enemyHealth = hit.collider.GetComponentInParent<Health>();
+
+        // 🧨 z beczką TNT PPM na wroga = atak TNT na jego pole
+        if (enemyHealth != null && tntCarrier != null && tntCarrier.HasTnt)
+        {
+            var eg = enemyHealth.GetComponent<GridMover>();
+            Vector2Int targetTile = eg != null ? eg.GetCurrentTile()
+                : (Vector2Int)TileLogicManager.Instance.groundTilemap.WorldToCell(enemyHealth.transform.position);
+            tntCarrier.StartAttack(targetTile);
+            return true;
+        }
+
         if (enemyHealth != null && playerMeleeAttack != null)
         {
             // NOWY ROZKAZ ATAKU.
@@ -149,6 +303,15 @@ public class ClickToMove2D : MonoBehaviour
 
         if (builderBuilder != null)
             builderBuilder.Cancel();
+
+        if (cookSummoner != null)
+            cookSummoner.Cancel();
+
+        if (tntCarrier != null)
+            tntCarrier.CancelApproach();
+
+        if (rangedShooter != null)
+            rangedShooter.CancelShot();
 
         // przerwij ewentualny tryb walki (StopCombat zatrzyma ruch i wyczyści kolejkę)
         if (playerMeleeAttack != null)

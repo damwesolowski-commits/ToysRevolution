@@ -5,7 +5,7 @@
 /// Na początku cooldownu pasek jest PUSTY, potem się wypełnia do pełna
 /// i wtedy znika.
 /// </summary>
-public class CooldownBar : MonoBehaviour
+public class CooldownBar : MonoBehaviour, IUndoAware
 {
     [Header("Referencje sprite'ów")]
     [SerializeField] private SpriteRenderer fillRenderer;
@@ -129,5 +129,22 @@ public class CooldownBar : MonoBehaviour
             return 0f;
 
         return Mathf.Clamp01(elapsed / duration);
+    }
+
+    // --- Cofnij / Ponów: pasek ładowania pokazuje odtworzony postęp ---
+    public void OnUndoBeforeRestore() { }
+
+    public void OnUndoRestored()
+    {
+        if (fillRenderer == null || backgroundRenderer == null) return;
+        if (isRunning && duration > 0f)
+        {
+            UpdateBarVisual(Mathf.Clamp01(elapsed / duration));
+            Show();
+        }
+        else
+        {
+            HideImmediate();
+        }
     }
 }

@@ -5,7 +5,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using static GridData;
 
-public class GridMover : MonoBehaviour
+public class GridMover : MonoBehaviour, IUndoAware
 {
     public enum GridMoverType
     {
@@ -28,6 +28,35 @@ public class GridMover : MonoBehaviour
     public bool logDebug = false;
 
     public bool IsMoving() => moving;
+
+    // === Krótkie zatrzymanie (np. trafienie pociskiem) ===
+    [UndoTime] private float pausedUntil = -1f;
+    /// <summary>Zatrzymuje jednostkę na podany czas: dokończy bieżący krok, potem stoi; po pauzie idzie dalej swoją trasą.</summary>
+    public void PauseFor(float seconds) => pausedUntil = Mathf.Max(pausedUntil, Time.time + seconds);
+    public bool IsPaused => Time.time < pausedUntil;
+
+    // === TNT (i inne akcje przejmujące sterowanie) ===
+    /// <summary>Gdy true, rozkazy z zewnątrz (RequestPathTo, StopMoving, ClearQueuedCommands) są ignorowane.</summary>
+    [System.NonSerialized] public bool CommandsLocked;
+    /// <summary>Dodatkowy mnożnik prędkości (np. bieg z beczką TNT = 2).</summary>
+    [System.NonSerialized] public float externalSpeedMultiplier = 1f;
+    [UndoIgnore] private UnitEffects unitEffects;
+    /// <summary>Jednostka ślizga się / jedzie po strzałkach (ruch wymuszony przez pola).</summary>
+    public bool IsInForcedMotion => isSliding || isOnArrowChain || pendingArrowSlide;
+
+    /// <summary>Jeden krok na wskazane sąsiednie pole bez sprawdzania (sprawdza wywołujący). Działa też przy CommandsLocked.</summary>
+    public void ForceRunStep(Vector2Int next)
+    {
+        pendingCommand = null;
+        ClearAllReservationsOwnedBy(this);
+        nextTile = null;
+        pathTiles.Clear();
+        pathIndex = 0;
+        repathAttempts = 0;
+        lastGoalWorld = TileToWorld(next);
+        pathTiles.Add(next);
+        moving = true;
+    }
 
     private Seeker seeker;
     private SelectableHighlight highlight;
@@ -82,6 +111,27 @@ public class GridMover : MonoBehaviour
         return (OccupiedBy.TryGetValue(tile, out var occ) && occ != null && occ != ignore)
             || (ReservedBy.TryGetValue(tile, out var res) && res != null && res != ignore);
     }
+
+    /// <summary>
+    /// Blokuje wolne pole (nikt inny na nie nie wejdzie) np. na czas tworzenia żołnierza przez Kucharza.
+    /// Blokada znika po UnlockTile, a także przy StopMoving/nowej ścieżce tej jednostki.
+    /// </summary>
+    /// <summary>Jednostka, która stoi na polu albo właśnie na nie wchodzi (rezerwacja). Null = nikt.</summary>
+    public static GridMover GetOccupantOrReserver(Vector2Int tile)
+    {
+        if (OccupiedBy.TryGetValue(tile, out var o) && o != null) return o;
+        if (ReservedBy.TryGetValue(tile, out var r) && r != null) return r;
+        return null;
+    }
+
+    public bool TryLockTile(Vector2Int tile)
+    {
+        if (!CanReserve(tile, this)) return false;
+        Reserve(tile, this);
+        return true;
+    }
+
+    public void UnlockTile(Vector2Int tile) => ClearReservationIfOwnedBy(tile, this);
 
     void Awake()
     {
@@ -163,10 +213,30 @@ public class GridMover : MonoBehaviour
             return;
         }
 
+        // ⏸ pauza (np. po trafieniu pociskiem) – nie zaczynamy nowego kroku
+        if (nextTile == null && IsPaused && !isSliding && !isOnArrowChain)
+            return;
+
         // 1) Rezerwacja następnego kafla
         if (nextTile == null && pathIndex < pathTiles.Count)
         {
             Vector2Int candidate = pathTiles[pathIndex];
+
+            // --- SKOK (szczudła): krok o 2 pola w linii prostej przez niebezpieczne pole ---
+            if (IsJumpStep(currentTile, candidate))
+            {
+                Vector2Int mid = (currentTile + candidate) / 2;
+
+                // bez szczudeł (np. broń się zmieniła w trakcie trasy), nad jednostką albo skrzynią
+                // oraz na zajęte pole lądowania nie skaczemy
+                bool landingTaken = OccupiedBy.TryGetValue(candidate, out var landOcc) && landOcc != null && landOcc != this;
+                if (!TryGetStilts(out _) || IsTileOccupiedOrReservedByOther(mid, this) || landingTaken)
+                {
+                    ClearAllReservationsOwnedBy(this);
+                    TryRepath("JUMP_BLOCKED");
+                    return;
+                }
+            }
 
             // --- BOX PUSH LOGIC ---
             if (OccupiedBy.TryGetValue(candidate, out var occ) && occ != null)
@@ -311,7 +381,7 @@ public class GridMover : MonoBehaviour
                     }
 
                     if (logDebug) Debug.Log($"{name}: Blocked → Repath ({repathAttempts}/{maxRepathAttempts})");
-                    seeker.StartPath(transform.position, lastGoalWorld, OnPathComplete);
+                    StartPathFor(transform.position, lastGoalWorld);
                 }
             }
         }
@@ -332,8 +402,26 @@ public class GridMover : MonoBehaviour
             var cellData = TileLogicManager.Instance.GetCellDataAt(worldPos);
 
             // Jeśli kafelek jest śliski – zwiększ prędkość
-            if (cellData != null && cellData.isSlippery)
+            // (lecąc Jetpackiem nad lodem się nie ślizgamy – zwykła prędkość)
+            if (cellData != null && cellData.isSlippery && !(Jet != null && Jet.IsFlyingOver(currentTile)))
                 currentSpeed = slipperyTilesPerSecond;
+            // 🛡️ Zbroja: wolniejszy chód (ślizg bez zmian)
+            else if (TryGetArmor(out var armor))
+                currentSpeed = 1f / armor.secondsPerTile;
+            // 👟 Buty do biegania: szybszy chód (ślizg bez zmian)
+            else if (stiltsInventory != null && stiltsInventory.TryGetWeaponAbility(out RunningShoesAbility shoes))
+                currentSpeed = 1f / shoes.secondsPerTile;
+
+            // 🦿 Skok na szczudłach: 2 pola dystansu lecimy szybciej (domyślnie 2x), więc trwa tyle co jeden krok
+            if (IsJumpStep(currentTile, nextTile.Value) && TryGetStilts(out var jumpAbility))
+                currentSpeed *= jumpAbility.jumpSpeedMultiplier;
+
+            // 🧨 np. bieg z beczką TNT
+            currentSpeed *= Mathf.Max(0.01f, externalSpeedMultiplier);
+
+            // 🧪 eliksir szybkości
+            if (unitEffects == null) unitEffects = GetComponent<UnitEffects>();
+            if (unitEffects != null) currentSpeed *= unitEffects.SpeedFactor;
 
             float step = currentSpeed * Time.fixedDeltaTime;
             Vector2 newPos = Vector2.MoveTowards(transform.position, nextCenter, step);
@@ -360,7 +448,7 @@ public class GridMover : MonoBehaviour
 
                 // 🔸 Jeśli na poprzednim kafelku był przycisk — powiadom go o zejściu
                 var previousCell = TileLogicManager.Instance.GetCellDataAt(TileToWorld(currentTile));
-                if (previousCell != null && previousCell.hasButton)
+                if (previousCell != null && previousCell.hasButton && !(Jet != null && Jet.IsFlyingOver(currentTile)))
                 {
                     previousCell.button.HandleUnitStepOff(gameObject);
                 }
@@ -378,7 +466,8 @@ public class GridMover : MonoBehaviour
 
                     ClearReservationIfOwnedBy(nextTile.Value, this);
                     currentTile = nextTile.Value;
-                    lastDirection = enteredDir;
+                    // po skoku (szczudła) krok ma 2 pola – kierunek zapamiętujemy jako jednostkowy
+                    lastDirection = new Vector2Int(Mathf.Clamp(enteredDir.x, -1, 1), Mathf.Clamp(enteredDir.y, -1, 1));
 
                     // --- JESTEŚMY DOKŁADNIE NA ŚRODKU NOWEGO KAFELKA ---
                     atTileCenter = true;
@@ -496,6 +585,7 @@ public class GridMover : MonoBehaviour
     // ===============================================
     public void ClearQueuedCommands()
     {
+        if (CommandsLocked) return;
         // zapomnienie ostatniego pendingCommand
         pendingCommand = null;
 
@@ -509,6 +599,9 @@ public class GridMover : MonoBehaviour
     // === ŚCIEŻKI ===
     public void RequestPathTo(Vector3 worldTarget)
     {
+        // 🚫 Akcja (np. bieg z TNT) przejęła sterowanie
+        if (CommandsLocked) return;
+
         // 🚫 Jeśli jednostka się ślizga, ignorujemy zewnętrzne rozkazy ruchu
         if (isSliding)
         {
@@ -599,7 +692,7 @@ public class GridMover : MonoBehaviour
         repathAttempts = 0;
 
         // Startuj ścieżkę tylko po jednym grafie (DiagonalGraph)
-        seeker.StartPath(transform.position, worldTarget, OnPathComplete);
+        StartPathFor(transform.position, worldTarget);
     }
 
     private void TryRepath(string reason)
@@ -629,11 +722,134 @@ public class GridMover : MonoBehaviour
             Debug.Log($"{name}: Blocked by {reason} → Repath ({repathAttempts}/{maxRepathAttempts})");
 
         // przelicz ścieżkę od bieżącej pozycji do zapamiętanego celu
-        seeker.StartPath(transform.position, lastGoalWorld, OnPathComplete);
+        StartPathFor(transform.position, lastGoalWorld);
+    }
+
+    // === ZBROJA ===
+    private bool TryGetArmor(out ArmorAbility ability)
+    {
+        ability = null;
+        if (stiltsInventory == null) stiltsInventory = GetComponent<UnitInventory>();
+        return stiltsInventory != null && stiltsInventory.TryGetWeaponAbility(out ability);
+    }
+
+    // === SZCZUDŁA ===
+    private UnitInventory stiltsInventory;
+
+    private bool TryGetStilts(out StiltsAbility ability)
+    {
+        ability = null;
+        if (stiltsInventory == null) stiltsInventory = GetComponent<UnitInventory>();
+        return stiltsInventory != null && stiltsInventory.TryGetWeaponAbility(out ability);
+    }
+
+    /// <summary>Skok = krok o 2 pola w linii prostej (po kolcach / dziurze / wodzie / przepaści).</summary>
+    private static bool IsJumpStep(Vector2Int from, Vector2Int to)
+    {
+        int dx = Mathf.Abs(from.x - to.x), dy = Mathf.Abs(from.y - to.y);
+        // prosto (2,0 / 0,2) albo po skosie (2,2)
+        return (dx == 2 && (dy == 0 || dy == 2)) || (dx == 0 && dy == 2);
+    }
+
+    /// <summary>Zwykła trasa z A*; jednostka ze szczudłami dostaje trasę ze skokami z StiltsPathPlanner (a gdy jej brak, z A*).</summary>
+    private void StartPathFor(Vector3 from, Vector3 to)
+    {
+        // każde nowe zlecenie trasy unieważnia poprzednie (spóźniona odpowiedź A* jest pomijana – także po cofnięciu gry)
+        int token = ++pathToken;
+        awaitingPath = false;
+
+        if (TryStiltsPath(to)) return;
+        if (TryJetpackPath(to)) return;
+
+        awaitingPath = true;
+        seeker.StartPath(from, to, p => { if (token == pathToken) OnPathComplete(p); });
+    }
+
+    // === COFNIJ / PONÓW ===
+    // Ruch jednostki opiera się na polach tej klasy, więc zapis i odtworzenie robi GameHistory automatycznie
+    // (jednostka w połowie kroku po cofnięciu dalej idzie swoją trasą). Tu tylko to, czego pola nie załatwią.
+    [UndoIgnore] private int pathToken;      // numer ostatniego zlecenia trasy
+    private bool awaitingPath;               // czekamy na trasę z A*
+    private Vector2Int? undoArrowDir;        // strzałka ruszy jednostkę w następnej klatce fizyki
+
+    /// <summary>TileLogicManager zapisuje, że strzałka zaraz ruszy jednostkę (na wypadek zapisu gry w tej chwili).</summary>
+    public void NoteArrowMove(Vector2Int dir) { undoArrowDir = dir; }
+
+    public void OnUndoBeforeRestore()
+    {
+        pathToken++;   // odpowiedź A* zamówiona przed cofnięciem już nas nie dotyczy
+    }
+
+    public void OnUndoRestored()
+    {
+        if (!isActiveAndEnabled) return;
+
+        // blokada rozkazów bez właściciela (np. przerwane zepchnięcie wodą) – zdejmujemy
+        if (CommandsLocked)
+        {
+            var tnt = GetComponent<TntCarrier>();
+            if (tnt == null || !tnt.IsCommitted)
+            {
+                CommandsLocked = false;
+                externalSpeedMultiplier = 1f;
+            }
+        }
+
+        if (undoArrowDir.HasValue)
+        {
+            // strzałka miała właśnie ruszyć jednostkę
+            Vector2Int d = undoArrowDir.Value;
+            undoArrowDir = null;
+            ForceMove(d);
+        }
+        else if (awaitingPath)
+        {
+            // trasa była w trakcie liczenia – zamawiamy ją jeszcze raz
+            StartPathFor(transform.position, lastGoalWorld);
+        }
+    }
+
+    // === JETPACK ===
+    private JetpackFlyer jetpack;
+    private JetpackFlyer Jet => jetpack != null ? jetpack : (jetpack = GetComponent<JetpackFlyer>());
+
+    /// <summary>Jednostka z Jetpackiem i paliwem: najkrótsza trasa z przelotami nad polami (JetpackPathPlanner).</summary>
+    private bool TryJetpackPath(Vector3 worldTarget)
+    {
+        if (moverType == GridMoverType.Chest) return false;
+        if (isSliding || isOnArrowChain) return false;
+        var jet = Jet;
+        if (jet == null || !jet.HasJetpack || jet.Fuel < 1f) return false;
+
+        Vector2Int goal = WorldToTile(SnapCenter(worldTarget));
+        if (!JetpackPathPlanner.TryPlan(this, currentTile, goal, Mathf.FloorToInt(jet.Fuel), jet.IsFlyingOverUnpaid(currentTile), out var tiles))
+            return false;
+
+        ApplyPathTiles(tiles);
+        return true;
+    }
+
+    private bool TryStiltsPath(Vector3 worldTarget)
+    {
+        if (moverType == GridMoverType.Chest) return false;
+        if (!TryGetStilts(out var stilts)) return false;
+
+        // Na lodzie i strzałkach szczudła nie zmieniają nic: ślizg i trasy liczy zwykły A*, jak u normalnej postaci
+        if (isSliding || isOnArrowChain) return false;
+        var here = TileLogicManager.Instance != null ? TileLogicManager.Instance.GetCellDataAt(TileToWorld(currentTile)) : null;
+        if (here != null && (here.isSlippery || here.isArrow)) return false;
+
+        Vector2Int goal = WorldToTile(SnapCenter(worldTarget));
+        if (!StiltsPathPlanner.TryPlan(this, currentTile, goal, stilts.jumpSpeedMultiplier, out var tiles))
+            return false;
+
+        ApplyPathTiles(tiles);
+        return true;
     }
 
     private void OnPathComplete(Path p)
     {
+        awaitingPath = false;
         if (p.error || p.vectorPath == null || p.vectorPath.Count == 0)
         {
             moving = false;
@@ -647,6 +863,12 @@ public class GridMover : MonoBehaviour
         foreach (var v in p.vectorPath)
             tiles.Add(WorldToTile(SnapCenter(v)));
 
+        ApplyPathTiles(tiles);
+    }
+
+    /// <summary>Przyjmuje listę kafelków trasy (z A* albo z planera szczudeł) i rusza w drogę.</summary>
+    private void ApplyPathTiles(List<Vector2Int> tiles)
+    {
         // 2) Reguły diagonalne
         tiles = EnforceDiagonalRules(tiles);
 
@@ -769,6 +991,9 @@ public class GridMover : MonoBehaviour
         // Ruch po prostej nigdy nie jest blokowany
         if (from.x == to.x || from.y == to.y) return false;
 
+        // Skok na szczudłach po skosie (2,2) – boki sprawdza planer
+        if (Mathf.Abs(from.x - to.x) > 1 || Mathf.Abs(from.y - to.y) > 1) return false;
+
         Vector2Int sideA = new(to.x, from.y);
         Vector2Int sideB = new(from.x, to.y);
 
@@ -818,6 +1043,10 @@ public class GridMover : MonoBehaviour
     {
         // tylko Player/Enemy (skrzynia ma swoje zasady)
         if (moverType == GridMoverType.Chest) return false;
+
+        // Jetpack z paliwem → przelatujemy nad wodą / polami zabijającymi
+        if (Jet != null && Jet.CanFlyInto(tile))
+            return true;
 
         // Jeśli to WODA i mamy koło (float) → można wejść
         var inv = GetComponent<UnitInventory>();
@@ -994,7 +1223,8 @@ public class GridMover : MonoBehaviour
             var from = result[result.Count - 1];
             var to = raw[i];
 
-            bool isDiagonal = (from.x != to.x) && (from.y != to.y);
+            bool isDiagonal = (from.x != to.x) && (from.y != to.y)
+                              && Mathf.Abs(from.x - to.x) == 1 && Mathf.Abs(from.y - to.y) == 1;
             if (isDiagonal && IsDiagonalMoveBlocked(from, to))
             {
                 var sideA = new Vector2Int(to.x, from.y);
@@ -1033,6 +1263,8 @@ public class GridMover : MonoBehaviour
     }
     public void ForceMove(Vector2Int direction)
     {
+        undoArrowDir = null;
+
         // 🧹 Ruch wymuszony przez strzałkę kasuje wcześniejsze rozkazy
         pendingCommand = null;
 
@@ -1091,6 +1323,9 @@ public class GridMover : MonoBehaviour
     {
         return arrowMoveCooldown > 0f;
     }
+    /// <summary>Pole, na które jednostka właśnie wchodzi (w trakcie kroku), a jeśli stoi – pole, na którym stoi.</summary>
+    public Vector2Int GetEnteringOrCurrentTile() => nextTile ?? currentTile;
+
     public Vector2Int GetCurrentTile()
     {
         return currentTile;
@@ -1101,6 +1336,8 @@ public class GridMover : MonoBehaviour
     // ===============================================
     public void StopMoving()
     {
+        if (CommandsLocked) return;
+
         // ❌ Podczas ślizgu lub jazdy po łańcuchu strzałek
         // ignorujemy próby zatrzymania z zewnątrz.
         if (isSliding || isOnArrowChain)

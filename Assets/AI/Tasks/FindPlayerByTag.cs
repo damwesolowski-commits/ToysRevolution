@@ -30,6 +30,9 @@ public class FindPlayerByTag : Conditional
         {
             if (p == null) continue;
 
+            // 🌳 kamuflaż: jednostki dalej niż 1 pole nie widać
+            if (Camouflage.IsHiddenFrom(p, transform)) continue;
+
             float sqrDist = (p.transform.position - myPos).sqrMagnitude;
             if (sqrDist < closestSqrDist)
             {

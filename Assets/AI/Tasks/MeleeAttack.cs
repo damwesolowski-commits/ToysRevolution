@@ -24,6 +24,10 @@ public class MeleeAttack : Action
 
     private Health selfHealth;
     private UnitInventory inventory;
+    private TntCarrier tnt;
+
+    // po kradzieży (zestaw złodziejski) czekamy tyle, ile ładuje się zestaw, a nie ukradziona broń
+    private float cooldownOverride = -1f;
 
     // UI – cooldown ataku (tylko w kodzie, NIE w Behavior Designerze)
     private CooldownBar cooldownBar;
@@ -80,7 +84,20 @@ public class MeleeAttack : Action
 
     public override TaskStatus OnUpdate()
     {
-        if (target == null || target.Value == null)
+        // gra stoi po cofnięciu – nikt nie atakuje
+        if (GameHistory.IsPaused)
+            return TaskStatus.Running;
+
+        // cel zniszczony albo odłożony (zabita jednostka znika z gry, ale „Cofnij” może ją przywrócić)
+        if (target == null || GameHistory.IsGone(target.Value))
+            return TaskStatus.Failure;
+
+        // martwy wróg nie atakuje
+        if (selfHealth != null && selfHealth.CurrentHP <= 0)
+            return TaskStatus.Failure;
+
+        // 🌳 kamuflaż: cel dalej niż 1 pole jest niewidoczny
+        if (Camouflage.IsHiddenFrom(target.Value, transform))
             return TaskStatus.Failure;
 
         // 🔒 Bezpieczeństwo: jeśli z jakiegoś powodu jeszcze nie mamy referencji,
@@ -99,9 +116,29 @@ public class MeleeAttack : Action
 
         GetAttackStats(out int finalDamage, out float finalCooldown, out float finalRange);
 
+        // 🧨 Wróg z beczką TNT: zamiast ciosu – atak TNT (podpalenie, bieg, wybuch)
+        if (tnt == null) tnt = GetComponent<TntCarrier>();
+        if (tnt != null && tnt.IsCommitted)
+            return TaskStatus.Running;
+
         if (dist > finalRange)
         {
             return TaskStatus.Failure;
+        }
+
+        // 🔥 miotacz ognia: cel musi stać w linii prostej / na skos (inaczej podejdź bliżej)
+        if (!WeaponAttacks.CanAttackFromHere(transform, target.Value.transform, inventory))
+            return TaskStatus.Failure;
+
+        if (tnt != null && tnt.HasTnt)
+        {
+            var tgm = target.Value.GetComponent<GridMover>();
+            var tlm = TileLogicManager.Instance;
+            if (tgm != null)
+                tnt.StartAttack(tgm.GetCurrentTile());
+            else if (tlm != null && tlm.groundTilemap != null)
+                tnt.StartAttack((Vector2Int)tlm.groundTilemap.WorldToCell(target.Value.transform.position));
+            return TaskStatus.Running;
         }
 
         // 🔴 NOWOŚĆ: skoro jesteśmy w zasięgu ataku,
@@ -120,7 +157,14 @@ public class MeleeAttack : Action
         Health health = target.Value.GetComponent<Health>();
         if (health != null)
         {
-            health.TakeDamage(finalDamage, transform);
+            // czas ładowania broni, którą atakujemy TERAZ (bez nadpisania po poprzedniej kradzieży)
+            cooldownOverride = -1f;
+            GetAttackStats(out _, out finalCooldown, out _);
+
+            // każda broń atakuje po swojemu (cios, pocisk, ogień, spychanie, kradzież) – patrz WeaponAttacks
+            var result = WeaponAttacks.AttackUnit(gameObject, inventory, health, finalDamage);
+            if (result == AttackResult.Stole)
+                cooldownOverride = finalCooldown;
             lastAttackTime = Time.time;
 
             // 🔵 cooldownbar dla Enemy
@@ -161,7 +205,7 @@ public class MeleeAttack : Action
         if (weapon == null) return;
 
         finalDamage = weapon.damage;
-        finalCooldown = weapon.cooldownSeconds;
+        finalCooldown = cooldownOverride > 0f ? cooldownOverride : weapon.cooldownSeconds;
         finalRange = weapon.range;
     }
 }

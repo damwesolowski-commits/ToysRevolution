@@ -97,8 +97,8 @@ public class TileCursorController : MonoBehaviour
 
     private void Update()
     {
-        // Ukrywanie kursora podczas przeciągania zaznaczenia
-        if (SelectionManager.Instance != null && SelectionManager.Instance.IsDragging())
+        // Ukrywanie kursora podczas przeciągania zaznaczenia i nad panelem gry (tam działa stan hover portretów)
+        if ((SelectionManager.Instance != null && SelectionManager.Instance.IsDragging()) || GameHud.IsPointerOverUi())
         {
             if (_cursorInstance != null)
                 _cursorInstance.SetActive(false);
@@ -141,6 +141,10 @@ public class TileCursorController : MonoBehaviour
             }
         }
 
+        // LPM na polu, na którym można użyć zdolności broni (kursor pomarańczowy) = rozkaz: pomarańczowy ping
+        if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame && AbilityCursor.AbilityAvailable)
+            SpawnPingEffect(abilityColor);
+
         // fallback na czysty PPM (bez Input Actions)
         if (useRawMouseFallback && Mouse.current != null)
         {
@@ -180,9 +184,10 @@ public class TileCursorController : MonoBehaviour
         return hit != null;
     }
 
-    private void SpawnPingEffect()
+    private void SpawnPingEffect(Color? tint = null)
     {
         if (pingRingPrefab == null) return;
+        if (GameHud.IsPointerOverUi() || GameHud.BlocksWorldInput) return;   // klik w panel gry to nie rozkaz
 
         GameObject ping = Instantiate(pingRingPrefab, transform.position, Quaternion.identity);
         ping.transform.localScale = _pingBaseScale;
@@ -192,7 +197,9 @@ public class TileCursorController : MonoBehaviour
         {
             // 🔴 Jeśli na tym kafelku stoi Enemy → czerwony
             // 🟩 w przeciwnym wypadku → zielony (ruch)
-            if (IsEnemyOnCursorTile())
+            if (tint.HasValue)
+                sr.color = tint.Value;          // rozkaz zdolnością broni (LPM): pomarańczowy
+            else if (IsEnemyOnCursorTile())
                 sr.color = Color.red;
             else
                 sr.color = Color.green;

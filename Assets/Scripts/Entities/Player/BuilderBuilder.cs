@@ -9,7 +9,7 @@ using UnityEngine.Tilemaps;
 /// (secondsPerBuild), a potem pasek ładowania zaczyna się od zera.
 /// PPM na to pole to zwykły ruch (żołnierz wchodzi na pole).
 /// </summary>
-public class BuilderBuilder : MonoBehaviour
+public class BuilderBuilder : MonoBehaviour, IUndoAware
 {
     [Header("Ustawienia")]
     [Tooltip("Maks. czas (sek.) na podejście do pola")]
@@ -53,13 +53,48 @@ public class BuilderBuilder : MonoBehaviour
         if (!CanBuildOrRebuildAt(tl, cell, null))
             return false;
 
+        GameHistory.BeforeOrder(this);   // rozkaz gracza: zapis stanu gry dla „Cofnij”
         Cancel();
 
         // budowanie przerywa walkę
         if (melee != null) melee.StopCombat();
 
-        routine = StartCoroutine(BuildRoutine(cell));
+        routine = StartCoroutine(Tracked(cell));
         return true;
+    }
+
+    // --- Cofnij / Ponów: pamiętamy, na którym polu budujemy; po cofnięciu akcja zaczyna się od nowa ---
+    private bool undoActive;
+    private Vector3Int undoCell;
+
+    private IEnumerator Tracked(Vector3Int cell)
+    {
+        undoActive = true;
+        undoCell = cell;
+        yield return BuildRoutine(cell);
+        undoActive = false;
+    }
+
+    public void OnUndoBeforeRestore() { }
+
+    public void OnUndoRestored()
+    {
+        routine = null;
+        bool wasFinishing = finishing;
+        finishing = false;
+        if (!undoActive || !isActiveAndEnabled) return;
+
+        var tl = TileLogicManager.Instance;
+        if (wasFinishing && tl != null)
+        {
+            // zapis trafił w chwilę, gdy mur już stał, a mapa była jeszcze nieodświeżona → domykamy
+            undoActive = false;
+            GraphCellUpdater.OnCellChanged(tl, undoCell);
+            if (melee != null) melee.StartActionCooldown();
+            return;
+        }
+
+        routine = StartCoroutine(Tracked(undoCell));
     }
 
     /// <summary>Czy ta jednostka może teraz zbudować mur na polu we wskazanym miejscu (używane też do zmiany kursora).</summary>
@@ -81,10 +116,11 @@ public class BuilderBuilder : MonoBehaviour
     public void Cancel()
     {
         if (finishing) return;
+        undoActive = false;
 
         if (routine != null)
         {
-            StopCoroutine(routine);
+            StopAllCoroutines();
             routine = null;
             if (logDebug) Debug.Log("[BuilderBuilder] Przerwano budowanie.");
         }

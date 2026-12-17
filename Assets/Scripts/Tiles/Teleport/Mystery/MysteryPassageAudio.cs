@@ -1,7 +1,7 @@
 ﻿using UnityEngine;
 
 [RequireComponent(typeof(AudioSource))]
-public class MysteryPassageAudio : MonoBehaviour
+public class MysteryPassageAudio : MonoBehaviour, IUndoAware
 {
     public static MysteryPassageAudio Instance { get; private set; }
 
@@ -48,6 +48,26 @@ public class MysteryPassageAudio : MonoBehaviour
         activeEntrancesWithMusic = Mathf.Max(0, activeEntrancesWithMusic - 1);
 
         if (activeEntrancesWithMusic == 0)
+        {
+            audioSource.Stop();
+        }
+    }
+
+    // --- Cofnij / Ponów: muzyka gra tylko, gdy po odtworzeniu jakieś wejście jest aktywne ---
+    public void OnUndoBeforeRestore() { }
+
+    public void OnUndoRestored()
+    {
+        if (audioSource == null) return;
+        if (activeEntrancesWithMusic > 0 && musicClip != null)
+        {
+            if (!audioSource.isPlaying)
+            {
+                audioSource.clip = musicClip;
+                audioSource.Play();
+            }
+        }
+        else if (audioSource.isPlaying)
         {
             audioSource.Stop();
         }

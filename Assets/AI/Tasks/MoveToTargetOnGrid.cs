@@ -21,6 +21,13 @@ public class MoveToTargetOnGrid : Action
     // Ostatni punkt, do którego liczyliśmy ścieżkę
     private Vector3 lastDestination;
 
+    // Odłożona (nieaktywna) jednostka po „Cofnij” = cel zniknął. Zwykłe punkty (np. punkty patrolu) liczą się jako zniknięte tylko po usunięciu.
+    private static bool TargetGone(GameObject go)
+    {
+        if (go == null) return true;
+        return !go.activeInHierarchy && go.GetComponent<Health>() != null;
+    }
+
     public override void OnAwake()
     {
         mover = GetComponent<GridMover>();
@@ -30,7 +37,7 @@ public class MoveToTargetOnGrid : Action
     {
         pathRequested = false;
 
-        if (mover == null || target == null || target.Value == null)
+        if (mover == null || target == null || TargetGone(target.Value))
             return;
 
         RequestNewPath();
@@ -38,8 +45,15 @@ public class MoveToTargetOnGrid : Action
 
     public override TaskStatus OnUpdate()
     {
-        if (mover == null || target == null || target.Value == null || !pathRequested)
+        if (mover == null || target == null || TargetGone(target.Value) || !pathRequested)
             return TaskStatus.Failure;
+
+        // 🌳 kamuflaż: cel zniknął z oczu (dalej niż 1 pole) → przerywamy pościg
+        if (Camouflage.IsHiddenFrom(target.Value, transform))
+        {
+            mover.StopMoving();
+            return TaskStatus.Failure;
+        }
 
         // Jeśli jesteśmy już wystarczająco blisko celu → sukces
         float distToTarget = Vector2.Distance(

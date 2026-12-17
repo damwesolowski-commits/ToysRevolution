@@ -7,6 +7,23 @@ using UnityEngine;
 /// </summary>
 public static class GraphCellUpdater
 {
+    /// <summary>
+    /// FlushGraphUpdates z A* czasem rzuca ArgumentException "This lock has already been released",
+    /// ale dopiero po wykonaniu wszystkich aktualizacji (to błąd zwalniania blokady w bibliotece).
+    /// Bez przechwycenia wyjątek przerywał OnCellChanged przed przywróceniem kar i tagów okolicy.
+    /// </summary>
+    private static void FlushSafely()
+    {
+        try
+        {
+            AstarPath.active.FlushGraphUpdates();
+        }
+        catch (System.ArgumentException e) when (e.Message.Contains("already been released"))
+        {
+            // aktualizacja grafu jest już wykonana – kontynuujemy
+        }
+    }
+
     public static void OnCellChanged(TileLogicManager tl, Vector3Int cell)
     {
         tl.RefreshTileLogic(cell);
@@ -44,7 +61,7 @@ public static class GraphCellUpdater
         };
 
         AstarPath.active.UpdateGraphs(guo);
-        AstarPath.active.FlushGraphUpdates();
+        FlushSafely();
 
         foreach (var sn in savedNodes)
         {

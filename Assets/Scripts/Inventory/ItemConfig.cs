@@ -16,6 +16,9 @@ public class ItemConfig : ScriptableObject
 
     // Opcjonalne parametry (na później)
     public int intValue = 0;       // np. heal amount / key color id / itp.
+
+    [Tooltip("Czas działania w sekundach (Czekolada: sen wroga, Eliksir szybkości: przyspieszenie).")]
+    public float durationSeconds = 20f;
     public string stringValue = ""; // np. nazwa koloru klucza
 }
 
@@ -26,5 +29,9 @@ public enum ItemType
     Float,
     Remains,
     Heal,
-    Tool
+    Tool,
+    Chocolate,      // usypia wroga na durationSeconds
+    GreenPaint,     // wróg zmienia kolor i przechodzi na stronę żołnierzy
+    Solvent,        // wróg się rozpuszcza i ginie
+    SpeedElixir     // użytkownik porusza się i atakuje 2x szybciej przez durationSeconds
 }

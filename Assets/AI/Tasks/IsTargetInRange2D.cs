@@ -19,7 +19,10 @@ public class IsTargetInRange2D : Conditional
 
     public override TaskStatus OnUpdate()
     {
-        if (target == null || target.Value == null) return TaskStatus.Failure;
+        if (target == null || GameHistory.IsGone(target.Value)) return TaskStatus.Failure;
+
+        // 🌳 kamuflaż: cel dalej niż 1 pole jest niewidoczny
+        if (Camouflage.IsHiddenFrom(target.Value, transform)) return TaskStatus.Failure;
 
         if (_grid == null) ResolveGrid();
         if (_grid == null) return TaskStatus.Failure;

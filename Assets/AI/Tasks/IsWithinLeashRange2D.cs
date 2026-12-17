@@ -13,7 +13,7 @@ public class IsWithinLeashRange2D : Conditional
     public override TaskStatus OnUpdate()
     {
         if (homePoint == null || homePoint.Value == null) return TaskStatus.Failure;
-        if (target == null || target.Value == null) return TaskStatus.Failure;
+        if (target == null || GameHistory.IsGone(target.Value)) return TaskStatus.Failure;
 
         float range = leashRange != null ? leashRange.Value : 0f;
 

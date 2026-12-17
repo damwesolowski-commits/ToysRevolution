@@ -9,7 +9,7 @@ using UnityEngine.Tilemaps;
 /// LPM na rozbijalną przeszkodę: żołnierz podchodzi do niej i rozbija ją w jednej akcji
 /// (bez paska cooldownu); liczba machnięć i czasy pochodzą z BreakableTilesConfig.
 /// </summary>
-public class PickaxeBreaker : MonoBehaviour
+public class PickaxeBreaker : MonoBehaviour, IUndoAware
 {
     [Header("Ustawienia")]
     [Tooltip("Maks. czas (sek.) na podejście do przeszkody")]
@@ -55,13 +55,48 @@ public class PickaxeBreaker : MonoBehaviour
         if (!FindBreakable(tl, cell, ability, out _, out _, out _))
             return false;
 
+        GameHistory.BeforeOrder(this);   // rozkaz gracza: zapis stanu gry dla „Cofnij”
         Cancel();
 
         // rozbijanie przerywa walkę
         if (melee != null) melee.StopCombat();
 
-        routine = StartCoroutine(BreakRoutine(cell));
+        routine = StartCoroutine(Tracked(cell));
         return true;
+    }
+
+    // --- Cofnij / Ponów: pamiętamy, które pole rozbijamy; po cofnięciu akcja zaczyna się od nowa ---
+    private bool undoActive;
+    private Vector3Int undoCell;
+
+    private IEnumerator Tracked(Vector3Int cell)
+    {
+        undoActive = true;
+        undoCell = cell;
+        yield return BreakRoutine(cell);
+        undoActive = false;
+    }
+
+    public void OnUndoBeforeRestore() { }
+
+    public void OnUndoRestored()
+    {
+        routine = null;
+        bool wasFinishing = finishing;
+        finishing = false;
+        if (!undoActive || !isActiveAndEnabled) return;
+
+        var tl = TileLogicManager.Instance;
+        if (wasFinishing && tl != null)
+        {
+            // zapis trafił w chwilę, gdy kafelek był już usunięty, a mapa jeszcze nieodświeżona → domykamy
+            undoActive = false;
+            GraphCellUpdater.OnCellChanged(tl, undoCell);
+            if (melee != null) melee.StartActionCooldown();
+            return;
+        }
+
+        routine = StartCoroutine(Tracked(undoCell));
     }
 
     /// <summary>Czy ta jednostka może teraz rozbić przeszkodę na polu we wskazanym miejscu (używane też do zmiany kursora).</summary>
@@ -81,10 +116,11 @@ public class PickaxeBreaker : MonoBehaviour
     public void Cancel()
     {
         if (finishing) return;
+        undoActive = false;
 
         if (routine != null)
         {
-            StopCoroutine(routine);
+            StopAllCoroutines();
             routine = null;
             if (logDebug) Debug.Log("[PickaxeBreaker] Przerwano rozbijanie.");
         }
@@ -134,6 +170,17 @@ public class PickaxeBreaker : MonoBehaviour
                 wait += Time.deltaTime;
                 yield return null;
             }
+        }
+
+        // 1b) PASEK AKCJI musi być naładowany (po poprzednim zniszczeniu przeszkody ładuje się od zera)
+        while (melee != null && !melee.IsActionReady())
+        {
+            if (IsUnitDead() || !IsInRange(target) || !inventory.HasWeaponAbility<PickaxeAbility>())
+            {
+                routine = null;
+                yield break;
+            }
+            yield return null;
         }
 
         // 2) ROZBIJANIE
@@ -188,6 +235,9 @@ public class PickaxeBreaker : MonoBehaviour
         OnTileRemoved(tl, cell);
 
         if (logDebug) Debug.Log($"[PickaxeBreaker] Rozbito przeszkodę na polu {cell} ({totalSwings} machnięć).");
+
+        // pasek akcji zaczyna ładowanie od zera (zanim ewentualnie zniszczy się kilof)
+        if (melee != null) melee.StartActionCooldown();
 
         // beton psuje kilof
         if (entry.destroysTool)

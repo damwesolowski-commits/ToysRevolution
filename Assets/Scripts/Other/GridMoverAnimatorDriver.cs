@@ -28,6 +28,13 @@ public class GridMoverAnimatorDriver : MonoBehaviour
         lastPos = transform.position;
     }
 
+    /// <summary>Obraca postać w miejscu (np. Kucharz odwraca się do pola, na którym tworzy żołnierza).</summary>
+    public void FaceDirection(Vector2Int dir)
+    {
+        if (dir != Vector2Int.zero)
+            lastNonZeroDir = dir;
+    }
+
     private void Update()
     {
         if (animator == null || mover == null) return;

@@ -4,7 +4,7 @@ using System.Collections;
 using System.Linq;
 using System.Collections.Generic;
 
-public class TimeButton : ButtonBase
+public class TimeButton : ButtonBase, IUndoAware
 {
     [Header("Timer Settings")]
     public TextMeshPro textMesh; // obiekt z licznikiem sekund
@@ -22,6 +22,12 @@ public class TimeButton : ButtonBase
             blockRegistry = FindObjectOfType<TimeBlockRegistry>();
     }
 
+    // Odliczanie trzymamy w polach (a nie w korutynie), żeby „Cofnij” mogło je wznowić od zapisanego miejsca.
+    private bool timerRunning;
+    private bool timerCycleStarted;   // krótka faza resetu minęła, klocki ruszyły
+    private float timerElapsed;       // czas od wciśnięcia przycisku
+    private float timerCycleTime;     // długość najdłuższego cyklu klocków
+
     protected override void OnPressed(GameObject unit)
     {
         if (blockRegistry == null) return;
@@ -30,13 +36,13 @@ public class TimeButton : ButtonBase
         if (timerCoroutine != null)
         {
             StopCoroutine(timerCoroutine);
+            timerCoroutine = null;
+            timerRunning = false;
             ResetAllBlocks();
         }
 
         // Zbierz wszystkie bloki czasowe w tej grupie
-        var blocks = blockRegistry.GetBlocksByGroup(groupId)
-            .OfType<TimedColorBlock>()
-            .ToList();
+        var blocks = GetTimedBlocks();
 
         if (blocks.Count == 0)
             return;
@@ -49,51 +55,77 @@ public class TimeButton : ButtonBase
             if (total > maxCycle) maxCycle = total;
         }
 
-        // Całkowity czas = krótka faza resetu + najdłuższy cykl
-        float totalWithReset = RESET_PHASE + maxCycle;
-
-        remainingTime = Mathf.Ceil(totalWithReset);
-        timerCoroutine = StartCoroutine(TimerCountdownWithReset(blocks, maxCycle, RESET_PHASE));
-    }
-
-    private IEnumerator TimerCountdownWithReset(List<TimedColorBlock> blocks, float cycleTime, float resetPhase)
-    {
-        // 1) Utrzymaj stan początkowy przez resetPhase
-        // (na wypadek, gdyby OnPressed nie był wywołany z aktywnym timerem)
+        // 1) Utrzymaj stan początkowy przez krótką fazę resetu
         foreach (var block in blocks)
             block.StopCycleAndReset();
 
-        float elapsed = 0f;
-        float totalTime = resetPhase + cycleTime;
+        // Całkowity czas = krótka faza resetu + najdłuższy cykl
+        timerCycleTime = maxCycle;
+        timerElapsed = 0f;
+        timerCycleStarted = false;
+        timerRunning = true;
+        remainingTime = Mathf.Ceil(RESET_PHASE + maxCycle);
+        timerCoroutine = StartCoroutine(TimerCountdown());
+    }
 
-        // Aktualizuj licznik podczas krótkiej fazy resetu
-        while (elapsed < resetPhase)
+    private List<TimedColorBlock> GetTimedBlocks()
+    {
+        return blockRegistry.GetBlocksByGroup(groupId)
+            .OfType<TimedColorBlock>()
+            .ToList();
+    }
+
+    private IEnumerator TimerCountdown()
+    {
+        float totalTime = RESET_PHASE + timerCycleTime;
+        float shown = -1f;
+
+        while (timerElapsed < totalTime)
         {
-            remainingTime = Mathf.Ceil(totalTime - elapsed);
-            UpdateTimerText();
-            // resetPhase = 0.5 s -> wystarczy pojedynczy wait, żeby nie „migać” odliczaniem
-            yield return new WaitForSeconds(resetPhase - elapsed);
-            elapsed = resetPhase;
+            // 2) Po fazie resetu startują właściwe cykle klocków
+            if (!timerCycleStarted && timerElapsed >= RESET_PHASE)
+            {
+                timerCycleStarted = true;
+                foreach (var block in GetTimedBlocks())
+                    block.StartCycle();
+            }
+
+            // 3) Licznik: pełne sekundy do końca (zmienia się raz na sekundę)
+            remainingTime = Mathf.Ceil(totalTime - timerElapsed);
+            if (!Mathf.Approximately(remainingTime, shown))
+            {
+                shown = remainingTime;
+                UpdateTimerText();
+            }
+
+            yield return null;
+            timerElapsed += Time.deltaTime;
         }
 
-        // 2) Start właściwych cykli
-        foreach (var block in blocks)
-            block.StartCycle();
-
-        // 3) Odliczanie czasu trwania cykli
-        float cycleElapsed = 0f;
-        while (cycleElapsed < cycleTime)
+        if (!timerCycleStarted)
         {
-            remainingTime = Mathf.Ceil(totalTime - (resetPhase + cycleElapsed));
-            UpdateTimerText();
-            yield return new WaitForSeconds(1f);
-            cycleElapsed += 1f;
+            timerCycleStarted = true;
+            foreach (var block in GetTimedBlocks())
+                block.StartCycle();
         }
 
         // 4) Koniec — posprzątaj licznik (bloki same wrócą do stanu początkowego po swoim cyklu)
         remainingTime = 0f;
         UpdateTimerText();
+        timerRunning = false;
         timerCoroutine = null;
+    }
+
+    // --- Cofnij / Ponów: licznik pokazuje odtworzony czas, a trwające odliczanie biegnie dalej ---
+    public void OnUndoBeforeRestore() { }
+
+    public void OnUndoRestored()
+    {
+        if (textMesh != null)
+            textMesh.text = remainingTime > 0 ? remainingTime.ToString("0") : "";
+
+        if (timerRunning && isActiveAndEnabled && blockRegistry != null)
+            timerCoroutine = StartCoroutine(TimerCountdown());
     }
 
     private void ResetAllBlocks()

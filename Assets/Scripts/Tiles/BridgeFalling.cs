@@ -4,7 +4,7 @@ using System.Collections.Generic;
 
 [RequireComponent(typeof(SpriteRenderer))]
 [RequireComponent(typeof(BoxCollider2D))]
-public class BridgeFalling : MonoBehaviour
+public class BridgeFalling : MonoBehaviour, IUndoAware
 {
     [Header("Czas do zapadnięcia (sekundy)")]
     public float collapseDelay = 1.7f;
@@ -89,8 +89,21 @@ public class BridgeFalling : MonoBehaviour
         //Debug.Log($"🌉 Most dodany do GridData i zarejestrowany jako przechodni ({transform.position})");
     }
 
+    // --- Cofnij / Ponów: pola (czy ruszył, czy się zawalił, licznik) odtwarzają się same; animator trzeba ustawić ---
+    public void OnUndoBeforeRestore() { }
+
+    public void OnUndoRestored()
+    {
+        if (animator == null) return;
+        animator.Rebind();
+        animator.Update(0f);
+        if (isTriggered || isCollapsed) animator.SetTrigger("StartCollapse");
+        if (isCollapsed) animator.SetTrigger("Collapse");
+    }
+
     void Update()
     {
+        if (GameHistory.IsPaused) return;   // gra stoi po cofnięciu
         if (isCollapsed) return;
 
         // 🔍 Sprawdź, czy na moście stoi jednostka lub kula

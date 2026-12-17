@@ -2,7 +2,7 @@
 using System.Collections;
 
 [ExecuteAlways]
-public class CyclicDeathTile : MonoBehaviour
+public class CyclicDeathTile : MonoBehaviour, IUndoAware
 {
     [Header("Czas działania pola")]
 
@@ -58,40 +58,74 @@ public class CyclicDeathTile : MonoBehaviour
         SetActiveState(false);
 
         // Rozpocznij działanie po opóźnieniu
-        StartCoroutine(StartAfterDelay());
-    }
-
-    private IEnumerator StartAfterDelay()
-    {
-        if (delayTime > 0)
-            yield return new WaitForSeconds(delayTime);
-
+        phase = 0;
+        phaseRemaining = delayTime;
         StartCoroutine(CycleRoutine());
     }
+
+    // Fazę i czas do jej końca trzymamy w polach (a nie w korutynie), żeby „Cofnij” mogło wznowić cykl.
+    private int phase;              // 0 = opóźnienie startu, 1 = spokój, 2 = ostatnia sekunda spokoju, 3 = pole zabija
+    private float phaseRemaining;   // ile zostało do końca fazy
 
     private IEnumerator CycleRoutine()
     {
         while (true)
         {
-            // 🔸 Faza nieaktywna (bezpieczna)
-            SetActiveState(false);
-
-            // 1 sekundę przed końcem fazy nieaktywnej – dźwięk ostrzegawczy
-            if (inactiveTime > 1f && audioSource != null && warningSound != null)
+            while (phaseRemaining > 0f)
             {
-                yield return new WaitForSeconds(inactiveTime - 1f);
-                audioSource.PlayOneShot(warningSound);
-                yield return new WaitForSeconds(1f);
+                phaseRemaining -= Time.deltaTime;
+                yield return null;
+            }
+
+            float next;
+            if (phase == 0 || phase == 3)
+            {
+                // 🔸 Faza nieaktywna (bezpieczna)
+                SetActiveState(false);
+
+                // 1 sekundę przed końcem fazy nieaktywnej – dźwięk ostrzegawczy
+                if (inactiveTime > 1f && audioSource != null && warningSound != null)
+                {
+                    phase = 1;
+                    next = inactiveTime - 1f;
+                }
+                else
+                {
+                    phase = 2;
+                    next = inactiveTime;
+                }
+            }
+            else if (phase == 1)
+            {
+                if (audioSource != null && warningSound != null)
+                    audioSource.PlayOneShot(warningSound);
+                phase = 2;
+                next = 1f;
             }
             else
             {
-                yield return new WaitForSeconds(inactiveTime);
+                // 🔥 Faza aktywna (zabójcza)
+                SetActiveState(true);
+                phase = 3;
+                next = activeTime;
             }
 
-            // 🔥 Faza aktywna (zabójcza)
-            SetActiveState(true);
-            yield return new WaitForSeconds(activeTime);
+            phaseRemaining += next;
+            if (next <= 0f)
+            {
+                phaseRemaining = 0f;
+                yield return null;   // faza o zerowej długości trwa jedną klatkę
+            }
         }
+    }
+
+    // --- Cofnij / Ponów: faza, czas i wygląd są już odtworzone – wznawiamy cykl ---
+    public void OnUndoBeforeRestore() { }
+
+    public void OnUndoRestored()
+    {
+        if (!Application.isPlaying || !isActiveAndEnabled || spriteRenderer == null) return;
+        StartCoroutine(CycleRoutine());
     }
 
     private void SetActiveState(bool state)
@@ -103,6 +137,7 @@ public class CyclicDeathTile : MonoBehaviour
     void Update()
     {
         if (!Application.isPlaying || !isActive) return;
+        if (GameHistory.IsPaused) return;   // gra stoi po cofnięciu
 
         // 🔍 Sprawdź, czy ktoś stoi na tym polu
         Collider2D hit = Physics2D.OverlapPoint(transform.position);

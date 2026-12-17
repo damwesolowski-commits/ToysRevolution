@@ -122,7 +122,7 @@ public abstract class ButtonBase : MonoBehaviour
         // 🔹 Usuń z listy jednostki, które już nie istnieją (np. zostały zniszczone)
         for (int i = occupants.Count - 1; i >= 0; i--)
         {
-            if (occupants[i] == null)
+            if (occupants[i] == null || !occupants[i].activeInHierarchy)
             {
                 occupants.RemoveAt(i);
             }

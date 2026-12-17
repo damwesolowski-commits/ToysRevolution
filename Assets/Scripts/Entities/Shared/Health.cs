@@ -1,7 +1,7 @@
 ﻿using UnityEngine;
 using System;
 
-public class Health : MonoBehaviour
+public class Health : MonoBehaviour, IUndoAware
 {
     [field: SerializeField] public int MaxHP { get; private set; } = 100;
     public int CurrentHP { get; private set; }
@@ -27,8 +27,20 @@ public class Health : MonoBehaviour
     {
         if (amount <= 0 || CurrentHP <= 0) return;
 
+        // 🛡️ Zbroja: obrażenia od innych jednostek (cios, wybuch, pocisk – zawsze z podanym sprawcą) o połowę, w górę
+        if (attacker != null)
+        {
+            var inv = GetComponent<UnitInventory>();
+            if (inv != null && inv.TryGetWeaponAbility(out ArmorAbility armor))
+                amount = Mathf.Max(1, Mathf.CeilToInt(amount * armor.damageTakenMultiplier));
+        }
+
+        int hpBefore = CurrentHP;
         CurrentHP = Mathf.Max(0, CurrentHP - amount);
         OnHealthChanged?.Invoke(CurrentHP, MaxHP);
+
+        // 💥 liczba straconych HP i animacja trafienia (prototypy; docelowe grafiki: CombatFxSettings)
+        CombatFx.OnDamaged(this, hpBefore - CurrentHP, attacker);
 
         // POWIADOMIENIE, ŻE JEDNOSTKA OTRZYMAŁA OBRAŻENIA
         OnDamaged?.Invoke();
@@ -43,6 +55,17 @@ public class Health : MonoBehaviour
         {
             OnDied?.Invoke();
         }
+    }
+
+    // --- Cofnij / Ponów: po odtworzeniu życia pasek ma pokazać nową wartość (bez zdarzeń obrażeń i śmierci) ---
+    [UndoIgnore] private int undoHpBefore;
+
+    public void OnUndoBeforeRestore() { undoHpBefore = CurrentHP; }
+
+    public void OnUndoRestored()
+    {
+        if (CurrentHP != undoHpBefore)
+            OnHealthChanged?.Invoke(CurrentHP, MaxHP);
     }
 
     public void Heal(int amount)

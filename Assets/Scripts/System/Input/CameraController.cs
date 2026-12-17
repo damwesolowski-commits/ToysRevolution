@@ -93,15 +93,15 @@ public class CameraController : MonoBehaviour
 
         // Ruch poziomy
         if (mousePos.x <= edgeSize)
-            pos.x -= adjustedScrollSpeed * Time.deltaTime;
+            pos.x -= adjustedScrollSpeed * Time.unscaledDeltaTime;
         else if (mousePos.x >= Screen.width - edgeSize)
-            pos.x += adjustedScrollSpeed * Time.deltaTime;
+            pos.x += adjustedScrollSpeed * Time.unscaledDeltaTime;
 
         // Ruch pionowy
         if (mousePos.y <= edgeSize)
-            pos.y -= adjustedScrollSpeed * Time.deltaTime;
+            pos.y -= adjustedScrollSpeed * Time.unscaledDeltaTime;
         else if (mousePos.y >= Screen.height - edgeSize)
-            pos.y += adjustedScrollSpeed * Time.deltaTime;
+            pos.y += adjustedScrollSpeed * Time.unscaledDeltaTime;
 
         transform.position = pos;
 
@@ -110,12 +110,13 @@ public class CameraController : MonoBehaviour
         // -----------------------
 
         float zoomInput = Input.GetAxis("Mouse ScrollWheel");
+        if (GameHud.IsPointerOverUi()) zoomInput = 0f;   // kółko nad panelem gry nie zmienia zoomu
 
         if (Input.GetKey(zoomInKey) || Input.GetKey(zoomInKeyAlt))
-            zoomInput += keyZoomStep * Time.deltaTime;
+            zoomInput += keyZoomStep * Time.unscaledDeltaTime;
 
         if (Input.GetKey(zoomOutKey) || Input.GetKey(zoomOutKeyAlt))
-            zoomInput -= keyZoomStep * Time.deltaTime;
+            zoomInput -= keyZoomStep * Time.unscaledDeltaTime;
 
         if (Mathf.Abs(zoomInput) > 0.0001f)
         {
@@ -145,7 +146,7 @@ public class CameraController : MonoBehaviour
             float newSize = Mathf.Lerp(
                 cam.orthographicSize,
                 targetZoom,
-                zoomLerpSpeed * Time.deltaTime
+                zoomLerpSpeed * Time.unscaledDeltaTime
             );
 
             cam.orthographicSize = newSize;

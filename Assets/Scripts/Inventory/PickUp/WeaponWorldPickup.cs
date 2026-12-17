@@ -23,7 +23,7 @@ public class WeaponWorldPickup : GridPickupBase
 
         if (inv.TryPickupWeapon(weapon))
         {
-            Destroy(gameObject);
+            GameHistory.Retire(gameObject);   // znika z gry, ale „Cofnij” może ją przywrócić
             return true;
         }
 

@@ -91,13 +91,21 @@ public class Teleport_MysteryEntrance : TeleportBase
             if (lifetimeCoroutine != null)
                 StopCoroutine(lifetimeCoroutine);
 
+            lifetimeRemaining = activationDuration;
             lifetimeCoroutine = StartCoroutine(LifetimeRoutine());
         }
     }
 
+    // czas do zniknięcia wejścia trzymamy w polu (a nie w korutynie), żeby „Cofnij” mogło wznowić odliczanie
+    private float lifetimeRemaining;
+
     private IEnumerator LifetimeRoutine()
     {
-        yield return new WaitForSeconds(activationDuration);
+        while (lifetimeRemaining > 0f)
+        {
+            lifetimeRemaining -= Time.deltaTime;
+            yield return null;
+        }
 
         // Jeśli do tego czasu nikt nie skorzystał → wejście znika
         if (!hasBeenUsed)
@@ -134,6 +142,7 @@ public class Teleport_MysteryEntrance : TeleportBase
             StopCoroutine(lifetimeCoroutine);
             lifetimeCoroutine = null;
         }
+        lifetimeRemaining = 0f;
 
         // To wejście już nie jest aktywne dla kolejnych jednostek,
         // ale zostawiamy sprite, żeby TeleportBase mógł zrobić swoją animację.
@@ -146,10 +155,16 @@ public class Teleport_MysteryEntrance : TeleportBase
             reg.NotifyEntranceUsed(groupId);
         }
 
-        // Najpierw wykonujemy standardowy teleport (przeniesienie jednostki do MysteryExit)
+        // Najpierw wykonujemy standardowy teleport (przeniesienie jednostki do MysteryExit);
+        // to, co dzieje się po nim, jest w AfterTeleport.
         yield return base.TeleportRoutine(unit);
+    }
 
-        // 🔥 PO TELEPORCIE: sprawdzamy, czy na nowym polu nie ma MysteryTriggera
+    /// <summary>PO TELEPORCIE: sprawdzamy, czy na nowym polu nie ma MysteryTriggera.</summary>
+    protected override void AfterTeleport(GameObject unit)
+    {
+        if (unit == null) return;
+
         Vector2 checkPos = unit.transform.position;
         var hits = Physics2D.OverlapPointAll(checkPos);
 
@@ -163,13 +178,17 @@ public class Teleport_MysteryEntrance : TeleportBase
             // Wywołujemy logikę triggera.
             // Jeśli jest permanentnie wyłączony, jego CanTeleportFromThis() i tak to zablokuje.
             trigger.HandleTeleport(unit);
-
-            // Jeśli miałoby być kilka triggerów na jednym polu,
-            // możesz zostawić pętlę bez break, ale w Twoim designie zwykle wystarczy jeden.
-            // break;
         }
 
         // TeleportBase dalej usunie ten obiekt, bo IsOneTime() == true
+    }
+
+    // --- Cofnij / Ponów: odliczanie do zniknięcia wejścia biegnie dalej ---
+    public override void OnUndoRestored()
+    {
+        base.OnUndoRestored();
+        if (isActive && !hasBeenUsed && lifetimeRemaining > 0f && isActiveAndEnabled)
+            lifetimeCoroutine = StartCoroutine(LifetimeRoutine());
     }
 
 #if UNITY_EDITOR

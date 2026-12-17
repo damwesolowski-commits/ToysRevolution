@@ -43,8 +43,20 @@ public class SelectionManager : MonoBehaviour
             selectableMask = LayerMask.GetMask("Player");
     }
 
+    private bool ignoreThisClick;
+
     void Update()
     {
+        // klik w otwarty plecak jednostki nie zmienia zaznaczenia ani nie zaczyna ramki
+        if (Input.GetMouseButtonDown(0) && (UnitBackpackPopup.IsMouseOverAny() || TntCarrier.TargetingCarrier != null || RangedShooter.TargetingShooter != null
+                                            || GameHud.IsPointerOverUi() || GameHud.BlocksWorldInput))
+            ignoreThisClick = true;
+        if (ignoreThisClick)
+        {
+            if (Input.GetMouseButtonUp(0)) ignoreThisClick = false;
+            return;
+        }
+
         // --- Kliknięcie LPM (ustawienie punktów startowych) ---
         if (Input.GetMouseButtonDown(0))
         {
@@ -355,6 +367,56 @@ public class SelectionManager : MonoBehaviour
     }
 
     public List<SelectableHighlight> GetSelectedUnits() => selectedUnits;
+
+    /// <summary>Zaznacza tylko tę jednostkę (np. klik w portret w panelu gry).</summary>
+    public void SelectOnly(SelectableHighlight unit)
+    {
+        DeselectAll();
+        if (unit == null) return;
+        unit.SetSelected(true);
+        selectedUnits.Add(unit);
+    }
+
+    /// <summary>Dodaje jednostkę do zaznaczenia albo ją z niego usuwa (Shift + klik w portret).</summary>
+    public void ToggleSelection(SelectableHighlight unit)
+    {
+        if (unit == null) return;
+        if (unit.IsSelected)
+        {
+            unit.SetSelected(false);
+            selectedUnits.Remove(unit);
+        }
+        else
+        {
+            unit.SetSelected(true);
+            if (!selectedUnits.Contains(unit)) selectedUnits.Add(unit);
+        }
+    }
+
+    /// <summary>Usuwa jednostkę z zaznaczenia (np. gdy znika z gry).</summary>
+    public void Deselect(SelectableHighlight unit)
+    {
+        if (unit == null) return;
+        unit.SetSelected(false);
+        selectedUnits.Remove(unit);
+    }
+
+    /// <summary>Po cofnięciu gry: z zaznaczenia wypadają jednostki, których nie ma już w grze.</summary>
+    public void PruneAfterHistory()
+    {
+        for (int i = selectedUnits.Count - 1; i >= 0; i--)
+        {
+            var u = selectedUnits[i];
+            if (u == null) { selectedUnits.RemoveAt(i); continue; }
+
+            var hp = u.GetComponent<Health>();
+            if (!u.gameObject.activeInHierarchy || (hp != null && hp.CurrentHP <= 0))
+            {
+                u.SetSelected(false);
+                selectedUnits.RemoveAt(i);
+            }
+        }
+    }
 
     public bool HasSelectedUnits()
     {

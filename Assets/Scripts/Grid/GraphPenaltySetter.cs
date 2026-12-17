@@ -157,6 +157,10 @@ public class GraphPenaltySetter : MonoBehaviour
     /// </summary>
     public void RefreshPenaltyAtPosition(Vector3 worldPos)
     {
+        // przy wyjściu z Play A* i tilemapy bywają już zniszczone (np. GridMover.OnDisable zwalnia pola)
+        if (AstarPath.active == null) return;
+        if (TileLogicManager.Instance == null || TileLogicManager.Instance.groundTilemap == null) return;
+
         var gridGraph = AstarPath.active.data.gridGraph;
         if (gridGraph == null)
             return;

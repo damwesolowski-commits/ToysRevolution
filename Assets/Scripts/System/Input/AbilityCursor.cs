@@ -21,6 +21,9 @@ public class AbilityCursor : MonoBehaviour
     [Tooltip("Ile pełnych kołysań na sekundę")]
     [SerializeField] private float wiggleSpeed = 1.5f;
 
+    // true, gdy w trybie celowania kursor jest nad polem w zasięgu / z poprawnym celem
+    private bool targetingInRange;
+
     private RectTransform iconRect;
     private Image iconImage;
     private bool systemCursorHidden;
@@ -62,7 +65,8 @@ public class AbilityCursor : MonoBehaviour
     {
         Sprite icon = FindIconUnderMouse(out float pixelsPerUnit);
 
-        AbilityAvailable = icon != null;
+        bool targeting = TntCarrier.TargetingCarrier != null || RangedShooter.TargetingShooter != null;
+        AbilityAvailable = icon != null && (!targeting || targetingInRange);
 
         if (icon == null)
         {
@@ -74,7 +78,10 @@ public class AbilityCursor : MonoBehaviour
         iconImage.sprite = icon;
         iconRect.sizeDelta = (Vector2)icon.bounds.size * pixelsPerUnit * iconScale;
         iconRect.position = Input.mousePosition;
-        iconRect.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(Time.unscaledTime * wiggleSpeed * Mathf.PI * 2f) * wiggleAngle);
+        // kołysanie tylko tam, gdzie zdolności można użyć; poza tym ikona stoi
+        iconRect.localRotation = AbilityAvailable
+            ? Quaternion.Euler(0f, 0f, Mathf.Sin(Time.unscaledTime * wiggleSpeed * Mathf.PI * 2f) * wiggleAngle)
+            : Quaternion.identity;
         iconImage.enabled = true;
         SetSystemCursorHidden(true);
     }
@@ -90,14 +97,33 @@ public class AbilityCursor : MonoBehaviour
         if (selection == null || tl == null || tl.groundTilemap == null || cam == null)
             return null;
 
-        // nie podczas przeciągania ramki zaznaczenia i nie nad interfejsem
-        if (selection.IsDragging()) return null;
-        if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject()) return null;
-
         Vector3 world = cam.ScreenToWorldPoint(Input.mousePosition);
         world.z = 0f;
 
         Sprite found = null;
+
+        // 🧨 celowanie beczką TNT: kursor = beczka na każdym polu
+        if (TntCarrier.TargetingCarrier != null)
+        {
+            found = TntCarrier.TargetingCarrier.TargetingIcon;
+            targetingInRange = true;
+        }
+        // 🎯 celowanie bronią dystansową: kursor = ikona broni na polach w zasięgu
+        else if (RangedShooter.TargetingShooter != null)
+        {
+            var rs = RangedShooter.TargetingShooter;
+            var mouseCell = (Vector2Int)tl.groundTilemap.WorldToCell(world);
+            // w trybie celowania ikona jest widoczna i kołysze się zawsze; pierścień zmienia kolor tylko na właściwym polu
+            found = rs.TargetingIcon;
+            targetingInRange = rs.IsInRange(mouseCell);
+        }
+
+        // nie podczas przeciągania ramki zaznaczenia i nie nad interfejsem
+        if (found == null && selection.IsDragging()) return null;
+        if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject()) return null;
+        if (GameHud.IsPointerOverUi()) return null;
+
+        if (found == null)
         foreach (var sel in selection.GetSelectedUnits())
         {
             if (sel == null) continue;
@@ -108,9 +134,11 @@ public class AbilityCursor : MonoBehaviour
 
             var pickaxe = sel.GetComponent<PickaxeBreaker>();
             var builder = sel.GetComponent<BuilderBuilder>();
+            var cook = sel.GetComponent<CookSummoner>();
 
             if ((pickaxe != null && pickaxe.CanUseAt(world)) ||
-                (builder != null && builder.CanUseAt(world)))
+                (builder != null && builder.CanUseAt(world)) ||
+                (cook != null && cook.CanUseAt(world)))
             {
                 found = icon;
                 break;

@@ -17,8 +17,28 @@ public class UnitInventory : MonoBehaviour
     public ItemConfig CarriedItem => carriedItem;
     public int CarriedItemCount => carriedItemCount;
     public bool HasFloatEquipped => HasWeaponAbility<FloatAbility>();
+    public bool HasStiltsEquipped => HasWeaponAbility<StiltsAbility>();
 
     public event Action<WeaponConfig> OnWeaponChanged;
+
+    private void Awake()
+    {
+        // beczka TNT (wybuch po ataku, atak kamikaze) – działa tylko z bronią TNT
+        if (GetComponent<TntCarrier>() == null && GetComponent<GridMover>() != null)
+            gameObject.AddComponent<TntCarrier>();
+
+        // Efekty przedmiotów (sen, farba, eliksir szybkości) – dla każdej jednostki
+        if (GetComponent<UnitEffects>() == null && GetComponent<GridMover>() != null)
+            gameObject.AddComponent<UnitEffects>();
+
+        // Jetpack (paliwo, lot nad polami) – działa tylko z bronią Jetpack
+        if (GetComponent<JetpackFlyer>() == null && GetComponent<GridMover>() != null)
+            gameObject.AddComponent<JetpackFlyer>();
+
+        // Miejsce na kawałek mapy / tajemny kod (tylko jednostki, które mogą podnosić przedmioty)
+        if (CanPickupItems && GetComponent<QuestCarrier>() == null && GetComponent<GridMover>() != null)
+            gameObject.AddComponent<QuestCarrier>();
+    }
 
     // ========== WEAPON ==========
     public void EquipWeapon(WeaponConfig newWeapon)
@@ -113,6 +133,14 @@ public class UnitInventory : MonoBehaviour
         if (!CanPickupItems) return false;
         if (weapon == null) return false;
 
+        // 🚀 Jetpack na Jetpack: tylko gdy bak nie jest pełny (wtedy tankuje do 100%); przy pełnym baku zostaje na ziemi
+        if (HasWeaponAbility<JetpackAbility>() && WeaponHas<JetpackAbility>(weapon))
+        {
+            var jf = GetComponent<JetpackFlyer>();
+            if (jf != null && jf.IsFuelFull) return false;
+            if (jf != null) jf.Refuel();
+        }
+
         EquipWeapon(weapon);
         return true;
     }
@@ -123,6 +151,13 @@ public class UnitInventory : MonoBehaviour
         return TryAddItem(item, amount);
     }
     /// <summary>Zwraca zdolność danego typu z aktualnie trzymanej broni (jeśli ją ma).</summary>
+    private static bool WeaponHas<T>(WeaponConfig w) where T : WeaponAbility
+    {
+        if (w == null || w.abilities == null) return false;
+        foreach (var a in w.abilities) if (a is T) return true;
+        return false;
+    }
+
     public bool TryGetWeaponAbility<T>(out T ability) where T : WeaponAbility
     {
         ability = null;

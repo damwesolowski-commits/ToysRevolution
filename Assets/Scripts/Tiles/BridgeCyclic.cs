@@ -2,7 +2,7 @@
 using System.Collections;
 
 [ExecuteAlways] // Dzięki temu Cycle Time aktualizuje się też w edytorze
-public class BridgeCyclic : MonoBehaviour
+public class BridgeCyclic : MonoBehaviour, IUndoAware
 {
     [Header("Czas działania mostu (prędkość jednostki 0,6 sek/pole")]
 
@@ -57,24 +57,55 @@ public class BridgeCyclic : MonoBehaviour
         ApplyState();
 
         // uruchom cykl po opóźnieniu
-        StartCoroutine(StartAfterDelay());
-    }
-
-    private IEnumerator StartAfterDelay()
-    {
-        if (delayTime > 0)
-            yield return new WaitForSeconds(delayTime);
-
+        cycleStarted = false;
+        phaseRemaining = delayTime;
         StartCoroutine(CycleBridge());
     }
 
+    // Czas do końca bieżącej fazy trzymamy w polach (a nie w korutynie), żeby „Cofnij” mogło wznowić cykl.
+    private bool cycleStarted;       // opóźnienie startowe już minęło
+    private float phaseRemaining;    // ile zostało do przełączenia mostu
+
     private IEnumerator CycleBridge()
     {
+        if (!cycleStarted)
+        {
+            while (phaseRemaining > 0f)
+            {
+                phaseRemaining -= Time.deltaTime;
+                yield return null;
+            }
+            cycleStarted = true;
+            phaseRemaining = isVisible ? visibleTime : hiddenTime;
+        }
+
         while (true)
         {
-            yield return new WaitForSeconds(isVisible ? visibleTime : hiddenTime);
+            while (phaseRemaining > 0f)
+            {
+                phaseRemaining -= Time.deltaTime;
+                yield return null;
+            }
+
             ToggleBridge();
+
+            float next = isVisible ? visibleTime : hiddenTime;
+            phaseRemaining += next;
+            if (next <= 0f)
+            {
+                phaseRemaining = 0f;
+                yield return null;   // faza o zerowej długości trwa jedną klatkę
+            }
         }
+    }
+
+    // --- Cofnij / Ponów: stan mostu i czas do przełączenia są już odtworzone – wznawiamy cykl ---
+    public void OnUndoBeforeRestore() { }
+
+    public void OnUndoRestored()
+    {
+        if (!Application.isPlaying || !isActiveAndEnabled || spriteRenderer == null) return;
+        StartCoroutine(CycleBridge());
     }
 
     private void ToggleBridge()
@@ -101,6 +132,11 @@ public class BridgeCyclic : MonoBehaviour
         if (TileLogicManager.Instance != null)
         {
             TileLogicManager.Instance.SetTileNeutralized(bridgeWorldPos, isVisible);
+
+            // Przelicz karę ruchu pola w grafie A*: wysunięty most = zwykłe pole (trasa może prowadzić przez niego),
+            // schowany = znów woda/przepaść (trasa go omija). Bez tego A* zostawał przy starej karze.
+            if (GraphPenaltySetter.Instance != null)
+                GraphPenaltySetter.Instance.RefreshPenaltyAtPosition(bridgeWorldPos);
 
             // Gdy most znika → od razu wymuś sprawdzenie kto stoi na polu
             if (!isVisible)

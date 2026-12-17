@@ -22,7 +22,9 @@ public class PlayerMeleeAttack : MonoBehaviour
     private Transform currentTarget;
     private Health currentTargetHealth;
     private bool inCombat = false;
-    private float lastAttackTime = -999f;
+    /// <summary>Jednostka jest w trybie walki (atakuje albo goni cel).</summary>
+    public bool IsInCombat => inCombat;
+    [UndoTime] private float lastAttackTime = -999f;
     private UnitInventory inventory;
 
     // Czy w tym trybie walki możemy gonić cel,
@@ -35,7 +37,13 @@ public class PlayerMeleeAttack : MonoBehaviour
     // nasze własne zdrowie – potrzebne, żeby reagować na otrzymany cios
     private Health selfHealth;
 
-    private float lastHitTime = -Mathf.Infinity;
+    [UndoTime] private float lastHitTime = -Mathf.Infinity;
+
+    // po kradzieży (zestaw złodziejski) pasek ładowania liczy się z czasu zestawu, nie z ukradzionej broni
+    private float cooldownOverride = -1f;
+
+    // idziemy właśnie za celem (pościg) – po dojściu na pozycję ataku trzeba stanąć
+    private bool chasing;
 
     [Header("UI – cooldown ataku")]
     [SerializeField] private CooldownBar cooldownBar;
@@ -71,7 +79,15 @@ public class PlayerMeleeAttack : MonoBehaviour
 
     void Update()
     {
+        if (GameHistory.IsPaused) return;   // gra stoi po cofnięciu – nikt nie atakuje
         if (!inCombat) return;
+
+        // martwa jednostka nie atakuje
+        if (selfHealth != null && selfHealth.CurrentHP <= 0)
+        {
+            inCombat = false;
+            return;
+        }
 
         // jeśli nie mamy celu albo cel umarł → koniec walki
         if (currentTarget == null || currentTargetHealth == null || currentTargetHealth.CurrentHP <= 0)
@@ -86,8 +102,9 @@ public class PlayerMeleeAttack : MonoBehaviour
         // odległość do celu
         float distance = Vector2.Distance(transform.position, currentTarget.position);
 
-        // jeśli jesteśmy poza zasięgiem (użyj finalRange)
-        if (distance > finalRange)
+        // jeśli jesteśmy poza zasięgiem (użyj finalRange) albo z tego pola nie da się zaatakować
+        // (miotacz ognia wymaga celu w linii prostej / na skos)
+        if (distance > finalRange || !WeaponAttacks.CanAttackFromHere(transform, currentTarget, inventory))
         {
             if (chaseWhenOutOfRange)
             {
@@ -98,6 +115,13 @@ public class PlayerMeleeAttack : MonoBehaviour
                 StopCombat();
             }
             return;
+        }
+
+        // doszliśmy na pozycję ataku w trakcie pościgu → stajemy (ważne dla broni dystansowych)
+        if (chasing)
+        {
+            chasing = false;
+            CancelMovement();
         }
 
         // jesteśmy w zasięgu → jeśli minął cooldown (użyj finalCooldown)
@@ -130,8 +154,14 @@ public class PlayerMeleeAttack : MonoBehaviour
     {
         if (target == null) return;
 
+        // 🧨 z beczką TNT nie walczymy wręcz (atak TNT obsługuje TntCarrier)
+        var tnt = GetComponent<TntCarrier>();
+        if (tnt != null && (tnt.HasTnt || tnt.IsCommitted)) return;
+
         // Wejście w walkę zawsze przerywa wcześniejszy rozkaz ruchu
         CancelMovement();
+        var fxStart = GetComponent<UnitEffects>();
+        if (fxStart != null) fxStart.ClearPendingItemUnless(target);
 
         currentTarget = target;
         currentTargetHealth = target.GetComponent<Health>();
@@ -161,6 +191,9 @@ public class PlayerMeleeAttack : MonoBehaviour
     public void StopCombat()
     {
         inCombat = false;
+        chasing = false;
+        var fxStop = GetComponent<UnitEffects>();
+        if (fxStop != null) fxStop.ClearPendingItem();
 
         currentTarget = null;
         currentTargetHealth = null;
@@ -179,6 +212,7 @@ public class PlayerMeleeAttack : MonoBehaviour
     /// <summary>Wykonano akcję (np. budowę): pasek ładowania zaczyna się od zera.</summary>
     public void StartActionCooldown()
     {
+        cooldownOverride = -1f;
         GetAttackStats(out _, out float cd, out _);
         lastAttackTime = Time.time;
 
@@ -186,15 +220,33 @@ public class PlayerMeleeAttack : MonoBehaviour
             cooldownBar.StartCooldown(cd);
     }
 
+    /// <summary>Jak wyżej, ale z podanym czasem ładowania (np. kradzież: czas zestawu złodziejskiego, a nie nowej broni).</summary>
+    public void StartActionCooldown(float seconds)
+    {
+        cooldownOverride = seconds;
+        lastAttackTime = Time.time;
+
+        if (cooldownBar != null)
+            cooldownBar.StartCooldown(seconds);
+    }
+
     private void DoAttack()
     {
-        // bierzemy staty z broni (lub pięści)
+        if (selfHealth != null && selfHealth.CurrentHP <= 0) return;
+
+        // bierzemy staty z broni (lub pięści) – już bez nadpisania po poprzedniej kradzieży
+        cooldownOverride = -1f;
         GetAttackStats(out int finalDamage, out float finalCooldown, out float finalRange);
 
         // jeśli cel żyje → zadaj obrażenia
         if (currentTargetHealth != null && currentTargetHealth.CurrentHP > 0)
         {
-            currentTargetHealth.TakeDamage(finalDamage, transform);
+            // każda broń atakuje po swojemu (cios, pocisk, ogień, spychanie, kradzież) – patrz WeaponAttacks
+            var result = WeaponAttacks.AttackUnit(gameObject, inventory, currentTargetHealth, finalDamage);
+
+            // kradzież: broń już jest inna, ale czekamy tyle, ile ładuje się zestaw złodziejski
+            if (result == AttackResult.Stole)
+                cooldownOverride = finalCooldown;
 
             // start paska cooldownu
             if (cooldownBar != null)
@@ -209,6 +261,16 @@ public class PlayerMeleeAttack : MonoBehaviour
 
     private void GetAttackStats(out int finalDamage, out float finalCooldown, out float finalRange)
     {
+        GetAttackStatsBase(out finalDamage, out finalCooldown, out finalRange);
+
+        var fx = GetComponent<UnitEffects>();
+        if (fx == null) return;
+        if (fx.HasPendingItem) finalRange = 1.6f;                                  // przedmiot używamy z sąsiedniego pola
+        if (fx.SpeedFactor > 1f) finalCooldown /= fx.SpeedFactor;                  // eliksir szybkości
+    }
+
+    private void GetAttackStatsBase(out int finalDamage, out float finalCooldown, out float finalRange)
+    {
         // fallback: wartości "bez broni" z inspektora
         finalDamage = damage;
         finalCooldown = cooldown;
@@ -222,7 +284,7 @@ public class PlayerMeleeAttack : MonoBehaviour
 
         // broń nadpisuje staty
         finalDamage = weapon.damage;
-        finalCooldown = weapon.cooldownSeconds;
+        finalCooldown = cooldownOverride > 0f ? cooldownOverride : weapon.cooldownSeconds;
         finalRange = weapon.range;
     }
 
@@ -237,6 +299,7 @@ public class PlayerMeleeAttack : MonoBehaviour
         if (!gridMover.IsMoving() || Vector3.Distance(lastChaseTarget, targetPos) > reChaseDistance)
         {
             lastChaseTarget = targetPos;
+            chasing = true;
             gridMover.RequestPathTo(targetPos);
         }
     }

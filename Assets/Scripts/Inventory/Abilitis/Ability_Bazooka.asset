@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e1e2e10a994b4c30aea1869197aaff2e, type: 3}
+  m_Name: Ability_Bazooka
+  m_EditorClassIdentifier: Assembly-CSharp::RangedAbility
+  secondsPerTile: 1
+  pushOnHit: 0
+  extraDamageWhenBlocked: 10
+  pushSpeedMultiplier: 3
+  explodeAfterSeconds: 0
+  explosionBreakableTiles: {fileID: 0}
+  explosionBigRockTiles: []
+  projectilePrefab: {fileID: 0}
+  rotateToDirection: 0
+  impactPrefab: {fileID: 0}
+  impactLifetime: 1
+  fusePrefab: {fileID: 0}
+  explosionFxPrefab: {fileID: 0}
+  explosionFxLifetime: 1.5
+  hitStopSeconds: 1
+  hitReactionPrefab: {fileID: 0}
+  prototypeLook: 3
+  projectileColor: {r: 0.55, g: 0.5, b: 0.45, a: 1}
+  arcHeightPerTile: 0
