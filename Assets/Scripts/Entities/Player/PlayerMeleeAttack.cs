@@ -242,11 +242,15 @@ public class PlayerMeleeAttack : MonoBehaviour
         if (currentTargetHealth != null && currentTargetHealth.CurrentHP > 0)
         {
             // każda broń atakuje po swojemu (cios, pocisk, ogień, spychanie, kradzież) – patrz WeaponAttacks
+            WeaponConfig weaponBefore = inventory != null ? inventory.EquippedWeapon : null;
             var result = WeaponAttacks.AttackUnit(gameObject, inventory, currentTargetHealth, finalDamage);
 
             // kradzież: broń już jest inna, ale czekamy tyle, ile ładuje się zestaw złodziejski
             if (result == AttackResult.Stole)
                 cooldownOverride = finalCooldown;
+            // towarzysz złodziej zabrał nam broń tuż przed ciosem → uderzyliśmy pięścią, pasek ładuje się jak dla pięści
+            else if (inventory != null && inventory.EquippedWeapon != weaponBefore)
+                GetAttackStats(out _, out finalCooldown, out _);
 
             // start paska cooldownu
             if (cooldownBar != null)

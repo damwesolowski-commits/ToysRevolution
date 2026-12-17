@@ -19,6 +19,7 @@ public class TileCursorController : MonoBehaviour
     [SerializeField] private float zOffset = -0.01f;
     [SerializeField] private bool useRawMouseFallback = true;       // nasłuchuje PPM bez Input Actions
     [SerializeField] private Color abilityColor = new Color(1f, 0.55f, 0f, 1f); // pomarańczowy, gdy można użyć zdolności broni
+    [SerializeField] private Color attackColor = new Color(0.95f, 0.15f, 0.12f, 1f); // czerwony, gdy pod kursorem jest wróg
 
     private SpriteRenderer _cursorSr;
     private Color _cursorBaseColor = Color.white;
@@ -112,7 +113,9 @@ public class TileCursorController : MonoBehaviour
 
         // pomarańczowy kolor, gdy na tym polu można użyć zdolności broni
         if (_cursorSr != null)
-            _cursorSr.color = AbilityCursor.AbilityAvailable ? abilityColor : _cursorBaseColor;
+            _cursorSr.color = AbilityCursor.AbilityAvailable ? abilityColor
+                            : AbilityCursor.Current == AbilityCursor.Kind.Attack ? attackColor
+                            : _cursorBaseColor;
 
         // ruch kursora po siatce
         if (mainCamera != null && groundTilemap != null)

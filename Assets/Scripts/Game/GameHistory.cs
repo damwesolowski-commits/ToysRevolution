@@ -49,7 +49,7 @@ public sealed partial class GameHistory : MonoBehaviour
     /// <summary>Skrypty, których system cofania nie dotyka (interfejs, sterowanie, efekty, obiekty pomocnicze).</summary>
     private static readonly HashSet<string> IgnoredTypes = new HashSet<string>
     {
-        "StageFlow", "SaveSystem", "SaveLoadPanel", "MainMenu",
+        "StageFlow", "SaveSystem", "SaveLoadPanel", "MainMenu", "EnemyTypeBadge",
         "GameHistory", "GameHud", "HudMinimap", "GameHudSettings", "CombatFxSettings", "DamageNumbers",
         "CameraController", "MouseGridPosition", "TileCursorController", "AbilityCursor",
         "SelectionManager", "SelectableHighlight", "RingPulseEffect", "UnitBackpackPopup", "ShowHealthBarOnClick",

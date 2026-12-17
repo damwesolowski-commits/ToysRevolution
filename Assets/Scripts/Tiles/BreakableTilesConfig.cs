@@ -28,6 +28,19 @@ public class BreakableTilesConfig : ScriptableObject
 
         [Tooltip("Czy narzędzie psuje się po rozbiciu tego kafelka (beton -> kilof znika)")]
         public bool destroysTool;
+
+        [Header("Efekty uderzeń (opcjonalne)")]
+        [Tooltip("Kolor odłamków. Przezroczysty = domyślny szary.")]
+        public Color debrisColor = new Color(0f, 0f, 0f, 0f);
+
+        [Tooltip("OPCJONALNIE: docelowy efekt pojedynczego uderzenia (zamiast prototypu z kodu)")]
+        public GameObject hitFxPrefab;
+
+        [Tooltip("OPCJONALNIE: docelowy efekt rozpadu przeszkody po ostatnim uderzeniu")]
+        public GameObject breakFxPrefab;
+
+        [Tooltip("Po ilu sekundach usunąć efekt z prefabu (0 = 1 s)")]
+        public float fxLifetime = 1f;
     }
 
     public List<Entry> entries = new List<Entry>();

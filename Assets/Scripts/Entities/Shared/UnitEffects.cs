@@ -4,7 +4,7 @@ using UnityEngine;
 /// <summary>
 /// Efekty przedmiotów (przybór) na jednostce. Każda jednostka z GridMover dostaje ten komponent automatycznie
 /// (UnitInventory.Awake), dzięki czemu „Cofnij” może przywrócić stan efektów.
-///  - Czekolada (Chocolate): wróg zasypia na durationSeconds (drzewo zachowań wyłączone, nad głową „Zzz”),
+///  - Czekolada (Chocolate): wróg zasypia na durationSeconds (EnemyAI wyłączone, nad głową „Zzz”),
 ///  - Zielona farba (GreenPaint): wróg zmienia kolor i staje się pełnoprawnym żołnierzem gracza,
 ///  - Rozpuszczalnik (Solvent): wróg się rozpuszcza i ginie (bez szczątków),
 ///  - Eliksir szybkości (SpeedElixir): użytkownik porusza się i atakuje 2x szybciej przez durationSeconds.
@@ -368,11 +368,11 @@ public class UnitEffects : MonoBehaviour, IUndoAware
         if (melee != null && melee.isActiveAndEnabled) melee.StopCombat();
     }
 
-    /// <summary>Włącza / wyłącza drzewo zachowań wroga (Behavior Designer).</summary>
+    /// <summary>Włącza / wyłącza zachowanie wroga (skrypt EnemyAI).</summary>
     private void SetAi(bool on)
     {
         foreach (var b in GetComponents<Behaviour>())
-            if (b != null && b.GetType().Name == "BehaviorTree") b.enabled = on;
+            if (b is EnemyAI) b.enabled = on;
     }
 
     /// <summary>Barwa postaci: zielona po farbie, niebieskawa podczas snu, żółtawa po eliksirze.</summary>

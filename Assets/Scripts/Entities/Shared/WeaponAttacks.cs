@@ -10,7 +10,7 @@ public enum AttackResult
 
 /// <summary>
 /// Jedno miejsce, w którym każda broń wykonuje swój atak – używają go: rozkaz ataku gracza (PlayerMeleeAttack),
-/// AI wrogów (zadanie MeleeAttack) i atak wskazany z plecaka (RangedShooter).
+/// zachowanie wrogów (EnemyAI) i atak wskazany z plecaka (RangedShooter).
 /// Kolejność: miotacz ognia → pocisk (proca, balony, dynamit, bazuka) → kradzież (zestaw złodziejski)
 /// → karabin na wodę → zwykły cios.
 /// </summary>
@@ -75,6 +75,10 @@ public static class WeaponAttacks
         var self = attacker.GetComponent<Health>();
         if (self != null && self.CurrentHP <= 0) return AttackResult.None;   // martwy nie atakuje
 
+        // 🧤 towarzysz złodziej (GDD) zabiera broń, ZANIM zostanie zaatakowany → ten atak idzie już gołymi rękami
+        if (victim != null && EnemyAI.TryPreemptiveSteal(victim, attacker))
+            damage = BareHandDamage(attacker);
+
         // 🍫 przedmiot wskazany z plecaka (czekolada, farba, rozpuszczalnik) zamiast ciosu
         var itemFx = attacker.GetComponent<UnitEffects>();
         if (itemFx != null && itemFx.TryUsePendingItem(victim)) return AttackResult.Attacked;
@@ -127,6 +131,15 @@ public static class WeaponAttacks
         return AttackResult.Attacked;
     }
 
+    /// <summary>Obrażenia jednostki bez broni (pięści).</summary>
+    private static int BareHandDamage(GameObject unit)
+    {
+        var pm = unit.GetComponent<PlayerMeleeAttack>();
+        if (pm != null) return pm.damage;
+        var ai = unit.GetComponent<EnemyAI>();
+        return ai != null ? ai.bareDamage : 10;
+    }
+
     private static Vector3 TileCenter(Vector2Int tile)
     {
         var tl = TileLogicManager.Instance;
@@ -144,7 +157,25 @@ public static class WeaponAttacks
         var victimInv = victim.GetComponent<UnitInventory>();
         if (victimInv == null || victimInv.EquippedWeapon == null) return false;
         if (victimInv.HasWeaponAbility<ThiefAbility>()) return false;
+        return StealCore(attacker, thiefInv, victim, victimInv, thief.stealFxPrefab, thief.stealFxLifetime);
+    }
 
+    /// <summary>
+    /// Towarzysz złodziej (GDD): zabiera broń gołymi rękami, bez zestawu złodziejskiego.
+    /// False = nie ma czego ukraść.
+    /// </summary>
+    public static bool StealBareHanded(GameObject thiefUnit, UnitInventory thiefInv, Health victim)
+    {
+        if (thiefUnit == null || thiefInv == null || victim == null) return false;
+        var victimInv = victim.GetComponent<UnitInventory>();
+        if (victimInv == null || victimInv.EquippedWeapon == null) return false;
+        return StealCore(thiefUnit, thiefInv, victim, victimInv, null, 1f);
+    }
+
+    /// <summary>Przeniesienie broni z ofiary na złodzieja, efekt i skutki dla ofiary (wspólne dla obu rodzajów kradzieży).</summary>
+    private static bool StealCore(GameObject attacker, UnitInventory thiefInv, Health victim, UnitInventory victimInv,
+        GameObject fxPrefab, float fxLifetime)
+    {
         WeaponConfig loot = victimInv.EquippedWeapon;
 
         // czy ofiara wisi teraz w powietrzu na Jetpacku (po kradzieży spadnie)
@@ -152,15 +183,15 @@ public static class WeaponAttacks
         bool wasFlying = jet != null && jet.IsFlying;
 
         victimInv.ClearWeapon();
-        thiefInv.EquipWeapon(loot);   // zestaw złodziejski znika – zastępuje go ukradziona broń
+        thiefInv.EquipWeapon(loot);   // ukradziona broń zastępuje to, co złodziej miał (np. zestaw złodziejski)
         Debug.Log($"[Thief] {attacker.name} zabiera broń '{loot.displayName}' jednostce {victim.name}");
 
         // efekt
-        if (thief.stealFxPrefab != null)
+        if (fxPrefab != null)
         {
-            var fx = Object.Instantiate(thief.stealFxPrefab, victim.transform.position, Quaternion.identity);
+            var fx = Object.Instantiate(fxPrefab, victim.transform.position, Quaternion.identity);
             GameHistory.RegisterFx(fx);
-            Object.Destroy(fx, thief.stealFxLifetime);
+            Object.Destroy(fx, Mathf.Max(0.05f, fxLifetime));
         }
         else if (loot.icon != null)
         {
@@ -182,6 +213,9 @@ public static class WeaponAttacks
                 else tl.HandleUnitOnTile(victim.gameObject);
             }
         }
+
+        // okradziony towarzysz traktuje kradzież jak atak (pacyfista, cwaniak)
+        EnemyAI.NotifyRobbed(victim.gameObject, attacker);
         return true;
     }
 

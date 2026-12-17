@@ -78,11 +78,11 @@ public class UnitDeathHandler : MonoBehaviour, IUndoAware
         var selector = GetComponent<SelectableHighlight>();
         if (selector != null) selector.enabled = false;
 
-        // 🔹 Martwa jednostka nie walczy: wyłącz atak gracza i drzewo zachowań wroga
+        // 🔹 Martwa jednostka nie walczy: wyłącz atak gracza i zachowanie wroga (EnemyAI)
         var melee = GetComponent<PlayerMeleeAttack>();
         if (melee != null) melee.enabled = false;
         foreach (var b in GetComponents<Behaviour>())
-            if (b != null && b.GetType().Name == "BehaviorTree") b.enabled = false;
+            if (b is EnemyAI) b.enabled = false;
 
         // 🔹 Pole, na którym jednostka zginęła (zapamiętujemy zanim ruch zostanie wyłączony).
         //    Jeśli była w trakcie kroku – pole, na które wchodziła.

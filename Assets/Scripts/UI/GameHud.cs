@@ -536,6 +536,21 @@ public class GameHud : MonoBehaviour
         b.fill.color = !active ? HudUi.DisabledButton : (hovered ? Color.white : HudUi.Cream);
     }
 
+    /// <summary>Skróty: Ctrl+Z = Cofnij, Ctrl+Y albo Ctrl+Shift+Z = Ponów (na Macu także Cmd).</summary>
+    private void HandleHistoryShortcuts()
+    {
+        if (SaveLoadPanel.IsOpen || SaveSystem.Busy) return;
+        bool ctrl = Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl) ||
+                    Input.GetKey(KeyCode.LeftCommand) || Input.GetKey(KeyCode.RightCommand);
+        if (!ctrl) return;
+        bool shift = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
+
+        if (Input.GetKeyDown(KeyCode.Z))
+            ClickHistory(shift ? 1 : -1);
+        else if (Input.GetKeyDown(KeyCode.Y))
+            ClickHistory(1);
+    }
+
     private void ClickHistory(int which)
     {
         CancelItem();
@@ -1189,6 +1204,8 @@ public class GameHud : MonoBehaviour
             swallowClick = false;
             return;
         }
+
+        HandleHistoryShortcuts();
 
         refreshTimer -= Time.unscaledDeltaTime;
         if (refreshTimer <= 0f)

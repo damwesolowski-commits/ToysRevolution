@@ -112,6 +112,14 @@ public class BuilderBuilder : MonoBehaviour, IUndoAware
         return CanBuildOrRebuildAt(tl, tl.groundTilemap.WorldToCell(worldPos), gridMover);
     }
 
+    /// <summary>Czy na tym polu jest dziura do zakopania / odkopania (kursor łopaty).</summary>
+    public bool IsHoleTarget(Vector3 worldPos)
+    {
+        var tl = TileLogicManager.Instance;
+        if (tl == null || tl.groundTilemap == null) return false;
+        return IsHoleAt(tl.groundTilemap.WorldToCell(worldPos));
+    }
+
     /// <summary>Przerywa budowanie (np. przy nowym rozkazie ruchu lub ataku).</summary>
     public void Cancel()
     {

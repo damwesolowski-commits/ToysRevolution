@@ -133,9 +133,10 @@ public class RollingBall : MonoBehaviour, IUndoAware
                     yield break;
                 }
 
-                // 💀 Kula vs jednostka
+                // 💀 Kula vs jednostka – tylko gdy jednostka naprawdę stoi na polu kuli albo na nie wchodzi
+                //    (sam dotyk kształtów nie wystarcza: postać idąca po skosie obok kuli zahaczała o nią rogiem)
                 Health hp = hit.GetComponent<Health>();
-                if (hp != null) UnitDeathHandler.Kill(hp, DeathCause.Crushed);
+                if (hp != null && IsUnitOnTile(hp, currentTile)) UnitDeathHandler.Kill(hp, DeathCause.Crushed);
             }
 
             // 🔹 Wciskanie przycisków – reaguj tylko na zmianę
@@ -255,7 +256,7 @@ public class RollingBall : MonoBehaviour, IUndoAware
             if (postHit != null)
             {
                 Health hp2 = postHit.GetComponent<Health>();
-                if (hp2 != null)
+                if (hp2 != null && IsUnitOnTile(hp2, ballTile))
                 {
                     UnitDeathHandler.Kill(hp2, DeathCause.Crushed);
                    // Debug.Log("⚠️ Kula zabiła jednostkę po wejściu na to samo pole (strzałka).");
@@ -265,6 +266,15 @@ public class RollingBall : MonoBehaviour, IUndoAware
             // 🔹 Bezpiecznik – kula nie powinna zostać zniszczona i „zawisnąć”
             if (gameObject == null) yield break;
         }
+    }
+
+    /// <summary>Czy jednostka stoi na tym polu albo właśnie na nie wchodzi (według pól siatki, nie kształtów).</summary>
+    private static bool IsUnitOnTile(Health unit, Vector2Int tile)
+    {
+        var gm = unit.GetComponent<GridMover>();
+        if (gm != null) return gm.GetCurrentTile() == tile || gm.GetEnteringOrCurrentTile() == tile;
+        Vector3 p = unit.transform.position;
+        return new Vector2Int(Mathf.FloorToInt(p.x), Mathf.FloorToInt(p.y)) == tile;
     }
 
     private BridgeFalling FindBridgeAt(Vector3 worldPos)
@@ -277,6 +287,37 @@ public class RollingBall : MonoBehaviour, IUndoAware
                 return bridge;
         }
         return null;
+    }
+
+    /// <summary>
+    /// Pola, przez które kula przetoczy się w ciągu najbliższych `seconds` sekund (prosto, ze skrętami na strzałkach,
+    /// do pierwszej przeszkody). Używa tego generał (EnemyAI), żeby schodzić kuli z drogi.
+    /// </summary>
+    public void PredictTiles(float seconds, System.Collections.Generic.List<Vector2Int> into)
+    {
+        if (!isActiveAndEnabled || tileLogic == null || tileLogic.gridData == null) return;
+        Vector2Int t = (Vector2Int)tileLogic.groundTilemap.WorldToCell(transform.position);
+        into.Add(t);
+        float time = 0f;
+        if (stepActive)
+        {
+            into.Add(stepTile);
+            t = stepTile;
+            time = Mathf.Max(0f, moveDelay - stepElapsed);
+        }
+        Vector2Int dir = direction;
+        float per = Mathf.Max(0.05f, moveDelay);
+        for (int i = 0; i < 40 && time < seconds; i++)
+        {
+            Vector2Int next = t + dir;
+            if (tileLogic.gridData.GetCell(next) == null) break;
+            var cell = tileLogic.GetCellDataAt(new Vector3(next.x + 0.5f, next.y + 0.5f, 0f));
+            if (cell == null || cell.isObstacleHard || cell.isObstacleSoft) break;
+            into.Add(next);
+            t = next;
+            time += per;
+            if (cell.isArrow && cell.arrowDirection != Vector2Int.zero) dir = cell.arrowDirection;
+        }
     }
 
     /// <summary>Czy kula stoi na tym polu albo właśnie na nie wjeżdża.</summary>

@@ -220,9 +220,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ItemButton
   groupId: 0
   idleSprite: {fileID: 21300000, guid: 58f24eb39fc9548ad91c99bf288dd2f2, type: 3}
-  pressedSprite: {fileID: 21300000, guid: f908ac241d940410db65b8481c2afa96, type: 3}
+  pressedSprite: {fileID: 21300000, guid: 55302f41da03f4bfab8234a1dbcdbc58, type: 3}
   pressSound: {fileID: 0}
   releaseSound: {fileID: 0}
+  pressedWrongSprite: {fileID: 21300000, guid: 24bda2f9d9a7b43d89fe5dbea257f64f, type: 3}
   requiredWeapon: {fileID: 11400000, guid: 74d520e1ea77423dbba93524e671fa3e, type: 2}
   requiredItem: {fileID: 0}
   iconRenderer: {fileID: 3316292092538853716}

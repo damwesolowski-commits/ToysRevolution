@@ -3,7 +3,7 @@ using UnityEngine;
 /// <summary>
 /// Kamuflaż: wrogowie zauważają jednostkę dopiero, gdy stoi najwyżej revealDistanceTiles pól od nich (także po skosie).
 /// Gdy znów się oddali – przestają ją widzieć (przerywają pościg i atak).
-/// Sprawdzają to zadania AI wrogów (FindPlayerByTag, IsTargetInRange2D, MoveToTargetOnGrid, MeleeAttack).
+/// Sprawdza to zachowanie wrogów (EnemyAI.IsValidTarget).
 /// </summary>
 [CreateAssetMenu(menuName = "ToysRevolution/Weapons/Abilities/Camouflage", fileName = "Ability_Camouflage")]
 public class CamouflageAbility : WeaponAbility

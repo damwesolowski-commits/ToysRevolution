@@ -28,6 +28,37 @@ public class GraphPenaltySetter : MonoBehaviour
     [Tooltip("Tag dla kolców (Spikes)")]
     [Range(0, 31)] public int spikesTag = 2;
 
+    [Tooltip("Tag dla wody (osobno od innych pól zabijających, bo towarzysz z dętką może po niej pływać)")]
+    [Range(0, 31)] public int waterTag = 3;
+
+    [Tooltip("Tag dla strzałek (towarzysze omijają je w pościgu)")]
+    [Range(0, 31)] public int arrowTag = 4;
+
+    /// <summary>
+    /// Tag pola w grafie A*: kolce, woda, inne pole zabijające (dziura, przepaść, lawa, bagno, smar, płyta), strzałka albo 0.
+    /// Pole zabijające przykryte mostem (stałym, spadającym, cyklicznym) jest zwykłym polem.
+    /// Towarzysze (EnemyAI) nie wyznaczają tras przez pola z tagiem deadlyTag (i waterTag, gdy nie mają dętki).
+    /// </summary>
+    public uint TagFor(Vector3 worldPos, uint currentTag)
+    {
+        var tlm = TileLogicManager.Instance;
+        if (tlm == null) return currentTag;
+        var cell = tlm.GetCellDataAt(worldPos);
+        if (cell == null) return currentTag;
+
+        if (cell.isSpike) return (uint)spikesTag;
+        if (cell.isDeadly && !cell.isObstacleHard && !cell.isObstacleSoft)
+        {
+            if (tlm.IsTileNeutralized(worldPos) || tlm.IsBridgeAt(worldPos)) return 0u;
+            Vector2Int gp = (Vector2Int)tlm.groundTilemap.WorldToCell(worldPos);
+            return tlm.IsWaterTile(gp) ? (uint)waterTag : (uint)deadlyTag;
+        }
+        if (cell.isDeadly) return (uint)deadlyTag;   // przeszkoda (i tak nieprzechodnia)
+        if (cell.isArrow) return (uint)arrowTag;
+        if (currentTag == deadlyTag || currentTag == spikesTag || currentTag == waterTag || currentTag == arrowTag) return 0u;
+        return currentTag;
+    }
+
     private void Awake()
     {
         if (Instance != null && Instance != this)
@@ -116,27 +147,10 @@ public class GraphPenaltySetter : MonoBehaviour
             uint penalty = CalculatePenaltyForPosition(worldPos);
             node.Penalty = penalty;
 
-            // 2) Tag z TileLogic (Deadly / Spikes) – zostaje bez zmian
-            var cell = TileLogicManager.Instance.GetCellDataAt(worldPos);
-
-            if (cell != null)
-            {
-                if (cell.isSpike)
-                {
-                    node.Tag = (uint)spikesTag;
-                    spikesCount++;
-                }
-                else if (cell.isDeadly)
-                {
-                    node.Tag = (uint)deadlyTag;
-                    deadlyCount++;
-                }
-                else
-                {
-                    if (node.Tag == deadlyTag || node.Tag == spikesTag)
-                        node.Tag = 0;
-                }
-            }
+            // 2) Tag z TileLogic (kolce / woda / inne pola zabijające)
+            node.Tag = TagFor(worldPos, node.Tag);
+            if (node.Tag == spikesTag) spikesCount++;
+            else if (node.Tag == deadlyTag || node.Tag == waterTag) deadlyCount++;
         }
 
         Debug.Log($"✅ Tagi z TileLogic nadane. Deadly nodes = {deadlyCount}, Spikes nodes = {spikesCount}");
@@ -174,19 +188,7 @@ public class GraphPenaltySetter : MonoBehaviour
         uint penalty = CalculatePenaltyForPosition((Vector3)node.position);
         node.Penalty = penalty;
 
-        // 🔹 Tag z TileLogic (Deadly / Spikes)
-        if (TileLogicManager.Instance != null)
-        {
-            var cell = TileLogicManager.Instance.GetCellDataAt(worldPos);
-            if (cell != null)
-            {
-                if (cell.isSpike)
-                    node.Tag = (uint)spikesTag;
-                else if (cell.isDeadly)
-                    node.Tag = (uint)deadlyTag;
-                else if (node.Tag == deadlyTag || node.Tag == spikesTag)
-                    node.Tag = 0;
-            }
-        }
+        // 🔹 Tag z TileLogic (kolce / woda / inne pola zabijające; most = zwykłe pole)
+        node.Tag = TagFor((Vector3)node.position, node.Tag);
     }
 }

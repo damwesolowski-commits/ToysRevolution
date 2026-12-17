@@ -75,9 +75,67 @@ public class PickaxeBreaker : MonoBehaviour, IUndoAware
         undoCell = cell;
         yield return BreakRoutine(cell);
         undoActive = false;
+        ClearVisuals();
     }
 
-    public void OnUndoBeforeRestore() { }
+    public void OnUndoBeforeRestore() { ClearVisuals(); }
+
+    // --- efekty: drżenie przeszkody i kropki postępu (nie są stanem gry) ---
+    private const float ShakeTime = 0.2f;
+    [UndoIgnore] private Tilemap shakeMap;
+    [UndoIgnore] private Vector3Int shakeCell;
+    [UndoIgnore] private Matrix4x4 shakeOrigMatrix;
+    [UndoIgnore] private TileFlags shakeOrigFlags;
+    [UndoIgnore] private float shakeUntil = -1f;
+    [UndoIgnore] private PickaxeFx.Progress progress;
+
+    private void StartShake(Tilemap map, Vector3Int cell)
+    {
+        ResetShake();
+        if (map == null || !map.HasTile(cell)) return;
+        shakeMap = map;
+        shakeCell = cell;
+        shakeOrigFlags = map.GetTileFlags(cell);
+        shakeOrigMatrix = map.GetTransformMatrix(cell);
+        map.SetTileFlags(cell, shakeOrigFlags & ~TileFlags.LockTransform);
+        shakeUntil = Time.time + ShakeTime;
+    }
+
+    private void UpdateShake()
+    {
+        if (shakeMap == null) return;
+        float left = shakeUntil - Time.time;
+        if (left <= 0f || !shakeMap.HasTile(shakeCell)) { ResetShake(); return; }
+        float k = left / ShakeTime;
+        var off = new Vector3(Mathf.Sin(Time.time * 95f) * 0.06f * k, Mathf.Cos(Time.time * 70f) * 0.025f * k, 0f);
+        shakeMap.SetTransformMatrix(shakeCell, shakeOrigMatrix * Matrix4x4.Translate(off));
+    }
+
+    private void ResetShake()
+    {
+        if (shakeMap != null && shakeMap.HasTile(shakeCell))
+        {
+            shakeMap.SetTransformMatrix(shakeCell, shakeOrigMatrix);
+            shakeMap.SetTileFlags(shakeCell, shakeOrigFlags);
+        }
+        shakeMap = null;
+        shakeUntil = -1f;
+    }
+
+    private void ClearVisuals()
+    {
+        ResetShake();
+        if (progress != null) progress.Destroy();
+        progress = null;
+    }
+
+    private void FaceTarget(Vector2Int target)
+    {
+        var drv = GetComponent<GridMoverAnimatorDriver>();
+        if (drv == null || gridMover == null) return;
+        Vector2Int me = gridMover.GetCurrentTile();
+        drv.FaceDirection(new Vector2Int(System.Math.Sign(target.x - me.x), System.Math.Sign(target.y - me.y)));
+    }
 
     public void OnUndoRestored()
     {
@@ -124,6 +182,7 @@ public class PickaxeBreaker : MonoBehaviour, IUndoAware
             routine = null;
             if (logDebug) Debug.Log("[PickaxeBreaker] Przerwano rozbijanie.");
         }
+        ClearVisuals();
     }
 
     // ------------------------------------------------------------------
@@ -198,10 +257,20 @@ public class PickaxeBreaker : MonoBehaviour, IUndoAware
 
         int totalSwings = Mathf.Max(1, entry.swings);
         float perSwing = Mathf.Max(0.1f, ability.secondsPerSwing);
+        float chopTime = Mathf.Min(PickaxeFx.ChopTime, perSwing * 0.8f);
+        Vector3 center = tl.groundTilemap.GetCellCenterWorld(new Vector3Int(cell.x, cell.y, 0));
+        Sprite icon = inventory.EquippedWeapon != null ? inventory.EquippedWeapon.icon : null;
+        float fxLife = entry.fxLifetime > 0f ? entry.fxLifetime : 1f;
+
+        // kropki: ile uderzeń potrzeba i ile już zrobiono (np. beton po wcześniejszych uderzeniach)
+        ClearVisuals();
+        progress = new PickaxeFx.Progress(center, totalSwings, swingsDone);
+        FaceTarget(target);
 
         for (int swing = swingsDone + 1; swing <= totalSwings; swing++)
         {
             float t = 0f;
+            bool chopped = false;
             while (t < perSwing)
             {
                 if (!StillValid(target, map, cell))
@@ -209,22 +278,37 @@ public class PickaxeBreaker : MonoBehaviour, IUndoAware
                     routine = null;
                     yield break;
                 }
+                if (!chopped && t >= perSwing - chopTime)
+                {
+                    chopped = true;
+                    FaceTarget(target);
+                    PickaxeFx.Chop(gameObject, center, icon, chopTime, ability.swingPrefab, ability.swingLifetime);
+                }
                 t += Time.deltaTime;
+                UpdateShake();
                 yield return null;
             }
 
+            bool last = swing == totalSwings;
+            PickaxeFx.Strike(center, transform.position, entry.debrisColor, last,
+                last ? entry.breakFxPrefab : entry.hitFxPrefab, fxLife);
+            if (progress != null) progress.Set(swing);
+
             // po machnięciu (ale nie po ostatnim) pokaż "rozkruszony" wygląd, jeśli jest zdefiniowany
-            if (swing < totalSwings &&
+            if (!last &&
                 entry.damagedStages != null &&
                 swing - 1 < entry.damagedStages.Length &&
                 entry.damagedStages[swing - 1] != null)
             {
+                ResetShake();
                 map.SetTile(cell, entry.damagedStages[swing - 1]);
             }
+            if (!last) StartShake(map, cell);
         }
 
         // 3) ROZBITE: usuń kafelek, odśwież logikę mapy i graf A*
         finishing = true;
+        ClearVisuals();
         map.SetTile(cell, null);
 
         // Poczekaj, aż Unity przebuduje collidery kafelków. Bez tego fizyka jeszcze "widzi" starą

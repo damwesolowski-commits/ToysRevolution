@@ -38,6 +38,13 @@ public class GridMover : MonoBehaviour, IUndoAware
     // === TNT (i inne akcje przejmujące sterowanie) ===
     /// <summary>Gdy true, rozkazy z zewnątrz (RequestPathTo, StopMoving, ClearQueuedCommands) są ignorowane.</summary>
     [System.NonSerialized] public bool CommandsLocked;
+
+    /// <summary>
+    /// Opcjonalny „zakaz kroku”: zwraca false dla pola, na które jednostka nie chce teraz wejść (np. generał –
+    /// zaraz przejedzie tamtędy kula). Wtedy jednostka zatrzymuje się na środku swojego pola i czeka na nową trasę.
+    /// Nie dotyczy ślizgu i strzałek (tam ruch jest wymuszony).
+    /// </summary>
+    [System.NonSerialized] public System.Func<Vector2Int, bool> StepVeto;
     /// <summary>Dodatkowy mnożnik prędkości (np. bieg z beczką TNT = 2).</summary>
     [System.NonSerialized] public float externalSpeedMultiplier = 1f;
     [UndoIgnore] private UnitEffects unitEffects;
@@ -221,6 +228,15 @@ public class GridMover : MonoBehaviour, IUndoAware
         if (nextTile == null && pathIndex < pathTiles.Count)
         {
             Vector2Int candidate = pathTiles[pathIndex];
+
+            // 🚫 jednostka nie chce teraz wejść na to pole (StepVeto) – staje i czeka na nową trasę
+            if (StepVeto != null && !isSliding && !isOnArrowChain && !StepVeto(candidate))
+            {
+                moving = false;
+                pathTiles.Clear();
+                pathIndex = 0;
+                return;
+            }
 
             // --- SKOK (szczudła): krok o 2 pola w linii prostej przez niebezpieczne pole ---
             if (IsJumpStep(currentTile, candidate))

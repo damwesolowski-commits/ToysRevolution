@@ -12,4 +12,9 @@ public class PickaxeAbility : WeaponAbility
 
     [Min(0.1f), Tooltip("Ile sekund trwa jedno machnięcie")]
     public float secondsPerSwing = 1f;
+
+    [Header("Efekt zamachu (opcjonalnie)")]
+    [Tooltip("OPCJONALNIE: docelowa animacja zamachu kilofem (zamiast prototypu z kodu)")]
+    public GameObject swingPrefab;
+    [Min(0.05f)] public float swingLifetime = 0.5f;
 }

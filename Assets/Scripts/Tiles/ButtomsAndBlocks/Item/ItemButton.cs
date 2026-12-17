@@ -1,13 +1,16 @@
 using UnityEngine;
 
 /// <summary>
-/// PRZYCISK Z WYMAGANYM PRZEDMIOTEM (wg GDD).
-///  - Wejście na przycisk samo go nie klika: przycisk ugina się pod jednostką, ale wraca, gdy z niego zejdzie.
-///  - Kliknięcie następuje, gdy na przycisku stoi żołnierz (nie wróg) z wymaganą bronią albo przyborem.
-///    Liczy się też przedmiot przydzielony z plecaka wspólnego żołnierzowi, który już stoi na przycisku.
-///  - Kliknięty przycisk zostaje wciśnięty do końca etapu i nie da się go kliknąć ponownie.
-///  - Gdy kliknięte są WSZYSTKIE przyciski na przedmiot z tym samym Group ID, przełączają się klocki ItemBlock
-///    z tym Group ID (wysunięte się chowają, schowane się wysuwają). Efekt działa tylko raz.
+/// PRZYCISK Z WYMAGANYM PRZEDMIOTEM.
+///  - Przycisk jest wciśnięty, dopóki ktoś na nim stoi:
+///      czerwony (pressedWrongSprite) – stoi jednostka bez wymaganego przedmiotu,
+///      zielony (pressedSprite) – stoi żołnierz (nie wróg) z wymaganą bronią albo przyborem.
+///    Po zejściu przycisk wraca. Liczy się też przedmiot przydzielony z plecaka wspólnego żołnierzowi,
+///    który już stoi na przycisku.
+///  - Gdy WSZYSTKIE przyciski na przedmiot z tym samym Group ID są zielone W TEJ SAMEJ CHWILI, klocki ItemBlock
+///    z tym Group ID przełączają się (wysunięte chowają się, schowane wysuwają). Efekt działa tylko raz:
+///    potem przyciski grupy zostają zielone na stałe.
+///    (Zmiana względem GDD z 17.12.2026: w GDD kliknięty przycisk zostawał wciśnięty od razu.)
 ///  - Przedmiot nie jest zużywany.
 /// Ikona wymaganego przedmiotu rysuje się sama na przycisku (obiekt podrzędny „RequiredIcon”).
 /// </summary>
@@ -15,6 +18,11 @@ using UnityEngine;
 [RequireComponent(typeof(AudioSource))]
 public class ItemButton : ButtonBase
 {
+    [Header("Wygląd wciśnięcia ze złym przedmiotem")]
+    [Tooltip("Przycisk wciśnięty przez jednostkę bez wymaganego przedmiotu (czerwony). " +
+             "„Pressed Sprite” wyżej = wciśnięty właściwym przedmiotem (zielony).")]
+    public Sprite pressedWrongSprite;
+
     [Header("Wymagany przedmiot (ustaw JEDNO z dwóch)")]
     [Tooltip("Broń, którą musi mieć żołnierz (np. Pickaxe, Dynamite).")]
     public WeaponConfig requiredWeapon;
@@ -30,16 +38,17 @@ public class ItemButton : ButtonBase
     public Vector2 iconOffset = new Vector2(0f, 0.05f);
     [Tooltip("Przesunięcie ikony, gdy przycisk jest wciśnięty.")]
     public Vector2 iconPressedOffset = new Vector2(0f, -0.02f);
-    [Tooltip("Przyciemnienie ikony po kliknięciu (1 = bez zmian).")]
+    [Tooltip("Przyciemnienie ikony po uruchomieniu efektu grupy (1 = bez zmian).")]
     [Range(0.2f, 1f)] public float iconClickedBrightness = 0.6f;
 
-    [Header("Dźwięk kliknięcia (warunek spełniony)")]
+    [Header("Dźwięk właściwego wciśnięcia (zielony)")]
     public AudioClip clickSound;
 
-    private bool isClicked;     // kliknięty na stałe
-    private bool effectDone;    // efekt grupy już uruchomiony
+    private bool isClicked;     // teraz wciśnięty właściwym przedmiotem (zielony)
+    private bool effectDone;    // efekt grupy uruchomiony – przycisk zostaje zielony na stałe
 
-    public bool IsClicked => isClicked;
+    /// <summary>Wciśnięty właściwym przedmiotem (teraz albo na stałe po uruchomieniu efektu).</summary>
+    public bool IsClicked => isClicked || effectDone;
 
     /// <summary>Ikona wymaganego przedmiotu.</summary>
     public Sprite RequiredIcon
@@ -55,34 +64,83 @@ public class ItemButton : ButtonBase
     protected override void Awake()
     {
         base.Awake();
+        suppressRelease = true;   // wygląd i puszczanie przycisku prowadzi ten skrypt, nie ButtonBase
         if (requiredWeapon == null && requiredItem == null)
-            Debug.LogWarning("[ItemButton] " + name + ": nie ustawiono wymaganego przedmiotu – przycisku nie da się kliknąć.", this);
+            Debug.LogWarning("[ItemButton] " + name + ": nie ustawiono wymaganego przedmiotu – przycisku nie da się wcisnąć właściwie.", this);
         RefreshIcon();
     }
 
     protected override void OnPressed(GameObject unit)
     {
-        TryClick(unit);
+        UpdateState();   // od razu, bez czekania na koniec klatki
     }
 
-    protected override void OnReleased(GameObject unit)
-    {
-        // przycisk niekliknięty wraca (robi to ButtonBase), kliknięty zostaje wciśnięty (suppressRelease)
-    }
+    protected override void OnReleased(GameObject unit) { }
 
     private void LateUpdate()
     {
-        if (!isClicked)
-        {
-            // żołnierz stoi już na przycisku i właśnie dostał wymagany przedmiot (np. z plecaka wspólnego)
-            var occ = Occupants;
-            for (int i = 0; i < occ.Count; i++)
-                if (TryClick(occ[i])) break;
-        }
+        UpdateState();
         UpdateIconPose();
     }
 
-    /// <summary>Czy ta jednostka może kliknąć przycisk (żołnierz z wymaganym przedmiotem).</summary>
+    /// <summary>Wylicza stan przycisku z jednostek, które na nim stoją, i ustawia wygląd.</summary>
+    private void UpdateState()
+    {
+        suppressRelease = true;
+        if (spriteRenderer == null) return;
+
+        if (effectDone)
+        {
+            SetSprite(pressedSprite);
+            return;
+        }
+
+        bool occupied = IsOccupied();
+        bool right = IsSatisfiedNow();
+
+        if (right && !isClicked)
+        {
+            isClicked = true;
+            SetSprite(pressedSprite);
+            PlaySound(clickSound);
+            TryFireGroup();
+            return;
+        }
+        if (!right && isClicked) isClicked = false;
+
+        Sprite want = right ? pressedSprite
+                    : occupied ? (pressedWrongSprite != null ? pressedWrongSprite : pressedSprite)
+                    : idleSprite;
+        if (want != null && spriteRenderer.sprite != want)
+        {
+            if (want == idleSprite) PlaySound(releaseSound);
+            spriteRenderer.sprite = want;
+        }
+    }
+
+    private void SetSprite(Sprite s)
+    {
+        if (s != null && spriteRenderer != null && spriteRenderer.sprite != s) spriteRenderer.sprite = s;
+    }
+
+    private bool IsOccupied()
+    {
+        var occ = Occupants;
+        for (int i = 0; i < occ.Count; i++)
+            if (occ[i] != null && occ[i].activeInHierarchy) return true;
+        return false;
+    }
+
+    /// <summary>Czy teraz stoi na nim żołnierz z wymaganym przedmiotem.</summary>
+    public bool IsSatisfiedNow()
+    {
+        var occ = Occupants;
+        for (int i = 0; i < occ.Count; i++)
+            if (Satisfies(occ[i])) return true;
+        return false;
+    }
+
+    /// <summary>Czy ta jednostka wciska przycisk właściwie (żołnierz z wymaganym przedmiotem).</summary>
     public bool Satisfies(GameObject unit)
     {
         if (unit == null || !unit.activeInHierarchy) return false;
@@ -111,29 +169,23 @@ public class ItemButton : ButtonBase
         return !string.IsNullOrEmpty(a) && a == b;
     }
 
-    private bool TryClick(GameObject unit)
-    {
-        if (isClicked || !Satisfies(unit)) return false;
-
-        isClicked = true;
-        suppressRelease = true;      // zostaje wciśnięty po zejściu jednostki
-        SetPressedVisuals(true);
-        PlaySound(clickSound);
-        TryFireGroup();
-        return true;
-    }
-
-    /// <summary>Wszystkie przyciski grupy kliknięte → jednorazowo przełącz klocki grupy.</summary>
+    /// <summary>Wszystkie przyciski grupy wciśnięte właściwie W TEJ CHWILI → jednorazowo przełącz klocki grupy.</summary>
     private void TryFireGroup()
     {
         var all = FindObjectsByType<ItemButton>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
         foreach (var b in all)
         {
             if (b == null || b.groupId != groupId) continue;
-            if (!b.isClicked || b.effectDone) return;
+            if (b.effectDone) return;                       // grupa już uruchomiona
+            if (b != this && !b.IsSatisfiedNow()) return;   // ktoś z grupy nie stoi właściwie
         }
         foreach (var b in all)
-            if (b != null && b.groupId == groupId) b.effectDone = true;
+        {
+            if (b == null || b.groupId != groupId) continue;
+            b.effectDone = true;
+            b.isClicked = true;
+            b.SetSprite(b.pressedSprite);
+        }
 
         int toggled = 0;
         foreach (var block in FindObjectsByType<ItemBlock>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
@@ -143,7 +195,7 @@ public class ItemButton : ButtonBase
             toggled++;
         }
         if (toggled == 0)
-            Debug.LogWarning("[ItemButton] Grupa " + groupId + " kliknięta, ale nie ma klocków ItemBlock z tym Group ID.", this);
+            Debug.LogWarning("[ItemButton] Grupa " + groupId + " wciśnięta, ale nie ma klocków ItemBlock z tym Group ID.", this);
     }
 
     // ---------------- ikona ----------------
@@ -166,12 +218,13 @@ public class ItemButton : ButtonBase
     private void UpdateIconPose()
     {
         if (iconRenderer == null) return;
-        bool down = spriteRenderer != null && pressedSprite != null && spriteRenderer.sprite == pressedSprite;
+        bool down = spriteRenderer != null && spriteRenderer.sprite != null &&
+                    (spriteRenderer.sprite == pressedSprite || spriteRenderer.sprite == pressedWrongSprite);
         Vector2 o = down ? iconPressedOffset : iconOffset;
         var t = iconRenderer.transform;
         var want = new Vector3(o.x, o.y, t.localPosition.z);
         if (t.localPosition != want) t.localPosition = want;
-        float k = isClicked ? iconClickedBrightness : 1f;
+        float k = effectDone ? iconClickedBrightness : 1f;
         var c = new Color(k, k, k, 1f);
         if (iconRenderer.color != c) iconRenderer.color = c;
     }

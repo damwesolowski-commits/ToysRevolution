@@ -3,7 +3,6 @@ using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
-using BehaviorDesigner.Runtime;
 using UnityEngine;
 using UnityEngine.Tilemaps;
 
@@ -22,7 +21,7 @@ using UnityEngine.Tilemaps;
 public sealed partial class GameHistory
 {
     private const string SaveMagic = "TRSAVE";
-    private const int SaveVersion = 3;   // 2: efekty w toku, kamera, zmienne drzew zachowań; 3: zaznaczenie
+    private const int SaveVersion = 3;   // 2: efekty w toku, kamera, zmienne drzew zachowań (od 17.12.2026 zawsze puste); 3: zaznaczenie
 
     private const char PathSep = '\u0001';
     private const char IdxSep = '\u0002';
@@ -187,13 +186,6 @@ public sealed partial class GameHistory
         int IEqualityComparer<object>.GetHashCode(object o) { return System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(o); }
     }
 
-    private struct BtVar
-    {
-        public Behavior behavior;
-        public string name;
-        public object value;
-    }
-
     private sealed class SaveCtx
     {
         public BinaryWriter w;
@@ -210,7 +202,6 @@ public sealed partial class GameHistory
         public bool hasCamera;
         public Vector3 cameraPos;
         public float cameraSize;
-        public readonly List<BtVar> btVars = new List<BtVar>();
         public bool hasSelection;
         public readonly List<GameObject> selection = new List<GameObject>();
         public readonly List<string> missingIds = new List<string>();
@@ -552,37 +543,9 @@ public sealed partial class GameHistory
             w.Write(cam.orthographicSize);
         }
 
-        // 9) zmienne drzew zachowań wrogów (cel, punkt patrolu, numer punktu...)
-        var trees = new List<Behavior>();
-        foreach (var b in FindObjectsByType<Behavior>(FindObjectsInactive.Include, FindObjectsSortMode.None))
-        {
-            if (b == null || b.gameObject.scene != scene || IsRetired(b.gameObject)) continue;
-            if (IdOf(b.gameObject, c) != null) trees.Add(b);
-        }
-        w.Write(trees.Count);
-        foreach (var b in trees)
-        {
-            WS(c, IdOf(b.gameObject, c));
-            var same = b.gameObject.GetComponents<Behavior>();
-            w.Write(Array.IndexOf(same, b));
-
-            List<SharedVariable> vars = null;
-            try { vars = b.GetAllVariables(); } catch (Exception) { vars = null; }
-            int count = 0;
-            if (vars != null)
-                foreach (var v in vars)
-                    if (v != null && !string.IsNullOrEmpty(v.Name)) count++;
-            w.Write(count);
-            if (vars == null) continue;
-            foreach (var v in vars)
-            {
-                if (v == null || string.IsNullOrEmpty(v.Name)) continue;
-                WS(c, v.Name);
-                object val;
-                try { val = v.GetValue(); } catch (Exception) { val = NotCaptured; }
-                WriteVal(c, val, 0);
-            }
-        }
+        // 9) dawniej zmienne drzew zachowań wrogów (Behavior Designer usunięty 17.12.2026) – zostaje pusta sekcja,
+        //    żeby format pliku się nie zmienił; stan wrogów (EnemyAI) zapisuje się razem z polami skryptów
+        w.Write(0);
 
         // 10) zaznaczone jednostki
         var selIds = new List<string>();
@@ -657,25 +620,17 @@ public sealed partial class GameHistory
             c.cameraSize = r.ReadSingle();
         }
 
-        // 9) zmienne drzew zachowań
+        // 9) zmienne drzew zachowań (Behavior Designer) – tylko w starszych zapisach; odczytujemy i pomijamy
         n = r.ReadInt32();
         for (int i = 0; i < n; i++)
         {
-            var go = Resolve(RS(c), c);
-            int idx = r.ReadInt32();
+            Resolve(RS(c), c);
+            r.ReadInt32();
             int count = r.ReadInt32();
-            Behavior b = null;
-            if (go != null)
-            {
-                var same = go.GetComponents<Behavior>();
-                if (idx >= 0 && idx < same.Length) b = same[idx];
-            }
             for (int k = 0; k < count; k++)
             {
-                string name = RS(c);
-                object val = ReadVal(c, null, true);
-                if (b == null || name == null || ReferenceEquals(val, NotCaptured)) continue;
-                c.btVars.Add(new BtVar { behavior = b, name = name, value = val });
+                RS(c);
+                ReadVal(c, null, true);
             }
         }
 
@@ -692,7 +647,7 @@ public sealed partial class GameHistory
         }
     }
 
-    /// <summary>Po odtworzeniu planszy: kamera i zmienne drzew zachowań wrogów.</summary>
+    /// <summary>Po odtworzeniu planszy: kamera i zaznaczenie.</summary>
     private void ApplyExtras(LoadCtx c)
     {
         if (c.hasCamera)
@@ -736,28 +691,6 @@ public sealed partial class GameHistory
             catch (Exception ex) { Debug.LogWarning("[Zapis] Nie udało się odtworzyć zaznaczenia: " + ex.Message); }
         }
 
-        foreach (var bv in c.btVars)
-        {
-            try
-            {
-                if (bv.behavior == null) continue;
-                var v = bv.behavior.GetVariable(bv.name);
-                if (v == null) continue;
-
-                // obiekt pomocniczy tworzony przez samo drzewo (np. punkt „dom” wroga): świeży jest właściwy
-                var savedGo = bv.value as GameObject;
-                if (savedGo != null && !regIds.ContainsKey(savedGo) && !c.spawnedSet.Contains(savedGo))
-                {
-                    var curGo = v.GetValue() as GameObject;
-                    if (curGo != null) continue;
-                }
-                v.SetValue(bv.value);
-            }
-            catch (Exception ex)
-            {
-                Debug.LogWarning("[Zapis] Zmienna „" + bv.name + "” drzewa zachowań nie została odtworzona: " + ex.Message);
-            }
-        }
     }
 
     private void WriteEntity(SaveCtx c, EntitySnap e, string id)
