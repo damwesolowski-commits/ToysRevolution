@@ -26,11 +26,40 @@ public class ItemWorldPickup : GridPickupBase
         if (inv == null || !inv.CanPickupItems) return false;
         if (item == null) return false;
 
+        var gmHere = unit.GetComponent<GridMover>();
+        Vector2Int here = gmHere != null ? gmHere.GetCurrentTile() : Projectile.TileOf(unit.transform);
+
+        // kawałek mapy / kod zajmuje to samo miejsce co przybór (decyzja Damiana z 17.12.2026):
+        // żołnierz bierze przybór, a niesioną mapę / kod kładzie na swoim polu (zajęte → najbliższe wolne)
+        var qc = unit.GetComponent<QuestCarrier>();
+        if (qc != null && qc.Held != null)
+        {
+            if (inv.HasItem() || !inv.TryPickupItem(item)) return false;
+            GameHistory.Retire(gameObject);
+            QuestCarrier.PlaceOnMap(qc.Release(), here, unit);
+            return true;
+        }
+
         if (inv.TryPickupItem(item))
         {
             GameHistory.Retire(gameObject);   // znika z gry, ale „Cofnij” może go przywrócić
             return true;
         }
-        return false;
+
+        // GDD: miejsce na przybór zajęte → żołnierz bierze nowy przybór, a stary kładzie na swoim polu
+        // (zajęte → najbliższe wolne pole obok). Przyboru, którego nie da się położyć (np. resztki), nie zamieniamy.
+        ItemConfig old = inv.CarriedItem;
+        if (!inv.HasItem() || old == item || !ItemDrop.CanDrop(old)) return false;
+
+        inv.ClearItem();
+        if (!inv.TryPickupItem(item))
+        {
+            inv.TryAddItem(old);   // na wszelki wypadek: nic się nie zmienia
+            return false;
+        }
+        GameHistory.Retire(gameObject);   // pole jest już wolne dla starego przyboru
+
+        ItemDrop.SpawnItem(old, here, unit);
+        return true;
     }
 }

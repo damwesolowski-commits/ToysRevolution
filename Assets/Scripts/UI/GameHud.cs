@@ -335,30 +335,7 @@ public class GameHud : MonoBehaviour
 
         undoButton = MakeHistoryButton(bottom.rectTransform, 14f, "undo", "Cofnij");
         redoButton = MakeHistoryButton(bottom.rectTransform, 14f + 149f + 10f, "redo", "Ponów");
-        BuildDebugKillButton();   // DEBUG-KILL
     }
-
-    // ===== DEBUG-KILL: przycisk testowy do usunięcia (ta metoda, pole, 2 wpisy w HitTest/ClickHistory) =====
-    private RectTransform debugKillRt;
-    private void BuildDebugKillButton()
-    {
-        var b = HudUi.BorderBox("DebugKill", root, new Color(0.85f, 0.2f, 0.2f), HudUi.Ink, 3, 12, out _);
-        HudUi.Place(b.rectTransform, 20f, 20f, 300f, 56f);
-        debugKillRt = b.rectTransform;
-        var t = HudUi.Label("Text", b.transform, "[TEST] Zabij wszystkich", 18, Color.white, TextAnchor.MiddleCenter);
-        HudUi.Place(t, 0f, 0f, 300f, 56f);
-    }
-
-    private static void DebugKillAll()
-    {
-        GameHistory.BeforeOrder();
-        foreach (var p in GameObject.FindGameObjectsWithTag("Player"))
-        {
-            if (p == null || !p.activeInHierarchy || p.GetComponent<UnitInventory>() == null) continue;
-            UnitDeathHandler.Kill(p.GetComponent<Health>(), DeathCause.Combat);
-        }
-    }
-    // ===== /DEBUG-KILL =====
 
     private void BuildGoals(RectTransform g)
     {
@@ -554,7 +531,6 @@ public class GameHud : MonoBehaviour
     private void ClickHistory(int which)
     {
         CancelItem();
-        if (which == 2) { DebugKillAll(); return; }   // DEBUG-KILL
         if (which < 0)
         {
             if (GameHistory.CanUndo) GameHistory.Undo();
@@ -1307,8 +1283,6 @@ public class GameHud : MonoBehaviour
             hit.index = card;
             return hit;
         }
-
-        if (debugKillRt != null && Contains(debugKillRt, p)) { hit.kind = HitKind.History; hit.index = 2; return hit; }   // DEBUG-KILL
 
         if (Contains(panel, p))
         {

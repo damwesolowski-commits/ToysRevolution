@@ -20,3 +20,4 @@ MonoBehaviour:
   intValue: 0
   durationSeconds: 0
   stringValue: 
+  worldPrefab: {fileID: 5324802454426468870, guid: ca9e6e8b9d0e4d2dbb8d1ded6e6059d8, type: 3}

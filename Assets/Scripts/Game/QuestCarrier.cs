@@ -47,6 +47,45 @@ public class QuestCarrier : MonoBehaviour, IUndoAware
         ShowMarker();
     }
 
+    /// <summary>Niesiony przedmiot – kawałek mapy albo kod (null = nic).</summary>
+    public QuestPickupBase Held => held;
+
+    /// <summary>Oddaje niesiony przedmiot (bez kładzenia go na mapę) – do zamiany albo przekazania.</summary>
+    public QuestPickupBase Release()
+    {
+        var p = held;
+        Clear();
+        return p;
+    }
+
+    /// <summary>Odkłada niesiony przedmiot na pole (albo najbliższe wolne). Wołane przez „Odłóż” w plecaku.</summary>
+    public bool DropAt(Vector2Int preferred)
+    {
+        if (held == null) return false;
+        var p = Release();
+        PlaceOnMap(p, preferred, gameObject);
+        return true;
+    }
+
+    /// <summary>Przekazuje niesiony przedmiot innemu żołnierzowi (z pustym miejscem na mapę).</summary>
+    public bool GiveTo(QuestCarrier other)
+    {
+        if (held == null || other == null || other == this || other.Carried != QuestItem.None || !other.IsAlive) return false;
+        other.Take(Release());
+        return true;
+    }
+
+    /// <summary>Kładzie kawałek mapy / kod na mapie: na wskazanym polu, najbliższym wolnym, a w ostateczności na jego pierwotnym miejscu.</summary>
+    public static void PlaceOnMap(QuestPickupBase p, Vector2Int preferred, GameObject allowUnit)
+    {
+        if (p == null) return;
+        Vector3 pos = ItemDrop.FindFreeTile(preferred, allowUnit, out var tile) ? ItemDrop.Center(tile) : p.HomePosition;
+        pos.z = p.transform.position.z;
+        p.transform.position = pos;
+        p.gameObject.SetActive(true);   // wraca na mapę (rejestruje się na nowym polu)
+        ProtoFx.Burst(pos, new Color(1f, 0.95f, 0.7f), Color.white, 8, 1.2f, 0.08f, 0.35f, 2004);
+    }
+
     /// <summary>Oddanie przedmiotu generałowi Titowi.</summary>
     public void DeliverTo(Transform receiver)
     {

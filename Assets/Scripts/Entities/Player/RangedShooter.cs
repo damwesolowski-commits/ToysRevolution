@@ -10,6 +10,7 @@ using UnityEngine;
 ///  - broń do walki wręcz: 1 pole (także po skosie) – cios w jednostkę na polu albo akcja specjalna broni
 ///    (kilof → skała, budowniczy → mur, kucharz → resztki).
 /// Jednostka zatrzymuje się, czeka na naładowanie broni i atakuje. Sam atak wykonuje WeaponAttacks.
+/// Ten sam tryb wskazywania pola służy też do odkładania przyboru z plecaka („Odłóż”) na pole obok jednostki.
 /// Dodawany automatycznie przez ClickToMove2D.
 /// </summary>
 public class RangedShooter : MonoBehaviour, IUndoAware
@@ -36,11 +37,15 @@ public class RangedShooter : MonoBehaviour, IUndoAware
     /// <summary>Czy jest broń, którą można wskazać atak z plecaka (każda poza TNT).</summary>
     public bool HasTargetableWeapon => TryGetWeapon(out _);
     public bool IsTargeting => TargetingShooter == this;
-    public Sprite TargetingIcon => targetingItem != null ? targetingItem.icon
+    public Sprite TargetingIcon => dropping != DropKind.None ? DropIcon
+        : targetingItem != null ? targetingItem.icon
         : (inventory != null && inventory.EquippedWeapon != null ? inventory.EquippedWeapon.icon : null);
 
     // przedmiot (czekolada, farba, rozpuszczalnik) wybrany w plecaku – celowanie w wroga zamiast ataku bronią
     [UndoIgnore] private ItemConfig targetingItem;
+
+    // odkładanie przyboru z plecaka na pole obok (albo prosto do żołnierza, który tam stoi)
+    [UndoIgnore] private DropKind dropping;
 
     private void Awake()
     {
@@ -69,15 +74,209 @@ public class RangedShooter : MonoBehaviour, IUndoAware
         var tnt = GetComponent<TntCarrier>();
         if (tnt != null && (tnt.HasTnt || tnt.IsCommitted)) return;
         if (TargetingShooter != null && TargetingShooter != this) TargetingShooter.CancelTargeting();
+        dropping = DropKind.None;
         targetingItem = item;
         TargetingShooter = this;
         ClearRange();
+    }
+
+    // ==================================================================
+    //  Odkładanie przyboru albo kawałka mapy / kodu (GDD, „Plecak jednostki”)
+    // ==================================================================
+
+    public enum DropKind { None, Item, Quest }
+
+    /// <summary>Czy przybór z plecaka da się odłożyć.</summary>
+    public bool CanDropItem
+    {
+        get
+        {
+            if (inventory == null) inventory = GetComponent<UnitInventory>();
+            return inventory != null && inventory.HasItem() && ItemDrop.CanDrop(inventory.CarriedItem);
+        }
+    }
+
+    /// <summary>Czy żołnierz niesie kawałek mapy albo tajemny kod (da się go odłożyć).</summary>
+    public bool CanDropQuest
+    {
+        get
+        {
+            var qc = GetComponent<QuestCarrier>();
+            return qc != null && qc.Held != null;
+        }
+    }
+
+    private Sprite DropIcon
+    {
+        get
+        {
+            if (dropping == DropKind.Item) return inventory != null && inventory.HasItem() ? inventory.CarriedItem.icon : null;
+            var qc = GetComponent<QuestCarrier>();
+            return qc != null ? qc.CarriedIcon : null;
+        }
+    }
+
+    /// <summary>
+    /// „Odłóż” w plecaku: kursor z ikoną przedmiotu, podświetlone pola obok jednostki. LPM na pole: pole obok (albo pod
+    /// jednostką) → odkłada od razu; pole dalej → jednostka podchodzi i odkłada (GDD). Stoi tam żołnierz z wolnym
+    /// miejscem → dostaje przedmiot do ręki.
+    /// </summary>
+    public void BeginDropTargeting(DropKind kind)
+    {
+        if (kind == DropKind.Item ? !CanDropItem : kind == DropKind.Quest ? !CanDropQuest : true) return;
+        if (TargetingShooter != null && TargetingShooter != this) TargetingShooter.CancelTargeting();
+        targetingItem = null;
+        dropping = kind;
+        TargetingShooter = this;
+        BuildRange();
+    }
+
+    /// <summary>Czy to pole można wskazać do odłożenia (dowolna odległość – jednostka podejdzie).</summary>
+    private bool CanDropTarget(Vector2Int tile)
+    {
+        if (dropping == DropKind.Item ? !CanDropItem : !CanDropQuest) return false;
+        return FindReceiver(tile, dropping) != null || ItemDrop.IsFree(tile, gameObject);
+    }
+
+    /// <summary>Żołnierz stojący na polu, który może wziąć przedmiot do ręki (wolne miejsce na przybór / na mapę).</summary>
+    private GameObject FindReceiver(Vector2Int tile, DropKind kind)
+    {
+        var occ = GridMover.GetOccupantOrReserver(tile);
+        if (occ == null || occ.gameObject == gameObject || !occ.CompareTag("Player")) return null;
+        if (occ.moverType != GridMover.GridMoverType.Player) return null;
+        var hp = occ.GetComponent<Health>();
+        if (hp != null && hp.CurrentHP <= 0) return null;
+        var inv = occ.GetComponent<UnitInventory>();
+        if (inv == null || !inv.CanPickupItems) return null;
+
+        // przybór, kawałek mapy i kod zajmują to samo miejsce w plecaku (decyzja Damiana z 17.12.2026)
+        var qc = occ.GetComponent<QuestCarrier>();
+        if (qc == null || qc.Carried != QuestItem.None || inv.HasItem()) return null;
+        return occ.gameObject;
+    }
+
+    private static bool IsNextTo(Vector2Int a, Vector2Int b)
+    {
+        return Mathf.Abs(a.x - b.x) <= 1 && Mathf.Abs(a.y - b.y) <= 1;
+    }
+
+    private bool TryDropAt(Vector2Int tile)
+    {
+        if (gridMover == null || !CanDropTarget(tile)) return false;
+
+        GameHistory.BeforeOrder(this);   // rozkaz gracza: zapis stanu gry dla „Cofnij”
+
+        DropKind kind = dropping;
+        CancelTargeting();
+        CancelShot();
+        if (melee != null) melee.StopCombat();
+
+        if (IsNextTo(gridMover.GetCurrentTile(), tile) && !gridMover.IsMoving())
+        {
+            DoDrop(kind, tile);
+            return true;
+        }
+        // pole dalej: jednostka podchodzi i odkłada (rozkaz jak każdy inny – nowy rozkaz go przerywa)
+        shotRoutine = StartCoroutine(TrackedDrop(kind, tile));
+        return true;
+    }
+
+    // --- Cofnij / Ponów: pamiętamy, gdzie jednostka niesie przedmiot do odłożenia ---
+    private bool undoDrop;
+    private Vector2Int undoDropTile;
+    private DropKind undoDropKind;
+
+    private IEnumerator TrackedDrop(DropKind kind, Vector2Int tile)
+    {
+        undoDrop = true;
+        undoDropTile = tile;
+        undoDropKind = kind;
+        yield return DropRoutine(kind, tile);
+        undoDrop = false;
+        shotRoutine = null;
+    }
+
+    private IEnumerator DropRoutine(DropKind kind, Vector2Int tile)
+    {
+        float repathIn = 0f;
+        while (true)
+        {
+            if (health != null && health.CurrentHP <= 0) yield break;
+            if (kind == DropKind.Item ? !CanDropItem : !CanDropQuest) yield break;   // nie ma już czego odłożyć
+
+            if (GameHistory.IsPaused) { yield return null; continue; }
+
+            Vector2Int here = gridMover.GetCurrentTile();
+            if (IsNextTo(here, tile))
+            {
+                gridMover.StopMoving();
+                gridMover.ClearQueuedCommands();
+                if (!gridMover.IsMoving()) break;   // dokończył krok – odkłada z tego pola
+            }
+            else
+            {
+                repathIn -= Time.deltaTime;
+                if (repathIn <= 0f && !gridMover.IsMoving())
+                {
+                    gridMover.RequestPathTo(ItemDrop.Center(tile));
+                    repathIn = 0.5f;
+                }
+            }
+            yield return null;
+        }
+
+        if (!IsNextTo(gridMover.GetCurrentTile(), tile)) yield break;
+        DoDrop(kind, tile);
+    }
+
+    /// <summary>Samo odłożenie / przekazanie (jednostka stoi obok pola albo na nim).</summary>
+    private void DoDrop(DropKind kind, Vector2Int tile)
+    {
+        var receiver = FindReceiver(tile, kind);
+        Vector3 pos = ItemDrop.Center(tile);
+
+        if (kind == DropKind.Item)
+        {
+            ItemConfig item = inventory.CarriedItem;
+            if (item == null) return;
+            if (receiver != null)
+            {
+                inventory.TryConsumeItem(1);
+                receiver.GetComponent<UnitInventory>().TryPickupItem(item);
+                GameHud.Toast(item.displayName + " → " + receiver.name);
+                ProtoFx.Burst(pos, new Color(1f, 0.95f, 0.7f), Color.white, 8, 1.2f, 0.08f, 0.35f, 2004);
+            }
+            else
+            {
+                inventory.TryConsumeItem(1);
+                if (!ItemDrop.SpawnItem(item, tile, gameObject)) inventory.TryAddItem(item);   // nigdzie wolnego pola – zostaje w plecaku
+            }
+        }
+        else
+        {
+            var qc = GetComponent<QuestCarrier>();
+            if (qc == null || qc.Held == null) return;
+            if (receiver != null && qc.GiveTo(receiver.GetComponent<QuestCarrier>()))
+            {
+                GameHud.Toast("Przekazano " + receiver.name);
+                ProtoFx.Burst(pos, new Color(1f, 0.95f, 0.7f), Color.white, 8, 1.2f, 0.08f, 0.35f, 2004);
+            }
+            else qc.DropAt(tile);
+        }
+
+        var driver = GetComponent<GridMoverAnimatorDriver>();
+        if (driver != null)
+        {
+            var d = tile - gridMover.GetCurrentTile();
+            if (d != Vector2Int.zero) driver.FaceDirection(new Vector2Int(System.Math.Sign(d.x), System.Math.Sign(d.y)));
+        }
     }
 
     public void BeginTargeting()
     {
         if (!HasTargetableWeapon) return;
         targetingItem = null;
+        dropping = DropKind.None;
         if (TargetingShooter != null && TargetingShooter != this) TargetingShooter.CancelTargeting();
         TargetingShooter = this;
         BuildRange();
@@ -86,6 +285,7 @@ public class RangedShooter : MonoBehaviour, IUndoAware
     public void CancelTargeting()
     {
         targetingItem = null;
+        dropping = DropKind.None;
         if (TargetingShooter == this) TargetingShooter = null;
         ClearRange();
     }
@@ -98,6 +298,7 @@ public class RangedShooter : MonoBehaviour, IUndoAware
 
     private bool InRangeFrom(Vector2Int me, Vector2Int tile)
     {
+        if (dropping != DropKind.None) return CanDropTarget(tile);
         if (targetingItem != null)
             return UnitEffects.CanTarget(targetingItem, Projectile.FindVictimAt(gameObject, tile));
 
@@ -115,6 +316,7 @@ public class RangedShooter : MonoBehaviour, IUndoAware
     /// <summary>Promień (w polach), w którym szukamy pól zasięgu do podświetlenia.</summary>
     private int RangeRadius()
     {
+        if (dropping != DropKind.None) return 1;
         if (!TryGetWeapon(out var weapon)) return 0;
         if (inventory.TryGetWeaponAbility(out FlameAbility flame)) return flame.lengthTiles;
         return inventory.HasWeaponAbility<RangedAbility>() ? Mathf.CeilToInt(weapon.range) : 1;
@@ -123,6 +325,7 @@ public class RangedShooter : MonoBehaviour, IUndoAware
     /// <summary>LPM w trybie celowania. True = atak zlecony (celowanie się kończy); poza zasięgiem – false.</summary>
     public bool TryShootAt(Vector2Int tile)
     {
+        if (dropping != DropKind.None) return TryDropAt(tile);
         if (targetingItem != null) return TryUseItemAt(tile);
 
         if (!IsInRange(tile)) return false;
@@ -184,6 +387,8 @@ public class RangedShooter : MonoBehaviour, IUndoAware
         shotRoutine = null;
         if (undoShot && isActiveAndEnabled)
             shotRoutine = StartCoroutine(TrackedShot(undoShotTile));
+        else if (undoDrop && isActiveAndEnabled)
+            shotRoutine = StartCoroutine(TrackedDrop(undoDropKind, undoDropTile));
     }
 
     private bool TrySpecialAction(Vector2Int tile)
@@ -209,6 +414,7 @@ public class RangedShooter : MonoBehaviour, IUndoAware
     {
         if (shotRoutine != null) { StopAllCoroutines(); shotRoutine = null; }
         undoShot = false;
+        undoDrop = false;
     }
 
     private IEnumerator ShootRoutine(Vector2Int tile)
@@ -276,7 +482,8 @@ public class RangedShooter : MonoBehaviour, IUndoAware
             return;   // przedmiot: bez podświetlania zasięgu, wrogowie są podświetlani pod kursorem
         }
         var tl = TileLogicManager.Instance;
-        if (tl == null || tl.groundTilemap == null || gridMover == null || !TryGetWeapon(out _)) return;
+        if (tl == null || tl.groundTilemap == null || gridMover == null) return;
+        if (dropping == DropKind.None && !TryGetWeapon(out _)) return;
 
         rangeCenter = gridMover.GetCurrentTile();
         int r = RangeRadius();

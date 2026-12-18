@@ -657,6 +657,7 @@ public static class TntExplosion
             {
                 m.SetTile(cell, null);
                 GraphCellUpdater.OnCellChanged(tl, cell);
+                HiddenItems.Reveal((Vector2Int)cell);   // przedmiot ukryty pod skałą
             }
         }
     }
@@ -695,6 +696,7 @@ public static class TntExplosion
         {
             map.SetTile(c, null);
             GraphCellUpdater.OnCellChanged(tl, c);
+            HiddenItems.Reveal((Vector2Int)c);
         }
     }
 

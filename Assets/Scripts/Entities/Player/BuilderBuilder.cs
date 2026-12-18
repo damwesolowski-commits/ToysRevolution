@@ -224,7 +224,8 @@ public class BuilderBuilder : MonoBehaviour, IUndoAware
         if (hole != null)
         {
             finishing = true;
-            hole.Toggle();
+            // kopiec z ukrytym przedmiotem znika i odsłania przedmiot; zwykły kopiec / dziura – jak dotąd
+            if (!hole.TryDigOutHiddenItem()) hole.Toggle();
 
             if (logDebug) Debug.Log($"[BuilderBuilder] Dziura na polu {cell}: {(hole.IsOpen ? "odkopana" : "zasypana")}.");
 

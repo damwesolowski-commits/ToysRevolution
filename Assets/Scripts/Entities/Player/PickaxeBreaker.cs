@@ -421,5 +421,6 @@ public class PickaxeBreaker : MonoBehaviour, IUndoAware
     private void OnTileRemoved(TileLogicManager tl, Vector3Int cell)
     {
         GraphCellUpdater.OnCellChanged(tl, cell);
+        HiddenItems.Reveal((Vector2Int)cell);   // przedmiot ukryty pod skałą
     }
 }

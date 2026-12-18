@@ -27,6 +27,16 @@ public abstract class QuestPickupBase : GridPickupBase
         OnRegisterGoal();
     }
 
+    /// <summary>
+    /// Przedmiot odsłonięty z kopca / spod skały (HiddenItems): jego cel etapu został już policzony na starcie etapu,
+    /// więc nie rejestrujemy go drugi raz. Wołane zaraz po Instantiate, przed Start.
+    /// </summary>
+    public void MarkGoalAlreadyRegistered()
+    {
+        initialized = true;
+        HomePosition = transform.position;
+    }
+
     protected abstract void OnRegisterGoal();
     protected abstract void OnFirstFound();
 
@@ -48,7 +58,13 @@ public abstract class QuestPickupBase : GridPickupBase
         if (hp != null && hp.CurrentHP <= 0) return false;
 
         var carrier = unit.GetComponent<QuestCarrier>();
-        if (carrier == null || carrier.Carried != QuestItem.None) return false;   // miejsce na mapę zajęte
+        if (carrier == null) return false;
+
+        // kawałek mapy / kod zajmuje to samo miejsce co przybór (decyzja Damiana z 17.12.2026):
+        // żołnierz z przyborem bierze mapę / kod, a przybór kładzie na swoim polu; przyboru, którego nie da się
+        // położyć (np. resztki Kucharza), nie zamienia – wtedy mapa / kod zostaje na ziemi
+        ItemConfig oldItem = inv.HasItem() ? inv.CarriedItem : null;
+        if (oldItem != null && !ItemDrop.CanDrop(oldItem)) return false;
 
         if (!foundCounted)
         {
@@ -56,7 +72,16 @@ public abstract class QuestPickupBase : GridPickupBase
             OnFirstFound();
         }
 
-        carrier.Take(this);
+        // miejsce na mapę zajęte (GDD, jak przy przyborze): bierze nowy przedmiot, a niesiony kładzie na swoim polu
+        // (zajęte → najbliższe wolne pole obok)
+        QuestPickupBase old = carrier.Carried != QuestItem.None ? carrier.Release() : null;
+        if (oldItem != null) inv.ClearItem();
+        carrier.Take(this);   // ten przedmiot znika z pola – pole jest wolne dla odłożonej rzeczy
+
+        var gm = unit.GetComponent<GridMover>();
+        Vector2Int here = gm != null ? gm.GetCurrentTile() : Projectile.TileOf(unit.transform);
+        if (old != null) QuestCarrier.PlaceOnMap(old, here, unit);
+        if (oldItem != null && !ItemDrop.SpawnItem(oldItem, here, unit)) inv.TryAddItem(oldItem);   // nigdzie wolnego pola
         return true;
     }
 }

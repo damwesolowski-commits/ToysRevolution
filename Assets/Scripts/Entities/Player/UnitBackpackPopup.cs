@@ -4,7 +4,9 @@ using UnityEngine;
 /// Plecak jednostki gracza: LPM na zaznaczonej własnej jednostce pokazuje nad nią jej broń i przybór (ikony).
 /// Kucharz ma tu dodatkowo przycisk „Stwórz żołnierza”.
 /// Zamyka się po kliknięciu gdzie indziej (LPM lub PPM poza okienkiem), czyli także po wydaniu rozkazu.
-/// Na razie tylko podgląd (bez wyrzucania przyboru). Rysowane przez OnGUI – bez prefabów i Canvasa.
+/// Kawałek mapy i tajemny kod zajmują miejsce przyboru (decyzja Damiana z 17.12.2026). Przycisk „Odłóż” pod tym miejscem:
+/// wskazanie pola, na które przedmiot zostanie odłożony – pole dalej: żołnierz podchodzi; stoi tam żołnierz z wolnym
+/// miejscem: dostaje przedmiot do ręki. Broni nie da się odłożyć (GDD). Rysowane przez OnGUI – bez prefabów i Canvasa.
 /// Dodawany automatycznie przez ClickToMove2D (tylko jednostki gracza).
 /// </summary>
 public class UnitBackpackPopup : MonoBehaviour
@@ -108,17 +110,28 @@ public class UnitBackpackPopup : MonoBehaviour
         bool showCook = cook != null && cook.IsCookEquipped;
         if (jet == null) jet = GetComponent<JetpackFlyer>();
         bool showFuel = jet != null && jet.HasJetpack;
+        if (shooter == null) shooter = GetComponent<RangedShooter>();
+        if (tnt == null) tnt = GetComponent<TntCarrier>();
+        bool busy = tnt != null && tnt.IsCommitted;
+        var quest = GetComponent<QuestCarrier>();
+        bool showQuest = quest != null && quest.Carried != QuestItem.None;
+        bool showDropItem = shooter != null && shooter.CanDropItem && !busy;
+        bool showDropQuest = showQuest && shooter != null && shooter.CanDropQuest && !busy;
+        bool showDrop = showDropItem || showDropQuest;
+        int slotCount = 2;
+        float dropH = 22f * ui;
         float pad = 8f * ui, gap = 8f * ui, labelH = 16f * ui, buttonH = 24f * ui, infoH = 18f * ui;
-        float w = pad * 2f + slotSize * 2f + gap;
+        float w = pad * 2f + slotSize * slotCount + gap * (slotCount - 1);
         if (showCook) w = Mathf.Max(w, 150f * ui);
-        float h = pad * 2f + slotSize + labelH + (showCook ? buttonH + 6f * ui : 0f) + (showFuel ? infoH + 4f * ui : 0f);
+        float h = pad * 2f + slotSize + labelH + (showDrop ? dropH + 4f * ui : 0f) +
+                  (showCook ? buttonH + 6f * ui : 0f) + (showFuel ? infoH + 4f * ui : 0f);
 
         guiRect = new Rect(sp.x - w * 0.5f, Screen.height - sp.y - h, w, h);
         hasRect = true;
 
         GUI.Box(guiRect, GUIContent.none, boxStyle);
 
-        float slotsW = slotSize * 2f + gap;
+        float slotsW = slotSize * slotCount + gap * (slotCount - 1);
         float x0 = guiRect.x + (w - slotsW) * 0.5f;
         float y0 = guiRect.y + pad;
 
@@ -150,7 +163,8 @@ public class UnitBackpackPopup : MonoBehaviour
             }
         }
         var itemRect = new Rect(x0 + slotSize + gap, y0, slotSize, slotSize);
-        DrawSlot(itemRect, inventory != null && inventory.HasItem() ? inventory.CarriedItem.icon : null, "Przybór");
+        if (showQuest) DrawSlot(itemRect, quest.CarriedIcon, quest.Carried == QuestItem.MapPiece ? "Mapa" : "Kod");
+        else DrawSlot(itemRect, inventory != null && inventory.HasItem() ? inventory.CarriedItem.icon : null, "Przybór");
 
         // 🍫 klik w przybór = użycie: czekolada / farba / rozpuszczalnik → wskaż wroga, eliksir → od razu na sobie
         var item = inventory != null && inventory.HasItem() ? inventory.CarriedItem : null;
@@ -171,10 +185,32 @@ public class UnitBackpackPopup : MonoBehaviour
             }
         }
 
+        // 📦 Odłóż przybór / mapę / kod (pole obok albo dalej – żołnierz podejdzie; stoi tam żołnierz – dostaje do ręki)
+        float extraY = y0 + slotSize + labelH;
+        if (showDrop)
+        {
+            var oldSize = buttonStyle.fontSize;
+            buttonStyle.fontSize = Mathf.RoundToInt(11f * ui);
+            var tip = new GUIContent("Odłóż", "Kliknij i wskaż pole, na które żołnierz ma odłożyć przedmiot");
+            RangedShooter.DropKind clicked = RangedShooter.DropKind.None;
+            if (showDropItem && GUI.Button(new Rect(itemRect.x - 4f * ui, extraY + 2f * ui, itemRect.width + 8f * ui, dropH), tip, buttonStyle))
+                clicked = RangedShooter.DropKind.Item;
+            if (showDropQuest && GUI.Button(new Rect(itemRect.x - 4f * ui, extraY + 2f * ui, itemRect.width + 8f * ui, dropH), tip, buttonStyle))
+                clicked = RangedShooter.DropKind.Quest;
+            buttonStyle.fontSize = oldSize;
+            if (clicked != RangedShooter.DropKind.None)
+            {
+                Close();
+                shooter.BeginDropTargeting(clicked);
+                return;
+            }
+            extraY += dropH + 4f * ui;
+        }
+
         // 🚀 Jetpack: ile paliwa zostało
         if (showFuel)
         {
-            var fRect = new Rect(guiRect.x + pad, y0 + slotSize + labelH + 4f * ui, w - pad * 2f, infoH);
+            var fRect = new Rect(guiRect.x + pad, extraY + 4f * ui, w - pad * 2f, infoH);
             var old2 = labelStyle.fontSize;
             labelStyle.fontSize = Mathf.RoundToInt(12f * ui);
             GUI.Label(fRect, $"Paliwo {Mathf.RoundToInt(jet.Fuel)}/{jet.MaxFuel}", labelStyle);
@@ -183,7 +219,7 @@ public class UnitBackpackPopup : MonoBehaviour
 
         if (showCook)
         {
-            var bRect = new Rect(guiRect.x + pad, y0 + slotSize + labelH + 6f * ui + (showFuel ? infoH + 4f * ui : 0f), w - pad * 2f, buttonH);
+            var bRect = new Rect(guiRect.x + pad, extraY + 6f * ui + (showFuel ? infoH + 4f * ui : 0f), w - pad * 2f, buttonH);
             bool can = cook.CanCreateSoldierNow;
             var old = GUI.enabled;
             GUI.enabled = can;

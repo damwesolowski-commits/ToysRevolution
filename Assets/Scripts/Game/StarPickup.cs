@@ -5,6 +5,9 @@ public class StarPickup : GridPickupBase
 {
     private bool registeredGoal;
 
+    /// <summary>Gwiazdka odsłonięta z kopca / spod skały: policzona już na starcie etapu (HiddenItems).</summary>
+    public void MarkGoalAlreadyRegistered() { registeredGoal = true; }
+
     protected override void Start()
     {
         base.Start();

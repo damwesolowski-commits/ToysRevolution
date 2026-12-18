@@ -68,8 +68,27 @@ public class SharedBackpack : MonoBehaviour
 
         var item = items[index];
         items.RemoveAt(index);
-        inv.ClearItem();           // (wyrzucanie starego ekwipunku na ziemię dojdzie razem z ekwipunkiem)
+
+        // GDD: dotychczasowy przybór żołnierza zostaje wyrzucony na ziemię w miejscu, w którym stoi
+        // (zajęte pole → najbliższe wolne pole obok)
+        ItemConfig old = inv.HasItem() ? inv.CarriedItem : null;
+        inv.ClearItem();
         inv.TryAddItem(item, 1);
+
+        // kawałek mapy / kod zajmuje to samo miejsce co przybór – ląduje na ziemi pod żołnierzem (albo obok)
+        var qc = unit.GetComponent<QuestCarrier>();
+        if (qc != null && qc.Held != null)
+        {
+            var gmq = unit.GetComponent<GridMover>();
+            Vector2Int hereQ = gmq != null ? gmq.GetCurrentTile() : Projectile.TileOf(unit.transform);
+            QuestCarrier.PlaceOnMap(qc.Release(), hereQ, unit);
+        }
+        if (old != null && old != item && ItemDrop.CanDrop(old))
+        {
+            var gm = unit.GetComponent<GridMover>();
+            Vector2Int here = gm != null ? gm.GetCurrentTile() : Projectile.TileOf(unit.transform);
+            if (!ItemDrop.SpawnItem(old, here, unit)) items.Add(old);   // nie ma gdzie położyć – wraca do plecaka wspólnego
+        }
         return item.displayName;
     }
 

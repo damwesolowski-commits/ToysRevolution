@@ -20,6 +20,11 @@ public class ItemConfig : ScriptableObject
     [Tooltip("Czas działania w sekundach (Czekolada: sen wroga, Eliksir szybkości: przyspieszenie).")]
     public float durationSeconds = 20f;
     public string stringValue = ""; // np. nazwa koloru klucza
+
+    [Header("Na mapie")]
+    [Tooltip("Prefab przedmiotu leżącego na mapie (z ItemWorldPickup). Potrzebny, żeby żołnierz mógł odłożyć ten przybór " +
+             "z plecaka na pole obok siebie. Puste = przyboru nie da się odłożyć.")]
+    public GameObject worldPrefab;
 }
 
 public enum ItemType

@@ -28,7 +28,8 @@ public class Hole : MonoBehaviour
 
     public static Hole GetAt(Vector2Int cell)
     {
-        return Registry.TryGetValue(cell, out var h) && h != null ? h : null;
+        // kopiec odkopany razem z ukrytym przedmiotem jest odłożony (nieaktywny) – nie liczy się
+        return Registry.TryGetValue(cell, out var h) && h != null && h.isActiveAndEnabled ? h : null;
     }
 
     private void Awake()
@@ -80,6 +81,25 @@ public class Hole : MonoBehaviour
         var c3 = new Vector3Int(cell.x, cell.y, 0);
         tl.SetOpenHole(c3, isOpen);
         GraphCellUpdater.OnCellChanged(tl, c3);
+    }
+
+    /// <summary>
+    /// Kopiec (zasypana dziura) z ukrytym przedmiotem: Budowniczy go odkopuje → kopiec znika (pole zwykłe),
+    /// a na polu pojawia się przedmiot (HiddenItems). False = nie ma tu ukrytego przedmiotu.
+    /// </summary>
+    public bool TryDigOutHiddenItem()
+    {
+        if (isOpen || !HiddenItems.Has(cell)) return false;
+        var tl = TileLogicManager.Instance;
+        GameHistory.Retire(gameObject);   // „Cofnij” przywróci kopiec
+        if (tl != null)
+        {
+            var c3 = new Vector3Int(cell.x, cell.y, 0);
+            tl.SetOpenHole(c3, false);
+            GraphCellUpdater.OnCellChanged(tl, c3);
+        }
+        HiddenItems.Reveal(cell);
+        return true;
     }
 
     private void ApplyVisual()
