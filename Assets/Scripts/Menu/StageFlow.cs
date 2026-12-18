@@ -213,7 +213,7 @@ public class StageFlow : MonoBehaviour
 
         var actions = new List<KeyValuePair<string, Action>>();
         if (CampaignData.TryGetNext(w, s, out int nw, out int ns) && CampaignData.IsWorldUnlocked(nw)
-            && Application.CanStreamedLevelBeLoaded(CampaignData.SceneFor(nw, ns)))
+            && StageSession.CanStartCampaign(nw, ns))
         {
             actions.Add(new KeyValuePair<string, Action>("Następny etap", () => Load(nw, ns)));
         }
@@ -254,10 +254,13 @@ public class StageFlow : MonoBehaviour
 
     private static void Load(int world, int stage)
     {
-        Time.timeScale = 1f;
-        CampaignData.CurrentWorld = world;
-        CampaignData.CurrentStage = stage;
-        SceneManager.LoadScene(CampaignData.SceneFor(world, stage));
+        // ten sam etap jeszcze raz: tak, jak został uruchomiony (plik etapu albo scena)
+        if (world == CampaignData.CurrentWorld && stage == CampaignData.CurrentStage && StageSession.CurrentRef != null)
+        {
+            StageSession.Restart();
+            return;
+        }
+        StageSession.StartCampaign(world, stage);
     }
 
     private static void GoToMenu()

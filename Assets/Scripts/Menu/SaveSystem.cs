@@ -22,6 +22,7 @@ public class SaveSystem : MonoBehaviour
         public int world;
         public int stage;
         public string scene;
+        public string stageRef; // adres pliku etapu (StageSession), gdy etap był wczytany z pliku; puste = zwykła scena
         public long ticks;      // data zapisu (DateTime.Ticks, czas lokalny)
 
         public DateTime Date { get { return new DateTime(ticks); } }
@@ -188,6 +189,7 @@ public class SaveSystem : MonoBehaviour
                 world = CampaignData.CurrentWorld,
                 stage = CampaignData.CurrentStage,
                 scene = SceneManager.GetActiveScene().name,
+                stageRef = StageSession.CurrentRef ?? "",
                 ticks = DateTime.Now.Ticks
             };
             File.WriteAllBytes(PathFor(id, ".dat"), state);
@@ -241,6 +243,11 @@ public class SaveSystem : MonoBehaviour
             error = "Etap z tego zapisu nie jest dostępny w tej wersji gry.";
             return false;
         }
+        if (!string.IsNullOrEmpty(m.stageRef) && !StageFiles.Exists(m.stageRef))
+        {
+            error = "Plik etapu z tego zapisu nie jest już dostępny.";
+            return false;
+        }
         byte[] data;
         try { data = File.ReadAllBytes(PathFor(m.id, ".dat")); }
         catch (Exception ex)
@@ -259,6 +266,7 @@ public class SaveSystem : MonoBehaviour
             CampaignData.CurrentStage = m.stage;
         }
         Time.timeScale = 1f;
+        if (!string.IsNullOrEmpty(m.stageRef)) StageSession.SetPending(m.stageRef);   // scena „Stage” wczyta ten plik etapu
         SceneManager.LoadScene(m.scene);
         return true;
     }

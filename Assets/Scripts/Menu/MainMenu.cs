@@ -68,6 +68,13 @@ public class MainMenu : MonoBehaviour
             ReturnToWorld = -1;
             Show(Screen.Main);
         }
+
+        // etap z pliku nie dał się wczytać – powód pokazujemy tutaj
+        if (!string.IsNullOrEmpty(StageSession.LastError))
+        {
+            Toast(StageSession.LastError);
+            StageSession.LastError = null;
+        }
     }
 
     // ---------------- ekrany ----------------
@@ -188,15 +195,13 @@ public class MainMenu : MonoBehaviour
                 : "Zbierz wszystkie gwiazdki w całej kampanii, aby odblokować ten etap.");
             return;
         }
-        string scene = CampaignData.SceneFor(selectedWorld, stage);
-        if (!Application.CanStreamedLevelBeLoaded(scene))
+        // etap z pliku (scena „Stage”), a gdy pliku jeszcze nie ma – po staremu z własnej sceny
+        if (!StageSession.CanStartCampaign(selectedWorld, stage))
         {
             Toast("Ten etap jest jeszcze w przygotowaniu.");
             return;
         }
-        CampaignData.CurrentWorld = selectedWorld;
-        CampaignData.CurrentStage = stage;
-        SceneManager.LoadScene(scene);
+        StageSession.StartCampaign(selectedWorld, stage);
     }
 
     private void OpenEditor()

@@ -1,0 +1,1075 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ca8adb4cd757941edad6ed635659936c, type: 3}
+  m_Name: StageCatalog
+  m_EditorClassIdentifier: Assembly-CSharp::StageCatalog
+  entries:
+  - key: Art/Sprites/ButtonsAndBlocks/Arrow_SwitchDown#Arrow_SwitchDown
+    guid: 8e1c62deed4cc8a45b14fd495f02ba1b
+    localId: 21300000
+    asset: {fileID: 21300000, guid: 8e1c62deed4cc8a45b14fd495f02ba1b, type: 3}
+  - key: Art/Sprites/ButtonsAndBlocks/Arrow_SwitchLeft#Arrow_SwitchLeft
+    guid: b9ded22af748eb0469f10c5f7afe6e76
+    localId: 21300000
+    asset: {fileID: 21300000, guid: b9ded22af748eb0469f10c5f7afe6e76, type: 3}
+  - key: Art/Sprites/ButtonsAndBlocks/BrownButton_2_Sprite#BrownButton_2_Sprite
+    guid: 7fd50bb8ba94f984fadbcbec67297bbf
+    localId: 21300000
+    asset: {fileID: 21300000, guid: 7fd50bb8ba94f984fadbcbec67297bbf, type: 3}
+  - key: Art/Sprites/ButtonsAndBlocks/BrownButton_3_Sprite#BrownButton_3_Sprite
+    guid: 1f14632b4dedd794782d16015a32aa45
+    localId: 21300000
+    asset: {fileID: 21300000, guid: 1f14632b4dedd794782d16015a32aa45, type: 3}
+  - key: Art/Sprites/ButtonsAndBlocks/BrownButton_4_Sprite#BrownButton_4_Sprite
+    guid: f3268a09476f99749b91f99481f4b64d
+    localId: 21300000
+    asset: {fileID: 21300000, guid: f3268a09476f99749b91f99481f4b64d, type: 3}
+  - key: Art/Sprites/ButtonsAndBlocks/BrownButton_5_Sprite#BrownButton_5_Sprite
+    guid: c3d48797275207a48b28806d674cf9fc
+    localId: 21300000
+    asset: {fileID: 21300000, guid: c3d48797275207a48b28806d674cf9fc, type: 3}
+  - key: Art/Sprites/ButtonsAndBlocks/BrownButton_6_Sprite#BrownButton_6_Sprite
+    guid: 16a61f832330ab442972f214b4b513cf
+    localId: 21300000
+    asset: {fileID: 21300000, guid: 16a61f832330ab442972f214b4b513cf, type: 3}
+  - key: Art/Sprites/ButtonsAndBlocks/BrownButton_7_Sprite#BrownButton_7_Sprite
+    guid: 43a35aef5fc3c09439717883f860ab11
+    localId: 21300000
+    asset: {fileID: 21300000, guid: 43a35aef5fc3c09439717883f860ab11, type: 3}
+  - key: Art/Sprites/ButtonsAndBlocks/GreenBottom_Hidden_Sprite#GreenBottom_Hidden_Sprite
+    guid: b6bb37cdc6dc5c545b29435cd414b146
+    localId: 21300000
+    asset: {fileID: 21300000, guid: b6bb37cdc6dc5c545b29435cd414b146, type: 3}
+  - key: Art/Sprites/ButtonsAndBlocks/Multi-player Button_3_Sprite#Multi-player Button_3_Sprite
+    guid: 0ef7e16385613004daf5d5e41534fd3c
+    localId: 21300000
+    asset: {fileID: 21300000, guid: 0ef7e16385613004daf5d5e41534fd3c, type: 3}
+  - key: Art/Sprites/ButtonsAndBlocks/Multi-player Button_4_Sprite#Multi-player Button_4_Sprite
+    guid: 05736b75dec8cd343955a66727ffc3a6
+    localId: 21300000
+    asset: {fileID: 21300000, guid: 05736b75dec8cd343955a66727ffc3a6, type: 3}
+  - key: Art/Sprites/ButtonsAndBlocks/Multi-player Button_5_Sprite#Multi-player Button_5_Sprite
+    guid: 99c354daa16134d48b505542c92a470e
+    localId: 21300000
+    asset: {fileID: 21300000, guid: 99c354daa16134d48b505542c92a470e, type: 3}
+  - key: Art/Sprites/ButtonsAndBlocks/Multi-player Button_6_Sprite#Multi-player Button_6_Sprite
+    guid: 9c1e94e02799b504491c9007142a6824
+    localId: 21300000
+    asset: {fileID: 21300000, guid: 9c1e94e02799b504491c9007142a6824, type: 3}
+  - key: Art/Sprites/Objects/ChatGPT Image 3 gru 2025, 23_40_27_0
+    guid: 88eff36884832744f8b2b0039c03b4b8
+    localId: 11400000
+    asset: {fileID: 11400000, guid: 88eff36884832744f8b2b0039c03b4b8, type: 2}
+  - key: Art/Sprites/Objects/ObstacleHard_Editor
+    guid: b9ee21e8c562b35428caf115df9f3fb4
+    localId: 11400000
+    asset: {fileID: 11400000, guid: b9ee21e8c562b35428caf115df9f3fb4, type: 2}
+  - key: Art/Sprites/Objects/ObstacleSoft_Editor
+    guid: b2b17b89cf79dd04e8c20ab9a346dfff
+    localId: 11400000
+    asset: {fileID: 11400000, guid: b2b17b89cf79dd04e8c20ab9a346dfff, type: 2}
+  - key: Art/Sprites/Props/Geyser_sprites_active#Geyser_sprites_active_0
+    guid: 6cc15aa2be119c64595e10a8cbc78a97
+    localId: 2211491518644894614
+    asset: {fileID: 2211491518644894614, guid: 6cc15aa2be119c64595e10a8cbc78a97, type: 3}
+  - key: Art/Sprites/Units/PlayersWeapons/PlayerTube#PlayerTube
+    guid: a7c156de4b306774389f5d7a7839f2f1
+    localId: 21300000
+    asset: {fileID: 21300000, guid: a7c156de4b306774389f5d7a7839f2f1, type: 3}
+  - key: Packages/com.unity.render-pipelines.universal/Runtime/Materials/Sprite-Unlit-Default
+    guid: 9dfc825aed78fcd4ba02077103263b40
+    localId: 2100000
+    asset: {fileID: 2100000, guid: 9dfc825aed78fcd4ba02077103263b40, type: 2}
+  - key: Prefabs/Bridge/Bridge_Cyclic
+    guid: b4d18ba86b7f72e4a801ebde5eb3fb6c
+    localId: 3392300579659870944
+    asset: {fileID: 3392300579659870944, guid: b4d18ba86b7f72e4a801ebde5eb3fb6c, type: 3}
+  - key: Prefabs/Bridge/Bridge_Falling
+    guid: 586adaf993c0d1342bb5cbc1e3b925d8
+    localId: 3392300579659870944
+    asset: {fileID: 3392300579659870944, guid: 586adaf993c0d1342bb5cbc1e3b925d8, type: 3}
+  - key: Prefabs/ButtonsAndBlocks/Arrow_SwitchRight_0
+    guid: 00d39d0355da382498ad9effb09e3f3e
+    localId: 6712924006356264909
+    asset: {fileID: 6712924006356264909, guid: 00d39d0355da382498ad9effb09e3f3e, type: 3}
+  - key: Prefabs/ButtonsAndBlocks/Arrow_SwitchUp_0
+    guid: 417f068595f0fc54199b485504209797
+    localId: 5243326860739645394
+    asset: {fileID: 5243326860739645394, guid: 417f068595f0fc54199b485504209797, type: 3}
+  - key: Prefabs/ButtonsAndBlocks/BlueButton_EnterAndExit_Sprite
+    guid: 3a8791dbbd53b3a4dbc8420f4ed76d0c
+    localId: 7966044380758768447
+    asset: {fileID: 7966044380758768447, guid: 3a8791dbbd53b3a4dbc8420f4ed76d0c, type: 3}
+  - key: Prefabs/ButtonsAndBlocks/BlueButton_EnterAndStay_Sprite
+    guid: 42b8d8c0f018a0042b8c82ebbfd51a36
+    localId: 8520725744835571983
+    asset: {fileID: 8520725744835571983, guid: 42b8d8c0f018a0042b8c82ebbfd51a36, type: 3}
+  - key: Prefabs/ButtonsAndBlocks/BrownBlock
+    guid: bce9386e76700544e93df00ef7f84094
+    localId: 3474354887036417248
+    asset: {fileID: 3474354887036417248, guid: bce9386e76700544e93df00ef7f84094, type: 3}
+  - key: Prefabs/ButtonsAndBlocks/EndingButton
+    guid: 94dd667fd4c52dc46a9b6ff6e1c72dbd
+    localId: 4878434703724585109
+    asset: {fileID: 4878434703724585109, guid: 94dd667fd4c52dc46a9b6ff6e1c72dbd, type: 3}
+  - key: Prefabs/ButtonsAndBlocks/GrayBlock
+    guid: cb04909253bdf004e9e52f7e9e9e19e6
+    localId: 3474354887036417248
+    asset: {fileID: 3474354887036417248, guid: cb04909253bdf004e9e52f7e9e9e19e6, type: 3}
+  - key: Prefabs/ButtonsAndBlocks/GrayButton
+    guid: ed5af012b8ff4ea46802bdbd0e47efc8
+    localId: 8247620996973947797
+    asset: {fileID: 8247620996973947797, guid: ed5af012b8ff4ea46802bdbd0e47efc8, type: 3}
+  - key: Prefabs/ButtonsAndBlocks/GreenBlock_Up
+    guid: 76ce6d29cf8bc1c41ac2f3b67a9b6ad1
+    localId: 4894915277718780152
+    asset: {fileID: 4894915277718780152, guid: 76ce6d29cf8bc1c41ac2f3b67a9b6ad1, type: 3}
+  - key: Prefabs/ButtonsAndBlocks/GreenButton_EnterAndExit
+    guid: 5b5423cc5fa6b5840b9d17489d254b13
+    localId: 4759826856986444942
+    asset: {fileID: 4759826856986444942, guid: 5b5423cc5fa6b5840b9d17489d254b13, type: 3}
+  - key: Prefabs/ButtonsAndBlocks/GreenButton_EnterAndStay
+    guid: df189754202f1d349899122de0d38932
+    localId: 998825758220757234
+    asset: {fileID: 998825758220757234, guid: df189754202f1d349899122de0d38932, type: 3}
+  - key: Prefabs/ButtonsAndBlocks/ItemBlock
+    guid: e039d33aa1f04424ca871c8a53f72764
+    localId: 7242544008628466198
+    asset: {fileID: 7242544008628466198, guid: e039d33aa1f04424ca871c8a53f72764, type: 3}
+  - key: Prefabs/ButtonsAndBlocks/ItemButton
+    guid: efb68af467bae46a5a748ab14b866e66
+    localId: 209108128088570019
+    asset: {fileID: 209108128088570019, guid: efb68af467bae46a5a748ab14b866e66, type: 3}
+  - key: Prefabs/ButtonsAndBlocks/PinkBlock
+    guid: 5386aa2a0b6c19247982de41510d7584
+    localId: 2672006298905111157
+    asset: {fileID: 2672006298905111157, guid: 5386aa2a0b6c19247982de41510d7584, type: 3}
+  - key: Prefabs/ButtonsAndBlocks/PinkPurpleButton_Sprite
+    guid: b8db082680ecac541a7af81bb7dfd708
+    localId: 8699375702108593443
+    asset: {fileID: 8699375702108593443, guid: b8db082680ecac541a7af81bb7dfd708, type: 3}
+  - key: Prefabs/ButtonsAndBlocks/PurpleBlock_Hidden
+    guid: c347b97df523ba743bf232caf69ea903
+    localId: 2672006298905111157
+    asset: {fileID: 2672006298905111157, guid: c347b97df523ba743bf232caf69ea903, type: 3}
+  - key: Prefabs/ButtonsAndBlocks/PurplePinkButton_Pressed_Sprite
+    guid: 795c883b20c3d634ea9e5ecef1181c78
+    localId: 2268971357207207501
+    asset: {fileID: 2268971357207207501, guid: 795c883b20c3d634ea9e5ecef1181c78, type: 3}
+  - key: Prefabs/ButtonsAndBlocks/RedBlock_Up 1
+    guid: c68f50edf6ebefb49a8ad10d3c012bde
+    localId: 4894915277718780152
+    asset: {fileID: 4894915277718780152, guid: c68f50edf6ebefb49a8ad10d3c012bde, type: 3}
+  - key: Prefabs/ButtonsAndBlocks/RedButton_EnterAndExit 1
+    guid: 28841a5af9801704c98c88913b71c991
+    localId: 4759826856986444942
+    asset: {fileID: 4759826856986444942, guid: 28841a5af9801704c98c88913b71c991, type: 3}
+  - key: Prefabs/ButtonsAndBlocks/RedButton_EnterAndStay
+    guid: a10a655420023a848b9da1b995f60abf
+    localId: 7652849387180912575
+    asset: {fileID: 7652849387180912575, guid: a10a655420023a848b9da1b995f60abf, type: 3}
+  - key: Prefabs/ButtonsAndBlocks/SecretButton_Brown
+    guid: 2b89035a3dd6dc144bb06a85f2eb4705
+    localId: 3795625922250326690
+    asset: {fileID: 3795625922250326690, guid: 2b89035a3dd6dc144bb06a85f2eb4705, type: 3}
+  - key: Prefabs/ButtonsAndBlocks/TimeBlock
+    guid: f1e5a064a5946ff44a1913f7562a5535
+    localId: 8286585769731250279
+    asset: {fileID: 8286585769731250279, guid: f1e5a064a5946ff44a1913f7562a5535, type: 3}
+  - key: Prefabs/ButtonsAndBlocks/TimeButton
+    guid: fc29af94e4371a647a70d6f6695ed01b
+    localId: 6971177870510827764
+    asset: {fileID: 6971177870510827764, guid: fc29af94e4371a647a70d6f6695ed01b, type: 3}
+  - key: Prefabs/ButtonsAndBlocks/YellowButton_EnterAndExit_Sprite
+    guid: 409b67f80e52a7f4a873d6a40c10b3ba
+    localId: 1685364723401797982
+    asset: {fileID: 1685364723401797982, guid: 409b67f80e52a7f4a873d6a40c10b3ba, type: 3}
+  - key: Prefabs/ButtonsAndBlocks/YellowButton_EnterAndStayButton_Sprite
+    guid: bf16084875241e34bbe857d949695510
+    localId: 2747990797138480454
+    asset: {fileID: 2747990797138480454, guid: bf16084875241e34bbe857d949695510, type: 3}
+  - key: Prefabs/ButtonsAndBlocks/bridge_sprites_stone_intact
+    guid: 271d02df35a248c4986b8a71423a2d9e
+    localId: 5996249139669329514
+    asset: {fileID: 5996249139669329514, guid: 271d02df35a248c4986b8a71423a2d9e, type: 3}
+  - key: Prefabs/Decorations/Forest_Tree_1
+    guid: 5ea998897a57afd41884ccae7c686c50
+    localId: 7742755136460065183
+    asset: {fileID: 7742755136460065183, guid: 5ea998897a57afd41884ccae7c686c50, type: 3}
+  - key: Prefabs/Decorations/Forest_Tree_2
+    guid: 1037b3699c3f15f4a91d7f6d20e17959
+    localId: 7742755136460065183
+    asset: {fileID: 7742755136460065183, guid: 1037b3699c3f15f4a91d7f6d20e17959, type: 3}
+  - key: Prefabs/Decorations/Forest_Tree_2 1
+    guid: 8a9b152b4d5cfa1449589aa4e4a772bc
+    localId: 7742755136460065183
+    asset: {fileID: 7742755136460065183, guid: 8a9b152b4d5cfa1449589aa4e4a772bc, type: 3}
+  - key: Prefabs/Decorations/Forest_Tree_2 10
+    guid: f79a1a4885ab32649a3bf223bd69b44a
+    localId: 7742755136460065183
+    asset: {fileID: 7742755136460065183, guid: f79a1a4885ab32649a3bf223bd69b44a, type: 3}
+  - key: Prefabs/Decorations/Forest_Tree_2 11
+    guid: 5cb53b2e8182ae140921abe610e70106
+    localId: 7742755136460065183
+    asset: {fileID: 7742755136460065183, guid: 5cb53b2e8182ae140921abe610e70106, type: 3}
+  - key: Prefabs/Decorations/Forest_Tree_2 2
+    guid: 8c895c6d2ce743c46bcc86aaffff8f31
+    localId: 7742755136460065183
+    asset: {fileID: 7742755136460065183, guid: 8c895c6d2ce743c46bcc86aaffff8f31, type: 3}
+  - key: Prefabs/Decorations/Forest_Tree_2 4
+    guid: 9c075f2d1de6b8346a97e7179d8ae8d7
+    localId: 7742755136460065183
+    asset: {fileID: 7742755136460065183, guid: 9c075f2d1de6b8346a97e7179d8ae8d7, type: 3}
+  - key: Prefabs/Decorations/Forest_Tree_2 5
+    guid: 3d20a4d0049297f47bff7c2eeaa6a357
+    localId: 7742755136460065183
+    asset: {fileID: 7742755136460065183, guid: 3d20a4d0049297f47bff7c2eeaa6a357, type: 3}
+  - key: Prefabs/Decorations/Forest_Tree_2 6
+    guid: 3139502a7565f7347b989f034fcb848b
+    localId: 7742755136460065183
+    asset: {fileID: 7742755136460065183, guid: 3139502a7565f7347b989f034fcb848b, type: 3}
+  - key: Prefabs/Decorations/Forest_Tree_2 7
+    guid: 525bc0f067afaa44683c9a2b914b7ad2
+    localId: 7742755136460065183
+    asset: {fileID: 7742755136460065183, guid: 525bc0f067afaa44683c9a2b914b7ad2, type: 3}
+  - key: Prefabs/Decorations/Forest_Tree_2 8
+    guid: b2dad99844a864d44a781e5cffcbe7e9
+    localId: 7742755136460065183
+    asset: {fileID: 7742755136460065183, guid: b2dad99844a864d44a781e5cffcbe7e9, type: 3}
+  - key: Prefabs/Decorations/Forest_Tree_2 9
+    guid: 5c0a86c0403972f4fbe821b1c82c062a
+    localId: 7742755136460065183
+    asset: {fileID: 7742755136460065183, guid: 5c0a86c0403972f4fbe821b1c82c062a, type: 3}
+  - key: Prefabs/Decorations/Forest_Tree_3
+    guid: 9cca8d37ca1d64e438741f87c3b50ae4
+    localId: 7742755136460065183
+    asset: {fileID: 7742755136460065183, guid: 9cca8d37ca1d64e438741f87c3b50ae4, type: 3}
+  - key: Prefabs/Decorations/Forest_Tree_4
+    guid: 996364a3e9f5fee4891b442d985c5c09
+    localId: 7742755136460065183
+    asset: {fileID: 7742755136460065183, guid: 996364a3e9f5fee4891b442d985c5c09, type: 3}
+  - key: Prefabs/Decorations/Forest_Tree_5
+    guid: 9c0c402645657b74a801753098e63efa
+    localId: 7742755136460065183
+    asset: {fileID: 7742755136460065183, guid: 9c0c402645657b74a801753098e63efa, type: 3}
+  - key: Prefabs/Decorations/Forest_Tree_6
+    guid: 383baa289d4d21141ab34780d7a2aadc
+    localId: 7742755136460065183
+    asset: {fileID: 7742755136460065183, guid: 383baa289d4d21141ab34780d7a2aadc, type: 3}
+  - key: Prefabs/Decorations/Forest_Tree_7
+    guid: 2745739e0cb27334d9f3cdf71afa7e04
+    localId: 7742755136460065183
+    asset: {fileID: 7742755136460065183, guid: 2745739e0cb27334d9f3cdf71afa7e04, type: 3}
+  - key: Prefabs/FX/PickupEffect
+    guid: 5ae450d5ffeb0e94cabb7a848d518699
+    localId: 2433977010127784746
+    asset: {fileID: 2433977010127784746, guid: 5ae450d5ffeb0e94cabb7a848d518699, type: 3}
+  - key: Prefabs/Inventory/Armor
+    guid: 8060cced4c1a412a8af7ad6eb909d629
+    localId: 5324802454426468870
+    asset: {fileID: 5324802454426468870, guid: 8060cced4c1a412a8af7ad6eb909d629, type: 3}
+  - key: Prefabs/Inventory/Bazooka
+    guid: 458c8d428cf9462b9f933d4ae1dcc3bc
+    localId: 5324802454426468870
+    asset: {fileID: 5324802454426468870, guid: 458c8d428cf9462b9f933d4ae1dcc3bc, type: 3}
+  - key: Prefabs/Inventory/Builder
+    guid: 7fe0a63a24474b8aa247c74ebd769a62
+    localId: 5324802454426468870
+    asset: {fileID: 5324802454426468870, guid: 7fe0a63a24474b8aa247c74ebd769a62, type: 3}
+  - key: Prefabs/Inventory/Camouflage
+    guid: ced011c81ef8420c8b2798054d917952
+    localId: 5324802454426468870
+    asset: {fileID: 5324802454426468870, guid: ced011c81ef8420c8b2798054d917952, type: 3}
+  - key: Prefabs/Inventory/Chocolate
+    guid: b46ca3a145d74c5f9fea8b19c169f6e5
+    localId: 5324802454426468870
+    asset: {fileID: 5324802454426468870, guid: b46ca3a145d74c5f9fea8b19c169f6e5, type: 3}
+  - key: Prefabs/Inventory/Cook
+    guid: bdff843e7e2f45d0ba3db58901d1869b
+    localId: 5324802454426468870
+    asset: {fileID: 5324802454426468870, guid: bdff843e7e2f45d0ba3db58901d1869b, type: 3}
+  - key: Prefabs/Inventory/Dynamite
+    guid: 3b498836e9df4c2981adc7c2a1c512fa
+    localId: 5324802454426468870
+    asset: {fileID: 5324802454426468870, guid: 3b498836e9df4c2981adc7c2a1c512fa, type: 3}
+  - key: Prefabs/Inventory/Flamethrower
+    guid: 61146c08f7364afe8b4dd444e7f1a47e
+    localId: 5324802454426468870
+    asset: {fileID: 5324802454426468870, guid: 61146c08f7364afe8b4dd444e7f1a47e, type: 3}
+  - key: Prefabs/Inventory/GreenPaint
+    guid: 1a37a5228e224dc387f541310d30fc48
+    localId: 5324802454426468870
+    asset: {fileID: 5324802454426468870, guid: 1a37a5228e224dc387f541310d30fc48, type: 3}
+  - key: Prefabs/Inventory/Jetpack
+    guid: 666bd00d97a2469b8fe9180ec2e3e2fe
+    localId: 5324802454426468870
+    asset: {fileID: 5324802454426468870, guid: 666bd00d97a2469b8fe9180ec2e3e2fe, type: 3}
+  - key: Prefabs/Inventory/Lightsaber
+    guid: 57fb651cd93d468ab9471b4390ae69e2
+    localId: 5324802454426468870
+    asset: {fileID: 5324802454426468870, guid: 57fb651cd93d468ab9471b4390ae69e2, type: 3}
+  - key: Prefabs/Inventory/Pickaxe
+    guid: 9269a6979b824c3c8e249275df22db6d
+    localId: 5324802454426468870
+    asset: {fileID: 5324802454426468870, guid: 9269a6979b824c3c8e249275df22db6d, type: 3}
+  - key: Prefabs/Inventory/RunningShoes
+    guid: c816debc2eca4eb78ad0fab335c374f8
+    localId: 5324802454426468870
+    asset: {fileID: 5324802454426468870, guid: c816debc2eca4eb78ad0fab335c374f8, type: 3}
+  - key: Prefabs/Inventory/Slingshot
+    guid: 71dc1742b42b442c8a7954c72a8f9624
+    localId: 5324802454426468870
+    asset: {fileID: 5324802454426468870, guid: 71dc1742b42b442c8a7954c72a8f9624, type: 3}
+  - key: Prefabs/Inventory/Solvent
+    guid: ca9e6e8b9d0e4d2dbb8d1ded6e6059d8
+    localId: 5324802454426468870
+    asset: {fileID: 5324802454426468870, guid: ca9e6e8b9d0e4d2dbb8d1ded6e6059d8, type: 3}
+  - key: Prefabs/Inventory/SpeedElixir
+    guid: 2e79edc51d4649caa495680a5e41463f
+    localId: 5324802454426468870
+    asset: {fileID: 5324802454426468870, guid: 2e79edc51d4649caa495680a5e41463f, type: 3}
+  - key: Prefabs/Inventory/SpikedFlail
+    guid: 82346415a4984e1d8bda440defaa6402
+    localId: 5324802454426468870
+    asset: {fileID: 5324802454426468870, guid: 82346415a4984e1d8bda440defaa6402, type: 3}
+  - key: Prefabs/Inventory/Stilts
+    guid: 1971659cdfe64822bae5d1cc2bbf91b2
+    localId: 5324802454426468870
+    asset: {fileID: 5324802454426468870, guid: 1971659cdfe64822bae5d1cc2bbf91b2, type: 3}
+  - key: Prefabs/Inventory/TNT
+    guid: 8650e721429548d090cfbbf9368ab447
+    localId: 5324802454426468870
+    asset: {fileID: 5324802454426468870, guid: 8650e721429548d090cfbbf9368ab447, type: 3}
+  - key: Prefabs/Inventory/ThievesSet
+    guid: 7394da95396243ffb04cd3c051de5fb3
+    localId: 5324802454426468870
+    asset: {fileID: 5324802454426468870, guid: 7394da95396243ffb04cd3c051de5fb3, type: 3}
+  - key: Prefabs/Inventory/Tube
+    guid: 55ad4e4e49cc79e45a8c5200fba5c640
+    localId: 5324802454426468870
+    asset: {fileID: 5324802454426468870, guid: 55ad4e4e49cc79e45a8c5200fba5c640, type: 3}
+  - key: Prefabs/Inventory/WaterBalloons
+    guid: 5f22cd21053945e2860a4d5f4c04ef0a
+    localId: 5324802454426468870
+    asset: {fileID: 5324802454426468870, guid: 5f22cd21053945e2860a4d5f4c04ef0a, type: 3}
+  - key: Prefabs/Inventory/WaterRifle
+    guid: a2ec9e9d1a4645a1a2c5cb8b58e021bc
+    localId: 5324802454426468870
+    asset: {fileID: 5324802454426468870, guid: a2ec9e9d1a4645a1a2c5cb8b58e021bc, type: 3}
+  - key: Prefabs/Items/Star_0
+    guid: 8ab6acaa8fafa844ea832d68eb746e87
+    localId: 1991561447611833561
+    asset: {fileID: 1991561447611833561, guid: 8ab6acaa8fafa844ea832d68eb746e87, type: 3}
+  - key: Prefabs/Markers/PingRing
+    guid: 75893fd19a1d12340b0a6313be8da858
+    localId: 2848041201273177149
+    asset: {fileID: 2848041201273177149, guid: 75893fd19a1d12340b0a6313be8da858, type: 3}
+  - key: Prefabs/Markers/SelectionRing
+    guid: 723995427c7316b46b7745fe513b2c70
+    localId: 5395967849939746233
+    asset: {fileID: 5395967849939746233, guid: 723995427c7316b46b7745fe513b2c70, type: 3}
+  - key: Prefabs/Markers/TileCousorRing
+    guid: 416d7bebdee1d4846905d672228db176
+    localId: 2941053416330111730
+    asset: {fileID: 2941053416330111730, guid: 416d7bebdee1d4846905d672228db176, type: 3}
+  - key: Prefabs/Objects/Ball
+    guid: 1dd6f154db36bf04b921ded0bec4d317
+    localId: 6558508559802217175
+    asset: {fileID: 6558508559802217175, guid: 1dd6f154db36bf04b921ded0bec4d317, type: 3}
+  - key: Prefabs/Objects/Box
+    guid: 035cebb48c404679a0bf875eb8b2f4ac
+    localId: 5324802454426468870
+    asset: {fileID: 5324802454426468870, guid: 035cebb48c404679a0bf875eb8b2f4ac, type: 3}
+  - key: Prefabs/Objects/Chest
+    guid: deb6f476c31cec84ba614d703bf1a4ec
+    localId: 4971402372475894004
+    asset: {fileID: 4971402372475894004, guid: deb6f476c31cec84ba614d703bf1a4ec, type: 3}
+  - key: Prefabs/Objects/Disarm_Reusable
+    guid: 4b7972edcbd54737858898e4a3b76431
+    localId: 587997686868131843
+    asset: {fileID: 587997686868131843, guid: 4b7972edcbd54737858898e4a3b76431, type: 3}
+  - key: Prefabs/Objects/Disarm_Single
+    guid: de0b84dfa4cd4197ae290afaeadb5077
+    localId: 882187933008019797
+    asset: {fileID: 882187933008019797, guid: de0b84dfa4cd4197ae290afaeadb5077, type: 3}
+  - key: Prefabs/Objects/GeneralTit
+    guid: 312f000fcfdf4b8a9eec490dd1941eb7
+    localId: 5324802454426468870
+    asset: {fileID: 5324802454426468870, guid: 312f000fcfdf4b8a9eec490dd1941eb7, type: 3}
+  - key: Prefabs/Objects/MapPiece
+    guid: 3fdbfbb1ea7d4f3393b65a0b4d78da3c
+    localId: 5324802454426468870
+    asset: {fileID: 5324802454426468870, guid: 3fdbfbb1ea7d4f3393b65a0b4d78da3c, type: 3}
+  - key: Prefabs/Objects/Milk
+    guid: c8992062cddf53a45acdf03c4eafab79
+    localId: 5356298984477972642
+    asset: {fileID: 5356298984477972642, guid: c8992062cddf53a45acdf03c4eafab79, type: 3}
+  - key: Prefabs/Objects/Remains
+    guid: 5ea60aae97c84dd48319f0ee4d3d6c10
+    localId: 5324802454426468870
+    asset: {fileID: 5324802454426468870, guid: 5ea60aae97c84dd48319f0ee4d3d6c10, type: 3}
+  - key: Prefabs/Objects/SecretCode
+    guid: 6faa594e10b2491dab4a843af59fd8e3
+    localId: 5324802454426468870
+    asset: {fileID: 5324802454426468870, guid: 6faa594e10b2491dab4a843af59fd8e3, type: 3}
+  - key: Prefabs/Objects/Star
+    guid: 8b699f4b3a8e437da01344beb6b806da
+    localId: 5324802454426468870
+    asset: {fileID: 5324802454426468870, guid: 8b699f4b3a8e437da01344beb6b806da, type: 3}
+  - key: Prefabs/Props/Geyser_sprites_inactive_0
+    guid: 2db69b15774e23f40a9f9a83cf63fade
+    localId: 8631700762795451916
+    asset: {fileID: 8631700762795451916, guid: 2db69b15774e23f40a9f9a83cf63fade, type: 3}
+  - key: Prefabs/Props/Hole_Buried
+    guid: 7767a3b1a574401a92b90d41825c44c8
+    localId: 1000000000000000001
+    asset: {fileID: 1000000000000000001, guid: 7767a3b1a574401a92b90d41825c44c8, type: 3}
+  - key: Prefabs/Props/Hole_Open
+    guid: 4a91b3247cc8456f886573ba597b6618
+    localId: 1000000000000000001
+    asset: {fileID: 1000000000000000001, guid: 4a91b3247cc8456f886573ba597b6618, type: 3}
+  - key: Prefabs/Props/MysteryEntrance
+    guid: 5f943fa757b94d94f87c3b47e94a0cfb
+    localId: 6889223336937768747
+    asset: {fileID: 6889223336937768747, guid: 5f943fa757b94d94f87c3b47e94a0cfb, type: 3}
+  - key: Prefabs/Props/MysteryExit
+    guid: 8d580b38327568e409c26a127428663e
+    localId: 6889223336937768747
+    asset: {fileID: 6889223336937768747, guid: 8d580b38327568e409c26a127428663e, type: 3}
+  - key: Prefabs/Props/MysteryTrigger
+    guid: b206d60a138f81845b8f1c5c8a267981
+    localId: 6889223336937768747
+    asset: {fileID: 6889223336937768747, guid: b206d60a138f81845b8f1c5c8a267981, type: 3}
+  - key: Prefabs/Props/Teleport_BiDirectional
+    guid: fb0be026187fee94ab1fde7fd51b1ccc
+    localId: 9196218250842825858
+    asset: {fileID: 9196218250842825858, guid: fb0be026187fee94ab1fde7fd51b1ccc, type: 3}
+  - key: Prefabs/Props/Teleport_OneTime
+    guid: b5c199dfbe9ed1b4fa0fd04cd9149e64
+    localId: 6889223336937768747
+    asset: {fileID: 6889223336937768747, guid: b5c199dfbe9ed1b4fa0fd04cd9149e64, type: 3}
+  - key: Prefabs/Props/Teleport_OneTime_Exit
+    guid: 571eef5180a03524284985142b16d1f2
+    localId: 6889223336937768747
+    asset: {fileID: 6889223336937768747, guid: 571eef5180a03524284985142b16d1f2, type: 3}
+  - key: Prefabs/Props/Teleport_OneWay
+    guid: d98beb895e5f05f46bca747baf9e6566
+    localId: 1550085152957266214
+    asset: {fileID: 1550085152957266214, guid: d98beb895e5f05f46bca747baf9e6566, type: 3}
+  - key: Prefabs/Props/Teleport_OneWay_Exit
+    guid: 686688eabe7d11e49abac17f635b536c
+    localId: 1550085152957266214
+    asset: {fileID: 1550085152957266214, guid: 686688eabe7d11e49abac17f635b536c, type: 3}
+  - key: Prefabs/UI/HealthBar
+    guid: a8648312fd4760049ae823671e17c456
+    localId: 3286197530876782939
+    asset: {fileID: 3286197530876782939, guid: a8648312fd4760049ae823671e17c456, type: 3}
+  - key: Prefabs/Units/Enemies/Enemy_Attack
+    guid: b3c499f50d8564897a1c3b9c677e4150
+    localId: 5113805153356472696
+    asset: {fileID: 5113805153356472696, guid: b3c499f50d8564897a1c3b9c677e4150, type: 3}
+  - key: Prefabs/Units/Enemies/Enemy_AttackReturn
+    guid: a32d940f84ac9473faa81ee09a279fe0
+    localId: 8950674822170104419
+    asset: {fileID: 8950674822170104419, guid: a32d940f84ac9473faa81ee09a279fe0, type: 3}
+  - key: Prefabs/Units/Enemies/Enemy_General
+    guid: 0c78715b51c9740bd9a5a369711d5ffa
+    localId: 2047750174722633955
+    asset: {fileID: 2047750174722633955, guid: 0c78715b51c9740bd9a5a369711d5ffa, type: 3}
+  - key: Prefabs/Units/Enemies/Enemy_Guard
+    guid: ad716400f733a4090bcf499d9cd88002
+    localId: 8457734543316050134
+    asset: {fileID: 8457734543316050134, guid: ad716400f733a4090bcf499d9cd88002, type: 3}
+  - key: Prefabs/Units/Enemies/Enemy_Pacifist
+    guid: 09fa32142250542798615cd68361b14a
+    localId: 2534673533590112505
+    asset: {fileID: 2534673533590112505, guid: 09fa32142250542798615cd68361b14a, type: 3}
+  - key: Prefabs/Units/Enemies/Enemy_Sly
+    guid: 34f48f52939ff4184b92a9baf715b605
+    localId: 7986860942720784987
+    asset: {fileID: 7986860942720784987, guid: 34f48f52939ff4184b92a9baf715b605, type: 3}
+  - key: Prefabs/Units/Enemies/Enemy_Thief
+    guid: 61687b53108c540dda415e337daa7ffa
+    localId: 1373998102893950788
+    asset: {fileID: 1373998102893950788, guid: 61687b53108c540dda415e337daa7ffa, type: 3}
+  - key: Prefabs/Units/Ghost
+    guid: 6c61583e12721424cb57aa7a465956a8
+    localId: 1569086938866772150
+    asset: {fileID: 1569086938866772150, guid: 6c61583e12721424cb57aa7a465956a8, type: 3}
+  - key: Prefabs/Units/Player
+    guid: 34dbe33c16a66b74887a7e551ef54d0b
+    localId: 8054562932070158885
+    asset: {fileID: 8054562932070158885, guid: 34dbe33c16a66b74887a7e551ef54d0b, type: 3}
+  - key: Prefabs/Units/Roach
+    guid: fa446360965134f4998e93209a0ba893
+    localId: 6739010933352627415
+    asset: {fileID: 6739010933352627415, guid: fa446360965134f4998e93209a0ba893, type: 3}
+  - key: Prefabs/Units/Spider
+    guid: e939cea7c6ae541f0b5500747e6c3de0
+    localId: 2575316204136337637
+    asset: {fileID: 2575316204136337637, guid: e939cea7c6ae541f0b5500747e6c3de0, type: 3}
+  - key: Scripts/Inventory/Items/Chocolate
+    guid: c6c54b1d4f2743089c30b516ad1685da
+    localId: 11400000
+    asset: {fileID: 11400000, guid: c6c54b1d4f2743089c30b516ad1685da, type: 2}
+  - key: Scripts/Inventory/Items/GreenPaint
+    guid: 131a39dd8bac42b7b46228c34f1ae968
+    localId: 11400000
+    asset: {fileID: 11400000, guid: 131a39dd8bac42b7b46228c34f1ae968, type: 2}
+  - key: Scripts/Inventory/Items/Solvent
+    guid: 3d6c35c9abd24740abacdb9c87a31768
+    localId: 11400000
+    asset: {fileID: 11400000, guid: 3d6c35c9abd24740abacdb9c87a31768, type: 2}
+  - key: Scripts/Inventory/Items/SpeedElixir
+    guid: 3558d9938cf24fb9bf5ad8b478e77a94
+    localId: 11400000
+    asset: {fileID: 11400000, guid: 3558d9938cf24fb9bf5ad8b478e77a94, type: 2}
+  - key: Scripts/Inventory/Weapons/Armor
+    guid: 1e50672cd55543cc931200ee66484c17
+    localId: 11400000
+    asset: {fileID: 11400000, guid: 1e50672cd55543cc931200ee66484c17, type: 2}
+  - key: Scripts/Inventory/Weapons/Bazooka
+    guid: 21de7dcb176f4266acfc895d69e5d982
+    localId: 11400000
+    asset: {fileID: 11400000, guid: 21de7dcb176f4266acfc895d69e5d982, type: 2}
+  - key: Scripts/Inventory/Weapons/Builder
+    guid: c976e291c61147b18c41d398939e87a5
+    localId: 11400000
+    asset: {fileID: 11400000, guid: c976e291c61147b18c41d398939e87a5, type: 2}
+  - key: Scripts/Inventory/Weapons/Camouflage
+    guid: f91c460252474dffb378f97b14f7ddcb
+    localId: 11400000
+    asset: {fileID: 11400000, guid: f91c460252474dffb378f97b14f7ddcb, type: 2}
+  - key: Scripts/Inventory/Weapons/Cook
+    guid: 5ae3933b1134497894db622930f722e0
+    localId: 11400000
+    asset: {fileID: 11400000, guid: 5ae3933b1134497894db622930f722e0, type: 2}
+  - key: Scripts/Inventory/Weapons/Dynamite
+    guid: 7754799e77144a37ac34171a20d9c497
+    localId: 11400000
+    asset: {fileID: 11400000, guid: 7754799e77144a37ac34171a20d9c497, type: 2}
+  - key: Scripts/Inventory/Weapons/Flamethrower
+    guid: ec3e0fe712284118b5cac5b782860fbb
+    localId: 11400000
+    asset: {fileID: 11400000, guid: ec3e0fe712284118b5cac5b782860fbb, type: 2}
+  - key: Scripts/Inventory/Weapons/Jetpack
+    guid: e0868463d46a4c59a20e4caac01af8af
+    localId: 11400000
+    asset: {fileID: 11400000, guid: e0868463d46a4c59a20e4caac01af8af, type: 2}
+  - key: Scripts/Inventory/Weapons/Lightsaber
+    guid: 8dd0718a0b0b42dd9b1b5f12f587bf55
+    localId: 11400000
+    asset: {fileID: 11400000, guid: 8dd0718a0b0b42dd9b1b5f12f587bf55, type: 2}
+  - key: Scripts/Inventory/Weapons/Pickaxe
+    guid: 74d520e1ea77423dbba93524e671fa3e
+    localId: 11400000
+    asset: {fileID: 11400000, guid: 74d520e1ea77423dbba93524e671fa3e, type: 2}
+  - key: Scripts/Inventory/Weapons/RunningShoes
+    guid: 31cd85bcd1d14fd4bc854a6e681378e1
+    localId: 11400000
+    asset: {fileID: 11400000, guid: 31cd85bcd1d14fd4bc854a6e681378e1, type: 2}
+  - key: Scripts/Inventory/Weapons/Slingshot
+    guid: 555890e2155b4dc38cf73f65cc10d292
+    localId: 11400000
+    asset: {fileID: 11400000, guid: 555890e2155b4dc38cf73f65cc10d292, type: 2}
+  - key: Scripts/Inventory/Weapons/SpikedFlail
+    guid: f3dbf6c6429b494a938c7af63a4f7e6d
+    localId: 11400000
+    asset: {fileID: 11400000, guid: f3dbf6c6429b494a938c7af63a4f7e6d, type: 2}
+  - key: Scripts/Inventory/Weapons/Stilts
+    guid: 13b44978356241d4a98e345f014ed75e
+    localId: 11400000
+    asset: {fileID: 11400000, guid: 13b44978356241d4a98e345f014ed75e, type: 2}
+  - key: Scripts/Inventory/Weapons/TNT
+    guid: e830f1c05ea04e818baa092feb15b5b9
+    localId: 11400000
+    asset: {fileID: 11400000, guid: e830f1c05ea04e818baa092feb15b5b9, type: 2}
+  - key: Scripts/Inventory/Weapons/ThievesSet
+    guid: 8a3d5315a616485db33cd8877450f21e
+    localId: 11400000
+    asset: {fileID: 11400000, guid: 8a3d5315a616485db33cd8877450f21e, type: 2}
+  - key: Scripts/Inventory/Weapons/Tube
+    guid: e5030281534af344abed2073ea19020c
+    localId: 11400000
+    asset: {fileID: 11400000, guid: e5030281534af344abed2073ea19020c, type: 2}
+  - key: Scripts/Inventory/Weapons/WaterBalloons
+    guid: c5a81bcec82a40fe950a656539cf691f
+    localId: 11400000
+    asset: {fileID: 11400000, guid: c5a81bcec82a40fe950a656539cf691f, type: 2}
+  - key: Scripts/Inventory/Weapons/WaterRifle
+    guid: f2b0c1466f33457c92dc20d88d62876e
+    localId: 11400000
+    asset: {fileID: 11400000, guid: f2b0c1466f33457c92dc20d88d62876e, type: 2}
+  - key: Tiles/Arrows/Arrow_Cross
+    guid: ca91134366b45c54d81b78305c6d8e21
+    localId: 11400000
+    asset: {fileID: 11400000, guid: ca91134366b45c54d81b78305c6d8e21, type: 2}
+  - key: Tiles/Arrows/Arrow_Down
+    guid: d105434d9524aaa4b9c76da96f364788
+    localId: 11400000
+    asset: {fileID: 11400000, guid: d105434d9524aaa4b9c76da96f364788, type: 2}
+  - key: Tiles/Arrows/Arrow_Left
+    guid: 18ed05a06d0357640b5edc14c04d0116
+    localId: 11400000
+    asset: {fileID: 11400000, guid: 18ed05a06d0357640b5edc14c04d0116, type: 2}
+  - key: Tiles/Arrows/Arrow_Right
+    guid: 9c4c55bd4f59f3f4eb4dad3f0bfb5c22
+    localId: 11400000
+    asset: {fileID: 11400000, guid: 9c4c55bd4f59f3f4eb4dad3f0bfb5c22, type: 2}
+  - key: Tiles/Arrows/Arrow_Up
+    guid: e04d6fcb0f214c149be54dc9f1052b8c
+    localId: 11400000
+    asset: {fileID: 11400000, guid: e04d6fcb0f214c149be54dc9f1052b8c, type: 2}
+  - key: Tiles/Bridge/Bridge_Standard_Tile
+    guid: 3ad6fc3153a196d4b971620ef4e6c9b4
+    localId: 11400000
+    asset: {fileID: 11400000, guid: 3ad6fc3153a196d4b971620ef4e6c9b4, type: 2}
+  - key: "Tiles/Ground/AA pro\u0301ba 128"
+    guid: ace43ccc15824604d8053597b4b9149f
+    localId: 11400000
+    asset: {fileID: 11400000, guid: ace43ccc15824604d8053597b4b9149f, type: 2}
+  - key: "Tiles/Ground/AA pro\u0301ba 258"
+    guid: e68cb9ae4a8b3a441b01b27af6f5937a
+    localId: 11400000
+    asset: {fileID: 11400000, guid: e68cb9ae4a8b3a441b01b27af6f5937a, type: 2}
+  - key: "Tiles/Ground/AA pro\u0301ba 64"
+    guid: e118ee432b6161242a52d27de8af6fe3
+    localId: 11400000
+    asset: {fileID: 11400000, guid: e118ee432b6161242a52d27de8af6fe3, type: 2}
+  - key: Tiles/Ground/AA testowy 128
+    guid: 77e5f5d58e2e95e4a88c1ea7540829ad
+    localId: 11400000
+    asset: {fileID: 11400000, guid: 77e5f5d58e2e95e4a88c1ea7540829ad, type: 2}
+  - key: Tiles/Ground/AAA SKarpa
+    guid: 5b22a486b8616924b918ca60807a7474
+    localId: 11400000
+    asset: {fileID: 11400000, guid: 5b22a486b8616924b918ca60807a7474, type: 2}
+  - key: Tiles/Ground/Chasm
+    guid: 415fa7b3d6c66654498d7af3b1935abd
+    localId: 11400000
+    asset: {fileID: 11400000, guid: 415fa7b3d6c66654498d7af3b1935abd, type: 2}
+  - key: Tiles/Ground/ConstructionField
+    guid: 10a5de67ebaaef84694d3685e41e0167
+    localId: 11400000
+    asset: {fileID: 11400000, guid: 10a5de67ebaaef84694d3685e41e0167, type: 2}
+  - key: Tiles/Ground/Forest_ChasmWater_ExLeftDown
+    guid: df012b402d866064e97cc6a8a4c59746
+    localId: 11400000
+    asset: {fileID: 11400000, guid: df012b402d866064e97cc6a8a4c59746, type: 2}
+  - key: Tiles/Ground/Forest_ChasmWater_ExLeftUp
+    guid: 5cd34517581c05e419c5e7c5a466e0b0
+    localId: 11400000
+    asset: {fileID: 11400000, guid: 5cd34517581c05e419c5e7c5a466e0b0, type: 2}
+  - key: Tiles/Ground/Forest_ChasmWater_ExRightDown
+    guid: f7c7f25cc9a5cf24a81d959c60e658fa
+    localId: 11400000
+    asset: {fileID: 11400000, guid: f7c7f25cc9a5cf24a81d959c60e658fa, type: 2}
+  - key: Tiles/Ground/Forest_ChasmWater_ExRightUp
+    guid: 9d361a0723a653d49b04f413192a1c85
+    localId: 11400000
+    asset: {fileID: 11400000, guid: 9d361a0723a653d49b04f413192a1c85, type: 2}
+  - key: Tiles/Ground/Forest_ChasmWater_InLeftDown
+    guid: 29290b8e1b996fd4ea955bbbd8c8245a
+    localId: 11400000
+    asset: {fileID: 11400000, guid: 29290b8e1b996fd4ea955bbbd8c8245a, type: 2}
+  - key: Tiles/Ground/Forest_ChasmWater_InLeftUp
+    guid: f6d4336543aabf843af9a88d37eb5201
+    localId: 11400000
+    asset: {fileID: 11400000, guid: f6d4336543aabf843af9a88d37eb5201, type: 2}
+  - key: Tiles/Ground/Forest_ChasmWater_InRightDown
+    guid: 73bbbf513c8c9694e949b49e5808966f
+    localId: 11400000
+    asset: {fileID: 11400000, guid: 73bbbf513c8c9694e949b49e5808966f, type: 2}
+  - key: Tiles/Ground/Forest_ChasmWater_InRightUp
+    guid: 026a25d3febfaa249900378d94d03bb3
+    localId: 11400000
+    asset: {fileID: 11400000, guid: 026a25d3febfaa249900378d94d03bb3, type: 2}
+  - key: Tiles/Ground/Forest_ChasmWater_SideDown
+    guid: 345a93d9448c50b49841586559a0629b
+    localId: 11400000
+    asset: {fileID: 11400000, guid: 345a93d9448c50b49841586559a0629b, type: 2}
+  - key: Tiles/Ground/Forest_ChasmWater_SideLeft
+    guid: a8e964f120462a54884754274205b843
+    localId: 11400000
+    asset: {fileID: 11400000, guid: a8e964f120462a54884754274205b843, type: 2}
+  - key: Tiles/Ground/Forest_ChasmWater_SideRight
+    guid: 67a0889cc42dab64b9b33262a168e5b8
+    localId: 11400000
+    asset: {fileID: 11400000, guid: 67a0889cc42dab64b9b33262a168e5b8, type: 2}
+  - key: Tiles/Ground/Forest_ChasmWater_SideUp
+    guid: 3ae8159dd764f944fac6795109bf7065
+    localId: 11400000
+    asset: {fileID: 11400000, guid: 3ae8159dd764f944fac6795109bf7065, type: 2}
+  - key: Tiles/Ground/Forest_Chasm_ExLeftDown
+    guid: 530ebe84c10ae8c48ab4f1c3f401af7b
+    localId: 11400000
+    asset: {fileID: 11400000, guid: 530ebe84c10ae8c48ab4f1c3f401af7b, type: 2}
+  - key: Tiles/Ground/Forest_Chasm_ExLeftUp
+    guid: 9c68061c5d36696469935adf244eb737
+    localId: 11400000
+    asset: {fileID: 11400000, guid: 9c68061c5d36696469935adf244eb737, type: 2}
+  - key: Tiles/Ground/Forest_Chasm_ExRightDown
+    guid: a347cca266323d746afdb2d512bf4277
+    localId: 11400000
+    asset: {fileID: 11400000, guid: a347cca266323d746afdb2d512bf4277, type: 2}
+  - key: Tiles/Ground/Forest_Chasm_ExRightUp
+    guid: e08fe6ac6acd4c04391439cd59a6d580
+    localId: 11400000
+    asset: {fileID: 11400000, guid: e08fe6ac6acd4c04391439cd59a6d580, type: 2}
+  - key: Tiles/Ground/Forest_Chasm_InLeftDown
+    guid: d7644d1077f789b4f932433b20c4becf
+    localId: 11400000
+    asset: {fileID: 11400000, guid: d7644d1077f789b4f932433b20c4becf, type: 2}
+  - key: Tiles/Ground/Forest_Chasm_InLeftUp
+    guid: 3a745decfb6dd3046814d40c58937f05
+    localId: 11400000
+    asset: {fileID: 11400000, guid: 3a745decfb6dd3046814d40c58937f05, type: 2}
+  - key: Tiles/Ground/Forest_Chasm_InRightDown
+    guid: 0bff7123ca84dca44a74cc07d4f38bd5
+    localId: 11400000
+    asset: {fileID: 11400000, guid: 0bff7123ca84dca44a74cc07d4f38bd5, type: 2}
+  - key: Tiles/Ground/Forest_Chasm_InRightUp
+    guid: bb62af507c7840d4bab844e30b55d65d
+    localId: 11400000
+    asset: {fileID: 11400000, guid: bb62af507c7840d4bab844e30b55d65d, type: 2}
+  - key: Tiles/Ground/Forest_Chasm_SideDown
+    guid: 5741fd26f6b0938478e4b5cf74077adc
+    localId: 11400000
+    asset: {fileID: 11400000, guid: 5741fd26f6b0938478e4b5cf74077adc, type: 2}
+  - key: Tiles/Ground/Forest_Chasm_SideLeft
+    guid: a5d0df37c17786946a6d5c8e1804b35a
+    localId: 11400000
+    asset: {fileID: 11400000, guid: a5d0df37c17786946a6d5c8e1804b35a, type: 2}
+  - key: Tiles/Ground/Forest_Chasm_SideRight
+    guid: 95d6eb1e2e43fd54bb9bfb560fd96b50
+    localId: 11400000
+    asset: {fileID: 11400000, guid: 95d6eb1e2e43fd54bb9bfb560fd96b50, type: 2}
+  - key: Tiles/Ground/Forest_Chasm_SideUp
+    guid: 0d540731cc45d52468fc1cac70f31531
+    localId: 11400000
+    asset: {fileID: 11400000, guid: 0d540731cc45d52468fc1cac70f31531, type: 2}
+  - key: Tiles/Ground/Forest_Cliff_ExLeftDown
+    guid: f763c1d49fb5cdc4aa24c54fe52bac9a
+    localId: 11400000
+    asset: {fileID: 11400000, guid: f763c1d49fb5cdc4aa24c54fe52bac9a, type: 2}
+  - key: Tiles/Ground/Forest_Cliff_ExLeftUp
+    guid: d5186788521ca174cb799591174fedd8
+    localId: 11400000
+    asset: {fileID: 11400000, guid: d5186788521ca174cb799591174fedd8, type: 2}
+  - key: Tiles/Ground/Forest_Cliff_ExRightDown
+    guid: 4378e906824dc5e4380b4f3e6c7fc485
+    localId: 11400000
+    asset: {fileID: 11400000, guid: 4378e906824dc5e4380b4f3e6c7fc485, type: 2}
+  - key: Tiles/Ground/Forest_Cliff_ExRightUp
+    guid: 2fb3b09514782df47b39f6711b2722da
+    localId: 11400000
+    asset: {fileID: 11400000, guid: 2fb3b09514782df47b39f6711b2722da, type: 2}
+  - key: Tiles/Ground/Forest_Cliff_InLeftDown
+    guid: 86607ef3833032143a72fc1e7e92d260
+    localId: 11400000
+    asset: {fileID: 11400000, guid: 86607ef3833032143a72fc1e7e92d260, type: 2}
+  - key: Tiles/Ground/Forest_Cliff_InLeftUp
+    guid: 39cba0330dacba345afe618a90e96a07
+    localId: 11400000
+    asset: {fileID: 11400000, guid: 39cba0330dacba345afe618a90e96a07, type: 2}
+  - key: Tiles/Ground/Forest_Cliff_InRightDown
+    guid: bda18fe5507ce1d4281330650a57eb06
+    localId: 11400000
+    asset: {fileID: 11400000, guid: bda18fe5507ce1d4281330650a57eb06, type: 2}
+  - key: Tiles/Ground/Forest_Cliff_InRightUp
+    guid: 36fb7e1bb12ddc649ab1a99ad2dcb49d
+    localId: 11400000
+    asset: {fileID: 11400000, guid: 36fb7e1bb12ddc649ab1a99ad2dcb49d, type: 2}
+  - key: Tiles/Ground/Forest_Cliff_SideDown
+    guid: 9fd3c3a68561ee74db7891be29b20a08
+    localId: 11400000
+    asset: {fileID: 11400000, guid: 9fd3c3a68561ee74db7891be29b20a08, type: 2}
+  - key: Tiles/Ground/Forest_Cliff_SideLeft
+    guid: 695c21c62fb8a684b86827fd05e2f192
+    localId: 11400000
+    asset: {fileID: 11400000, guid: 695c21c62fb8a684b86827fd05e2f192, type: 2}
+  - key: Tiles/Ground/Forest_Cliff_SideRight
+    guid: 4366b1db3a34f3341bffd28337a448ee
+    localId: 11400000
+    asset: {fileID: 11400000, guid: 4366b1db3a34f3341bffd28337a448ee, type: 2}
+  - key: Tiles/Ground/Forest_Cliff_SideUp
+    guid: dee66e4631918044f89fd163a41841a2
+    localId: 11400000
+    asset: {fileID: 11400000, guid: dee66e4631918044f89fd163a41841a2, type: 2}
+  - key: Tiles/Ground/Forest_Ground
+    guid: 3d59bd18407e20c4c8f257144d407e25
+    localId: 11400000
+    asset: {fileID: 11400000, guid: 3d59bd18407e20c4c8f257144d407e25, type: 2}
+  - key: Tiles/Ground/Forest_Road
+    guid: 89790d4301c70bd43bcb1df356cb4e7b
+    localId: 11400000
+    asset: {fileID: 11400000, guid: 89790d4301c70bd43bcb1df356cb4e7b, type: 2}
+  - key: Tiles/Ground/Forest_Road_1
+    guid: 0108d830612078b42837d0e88e2ba4b9
+    localId: 11400000
+    asset: {fileID: 11400000, guid: 0108d830612078b42837d0e88e2ba4b9, type: 2}
+  - key: Tiles/Ground/Forest_Road_10
+    guid: 08c1b87b950ffc5479e9a278fbabab56
+    localId: 11400000
+    asset: {fileID: 11400000, guid: 08c1b87b950ffc5479e9a278fbabab56, type: 2}
+  - key: Tiles/Ground/Forest_Road_11
+    guid: c840b2fce23980149b31d67c0dd4c36e
+    localId: 11400000
+    asset: {fileID: 11400000, guid: c840b2fce23980149b31d67c0dd4c36e, type: 2}
+  - key: Tiles/Ground/Forest_Road_12
+    guid: 062cf4a22fdf587438309e40ba19b777
+    localId: 11400000
+    asset: {fileID: 11400000, guid: 062cf4a22fdf587438309e40ba19b777, type: 2}
+  - key: Tiles/Ground/Forest_Road_13
+    guid: c02655d33f6309749b8e8f4998e1df3c
+    localId: 11400000
+    asset: {fileID: 11400000, guid: c02655d33f6309749b8e8f4998e1df3c, type: 2}
+  - key: Tiles/Ground/Forest_Road_14
+    guid: 673ef419c7851f44cb6a5d8a37954f03
+    localId: 11400000
+    asset: {fileID: 11400000, guid: 673ef419c7851f44cb6a5d8a37954f03, type: 2}
+  - key: Tiles/Ground/Forest_Road_15
+    guid: ba1bd49f17d3e6a41bb490079e86b6d4
+    localId: 11400000
+    asset: {fileID: 11400000, guid: ba1bd49f17d3e6a41bb490079e86b6d4, type: 2}
+  - key: Tiles/Ground/Forest_Road_16
+    guid: 13a4a84ca91f08841a10d56934b31e31
+    localId: 11400000
+    asset: {fileID: 11400000, guid: 13a4a84ca91f08841a10d56934b31e31, type: 2}
+  - key: Tiles/Ground/Forest_Road_17
+    guid: 2fbdc49ca7af8284cb64561cf43f417e
+    localId: 11400000
+    asset: {fileID: 11400000, guid: 2fbdc49ca7af8284cb64561cf43f417e, type: 2}
+  - key: Tiles/Ground/Forest_Road_18
+    guid: 1f9a4d0f9aef4004ca4b4bc16bc4a92d
+    localId: 11400000
+    asset: {fileID: 11400000, guid: 1f9a4d0f9aef4004ca4b4bc16bc4a92d, type: 2}
+  - key: Tiles/Ground/Forest_Road_19
+    guid: ca120d4ebeb353f4da5926d0bdd60260
+    localId: 11400000
+    asset: {fileID: 11400000, guid: ca120d4ebeb353f4da5926d0bdd60260, type: 2}
+  - key: Tiles/Ground/Forest_Road_2
+    guid: 63b23f45faa236545ad36bef827da343
+    localId: 11400000
+    asset: {fileID: 11400000, guid: 63b23f45faa236545ad36bef827da343, type: 2}
+  - key: Tiles/Ground/Forest_Road_20
+    guid: 56bd0b2462e7d304abe11fd573b1b417
+    localId: 11400000
+    asset: {fileID: 11400000, guid: 56bd0b2462e7d304abe11fd573b1b417, type: 2}
+  - key: Tiles/Ground/Forest_Road_21
+    guid: 9868469cfe2604a4e982a8f8853f9fc3
+    localId: 11400000
+    asset: {fileID: 11400000, guid: 9868469cfe2604a4e982a8f8853f9fc3, type: 2}
+  - key: Tiles/Ground/Forest_Road_22
+    guid: eae17900ab6ce9440855ba025dc1cd19
+    localId: 11400000
+    asset: {fileID: 11400000, guid: eae17900ab6ce9440855ba025dc1cd19, type: 2}
+  - key: Tiles/Ground/Forest_Road_23
+    guid: 06dbe78f77b7ee14592a0790f1ae5114
+    localId: 11400000
+    asset: {fileID: 11400000, guid: 06dbe78f77b7ee14592a0790f1ae5114, type: 2}
+  - key: Tiles/Ground/Forest_Road_24
+    guid: 98cb4408875bd5d4ebd7b2136ccd3669
+    localId: 11400000
+    asset: {fileID: 11400000, guid: 98cb4408875bd5d4ebd7b2136ccd3669, type: 2}
+  - key: Tiles/Ground/Forest_Road_25
+    guid: 75662aed92188e64e9c9386c3f465453
+    localId: 11400000
+    asset: {fileID: 11400000, guid: 75662aed92188e64e9c9386c3f465453, type: 2}
+  - key: Tiles/Ground/Forest_Road_26
+    guid: 7ab0d89bd9ed1984fa0e2876517aa6fb
+    localId: 11400000
+    asset: {fileID: 11400000, guid: 7ab0d89bd9ed1984fa0e2876517aa6fb, type: 2}
+  - key: Tiles/Ground/Forest_Road_27
+    guid: e09222cca57cbd546a2e01d0e52dba1c
+    localId: 11400000
+    asset: {fileID: 11400000, guid: e09222cca57cbd546a2e01d0e52dba1c, type: 2}
+  - key: Tiles/Ground/Forest_Road_28
+    guid: 22d537b90501d044db6399121c6c9b78
+    localId: 11400000
+    asset: {fileID: 11400000, guid: 22d537b90501d044db6399121c6c9b78, type: 2}
+  - key: Tiles/Ground/Forest_Road_29
+    guid: f40a14c75902bbc4cb51fd4f0bed0f5c
+    localId: 11400000
+    asset: {fileID: 11400000, guid: f40a14c75902bbc4cb51fd4f0bed0f5c, type: 2}
+  - key: Tiles/Ground/Forest_Road_3
+    guid: bd023c74ee534264796c4c42c7fe812b
+    localId: 11400000
+    asset: {fileID: 11400000, guid: bd023c74ee534264796c4c42c7fe812b, type: 2}
+  - key: Tiles/Ground/Forest_Road_4
+    guid: 2ce29e2e44b98e04a93ef33ebf3ba681
+    localId: 11400000
+    asset: {fileID: 11400000, guid: 2ce29e2e44b98e04a93ef33ebf3ba681, type: 2}
+  - key: Tiles/Ground/Forest_Road_5
+    guid: 55f11830a5ccb9d4591c2b8bf95ee855
+    localId: 11400000
+    asset: {fileID: 11400000, guid: 55f11830a5ccb9d4591c2b8bf95ee855, type: 2}
+  - key: Tiles/Ground/Forest_Road_6
+    guid: f88866d554cd7804181f0dad7c9e4214
+    localId: 11400000
+    asset: {fileID: 11400000, guid: f88866d554cd7804181f0dad7c9e4214, type: 2}
+  - key: Tiles/Ground/Forest_Road_7
+    guid: e0c954be1eddd3b4c80f6ca8daa0e95a
+    localId: 11400000
+    asset: {fileID: 11400000, guid: e0c954be1eddd3b4c80f6ca8daa0e95a, type: 2}
+  - key: Tiles/Ground/Forest_Road_8
+    guid: 6aa46ebb4c1396e4e860008fe1244c1b
+    localId: 11400000
+    asset: {fileID: 11400000, guid: 6aa46ebb4c1396e4e860008fe1244c1b, type: 2}
+  - key: Tiles/Ground/Forest_Road_9
+    guid: a232d45b819c955448bacc9bfc00bf30
+    localId: 11400000
+    asset: {fileID: 11400000, guid: a232d45b819c955448bacc9bfc00bf30, type: 2}
+  - key: Tiles/Ground/Forest_Road_DownLeft
+    guid: ad53338a35ea1c04e9acf9935ea507da
+    localId: 11400000
+    asset: {fileID: 11400000, guid: ad53338a35ea1c04e9acf9935ea507da, type: 2}
+  - key: Tiles/Ground/Forest_Road_Horizontal
+    guid: 54c84669571b80e4fb3a688989260e20
+    localId: 11400000
+    asset: {fileID: 11400000, guid: 54c84669571b80e4fb3a688989260e20, type: 2}
+  - key: Tiles/Ground/Forest_Road_LeftUp
+    guid: 7e7f5a3cc2bc7914cbe1598499cfde81
+    localId: 11400000
+    asset: {fileID: 11400000, guid: 7e7f5a3cc2bc7914cbe1598499cfde81, type: 2}
+  - key: Tiles/Ground/Forest_Road_RightDown
+    guid: 6b05d72739350954c8d8ec7e7aa4c0b2
+    localId: 11400000
+    asset: {fileID: 11400000, guid: 6b05d72739350954c8d8ec7e7aa4c0b2, type: 2}
+  - key: Tiles/Ground/Forest_Road_RightUp
+    guid: 6328bcc20c2c41d4da133757f841d9f1
+    localId: 11400000
+    asset: {fileID: 11400000, guid: 6328bcc20c2c41d4da133757f841d9f1, type: 2}
+  - key: Tiles/Ground/Forest_Road_Vertical
+    guid: a3832b546c2eb8540ac0060954f4502f
+    localId: 11400000
+    asset: {fileID: 11400000, guid: a3832b546c2eb8540ac0060954f4502f, type: 2}
+  - key: Tiles/Ground/Forest_Stairs
+    guid: 530378f34e44ced4583dfdb7e4fcaa8f
+    localId: 11400000
+    asset: {fileID: 11400000, guid: 530378f34e44ced4583dfdb7e4fcaa8f, type: 2}
+  - key: Tiles/Ground/Forest_Stairs_1A1
+    guid: 48f3e242bb939f341a78e3ececf2880f
+    localId: 11400000
+    asset: {fileID: 11400000, guid: 48f3e242bb939f341a78e3ececf2880f, type: 2}
+  - key: Tiles/Ground/Forest_Stairs_1A2
+    guid: 9935461775fc33046bd2a8ab7861da8d
+    localId: 11400000
+    asset: {fileID: 11400000, guid: 9935461775fc33046bd2a8ab7861da8d, type: 2}
+  - key: Tiles/Ground/Forest_Stairs_1B1
+    guid: 1babd4f35deed0641b6cd157eabdabbf
+    localId: 11400000
+    asset: {fileID: 11400000, guid: 1babd4f35deed0641b6cd157eabdabbf, type: 2}
+  - key: Tiles/Ground/Forest_Stairs_1B2
+    guid: 57c6aa13b588fe7478bf318760ca7d49
+    localId: 11400000
+    asset: {fileID: 11400000, guid: 57c6aa13b588fe7478bf318760ca7d49, type: 2}
+  - key: Tiles/Ground/Forest_Stairs_1B3
+    guid: 7a496f6e37180614fb921ba6c2cf3656
+    localId: 11400000
+    asset: {fileID: 11400000, guid: 7a496f6e37180614fb921ba6c2cf3656, type: 2}
+  - key: Tiles/Ground/Forest_Stairs_1C1
+    guid: 775b87d70aae5f94bba96d79897d0011
+    localId: 11400000
+    asset: {fileID: 11400000, guid: 775b87d70aae5f94bba96d79897d0011, type: 2}
+  - key: Tiles/Ground/Forest_Stairs_1C2
+    guid: d0760e3adf3a6274899ef241cae3fe0f
+    localId: 11400000
+    asset: {fileID: 11400000, guid: d0760e3adf3a6274899ef241cae3fe0f, type: 2}
+  - key: Tiles/Ground/Forest_Stairs_2A1
+    guid: e0bbada3356cb1644a4e66a4345ac8ae
+    localId: 11400000
+    asset: {fileID: 11400000, guid: e0bbada3356cb1644a4e66a4345ac8ae, type: 2}
+  - key: Tiles/Ground/Forest_Stairs_2B1
+    guid: d397d5b847a2aac4ab949a69d492ab1b
+    localId: 11400000
+    asset: {fileID: 11400000, guid: d397d5b847a2aac4ab949a69d492ab1b, type: 2}
+  - key: Tiles/Ground/Forest_Stairs_2B2
+    guid: 7cc1af0edf972a449900d79c2331705d
+    localId: 11400000
+    asset: {fileID: 11400000, guid: 7cc1af0edf972a449900d79c2331705d, type: 2}
+  - key: Tiles/Ground/Forest_Stairs_2B3
+    guid: 53bd4b860bdb8ba47a813b0570a55d79
+    localId: 11400000
+    asset: {fileID: 11400000, guid: 53bd4b860bdb8ba47a813b0570a55d79, type: 2}
+  - key: Tiles/Ground/Forest_Stairs_2C1
+    guid: c3a48b21d48ce194c82d33ff142d46c7
+    localId: 11400000
+    asset: {fileID: 11400000, guid: c3a48b21d48ce194c82d33ff142d46c7, type: 2}
+  - key: Tiles/Ground/Grass_2
+    guid: f9d1b52817cf58743ae2d5ba7556fbdc
+    localId: 11400000
+    asset: {fileID: 11400000, guid: f9d1b52817cf58743ae2d5ba7556fbdc, type: 2}
+  - key: Tiles/Ground/Grease
+    guid: 47949465aeb975c428fdaae33725111e
+    localId: 11400000
+    asset: {fileID: 11400000, guid: 47949465aeb975c428fdaae33725111e, type: 2}
+  - key: Tiles/Ground/InductionHob
+    guid: 78e8c408a46615d4da5d5c7f95623a0f
+    localId: 11400000
+    asset: {fileID: 11400000, guid: 78e8c408a46615d4da5d5c7f95623a0f, type: 2}
+  - key: Tiles/Ground/Lava
+    guid: ec7f2a752151dcf4bb7e32140c9916d5
+    localId: 11400000
+    asset: {fileID: 11400000, guid: ec7f2a752151dcf4bb7e32140c9916d5, type: 2}
+  - key: Tiles/Ground/Swamp
+    guid: 3d517385377fcd84aa0e2efb0bf860ee
+    localId: 11400000
+    asset: {fileID: 11400000, guid: 3d517385377fcd84aa0e2efb0bf860ee, type: 2}
+  - key: Tiles/Ground/Water
+    guid: 778fb912c94c08a4fb0ec6952b796220
+    localId: 11400000
+    asset: {fileID: 11400000, guid: 778fb912c94c08a4fb0ec6952b796220, type: 2}
+  - key: Tiles/Objects/Concrate
+    guid: 9a64ef6caff62964aa47a1e23250fe2d
+    localId: 11400000
+    asset: {fileID: 11400000, guid: 9a64ef6caff62964aa47a1e23250fe2d, type: 2}
+  - key: Tiles/Objects/Concrate_Cracked
+    guid: a26faf3a13a54a2896b61538dd65d640
+    localId: 11400000
+    asset: {fileID: 11400000, guid: a26faf3a13a54a2896b61538dd65d640, type: 2}
+  - key: Tiles/Objects/Concrate_Crushed
+    guid: 9c6eda41df8640ed946dd2c8300612e8
+    localId: 11400000
+    asset: {fileID: 11400000, guid: 9c6eda41df8640ed946dd2c8300612e8, type: 2}
+  - key: "Tiles/Objects/Pro\u0301ba"
+    guid: 046c6c44a9fd67e4395bc0885320aa25
+    localId: 11400000
+    asset: {fileID: 11400000, guid: 046c6c44a9fd67e4395bc0885320aa25, type: 2}
+  - key: Tiles/Objects/Stone
+    guid: 8b25eade95ed62a44b09f7e46f8bbf8c
+    localId: 11400000
+    asset: {fileID: 11400000, guid: 8b25eade95ed62a44b09f7e46f8bbf8c, type: 2}
+  - key: Tiles/Objects/Wall_Built
+    guid: 594aaa3484164afda88f6ff41ef390dc
+    localId: 11400000
+    asset: {fileID: 11400000, guid: 594aaa3484164afda88f6ff41ef390dc, type: 2}
+  - key: Tiles/Objects/Wall_Tile_Circle
+    guid: f54b8c2254898a241b8e5c7646d31b10
+    localId: 11400000
+    asset: {fileID: 11400000, guid: f54b8c2254898a241b8e5c7646d31b10, type: 2}
+  - key: Tiles/Objects/Wall_Tile_Square
+    guid: 5708d5442db770f4cb804615f8e4a68d
+    localId: 11400000
+    asset: {fileID: 11400000, guid: 5708d5442db770f4cb804615f8e4a68d, type: 2}
+  - key: Tiles/Props/Spikes
+    guid: e511aae3a867b3941bb0a583b8606e72
+    localId: 11400000
+    asset: {fileID: 11400000, guid: e511aae3a867b3941bb0a583b8606e72, type: 2}
+  - key: Tiles/Slippery/Slippery_Tile_Ice
+    guid: 5165cdb623f1d5f46abac6aa7523ddbc
+    localId: 11400000
+    asset: {fileID: 11400000, guid: 5165cdb623f1d5f46abac6aa7523ddbc, type: 2}
+  - key: Tiles/proba
+    guid: 746be18d1227d5149829403d3e612687
+    localId: 11400000
+    asset: {fileID: 11400000, guid: 746be18d1227d5149829403d3e612687, type: 2}
