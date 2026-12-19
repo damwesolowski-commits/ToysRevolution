@@ -150,7 +150,7 @@ public sealed partial class MapEditorView
             Tilemap tm;
             if (!tilemaps.TryGetValue(layer.path, out tm) || tm == null)
             {
-                if (layer.tiles.Count > 0) missing.Add("warstwa " + layer.path);
+                if (layer.tiles.Count > 0 && !MapTerrains.IsEditorLayer(layer.path)) missing.Add("warstwa " + layer.path);
                 continue;
             }
             var pos = new Vector3Int[layer.tiles.Count];
@@ -476,6 +476,18 @@ public sealed partial class MapEditorView
     // ------------------------------------------------------------------
     //  Ikony elementów palety
     // ------------------------------------------------------------------
+
+    /// <summary>Obrazek, jakim rysuje się kafelek o podanym kluczu (null, gdy kafelka albo obrazka nie ma).</summary>
+    public Sprite SpriteOfTile(string key)
+    {
+        var tile = TileFor(key);
+        if (tile == null || scratch == null) return null;
+        var cell = new Vector3Int(0, 0, 0);
+        scratch.SetTile(cell, tile);
+        Sprite s = scratch.GetSprite(cell);
+        scratch.SetTile(cell, null);
+        return s;
+    }
 
     /// <summary>Obrazek elementu do palety (null, gdy element nie ma obrazka).</summary>
     public Sprite IconOf(MapElement e, out Color color)

@@ -8,6 +8,9 @@ using UnityEngine;
 ///  - środkowy przycisk przesuwa widok, kółko przybliża.
 /// Narzędzia: pędzel, gumka (LPM też usuwa), prostokąt (przeciągnięcie wypełnia albo czyści prostokąt).
 /// Jedno pociągnięcie myszą to jeden krok „Cofnij”.
+/// Tereny automatyczne (droga, woda z brzegiem – MapTerrains.cs): po każdej zmianie pola kafelki terenu na nim i dookoła
+/// dobierają się same do sąsiadów, w tym samym kroku „Cofnij”. Klif maluje się jak obszar: pędzel podnosi pola o poziom,
+/// gumka obniża, a skarpy na brzegu wzniesienia stawia edytor.
 /// Gdy trwa tryb zaznaczonego obiektu (łączenie, trasa, pole pilnowania, zmiany kafelków), mysz na mapie
 /// obsługuje MapEditor.Objects.cs.
 /// </summary>
@@ -31,6 +34,8 @@ public sealed partial class MapEditor
     private float scrollGrab;
     private bool overMap;
     private string missingLayerWarned;
+    private readonly MapTerrainPass terrainPass = new MapTerrainPass();
+    private bool stairsWarned;   // komunikat o schodach w złym miejscu – raz na pociągnięcie
 
     private static readonly Color HoverWhite = new Color(1f, 1f, 1f, 0.95f);
     private static readonly Color HoverRed = new Color(0.95f, 0.3f, 0.25f, 1f);
@@ -138,6 +143,7 @@ public sealed partial class MapEditor
             stroke = Stroke.Erase;
             OpenStep("Gumka");
             EraseTop(cell);
+            terrainPass.Fit(model);
             return;
         }
         if (held != null)
@@ -145,6 +151,7 @@ public sealed partial class MapEditor
             stroke = Stroke.Paint;
             OpenStep(held.name);
             Place(held, cell);
+            terrainPass.Fit(model);
             return;
         }
 
@@ -172,6 +179,7 @@ public sealed partial class MapEditor
                         if (stroke == Stroke.Paint) Place(held, c);
                         else EraseTop(c);
                     }
+                    terrainPass.Fit(model);
                     strokeLast = cell;
                 }
                 break;
@@ -267,12 +275,15 @@ public sealed partial class MapEditor
         if (stepOpen) return;
         model.BeginStep(label);
         stepOpen = true;
+        terrainPass.Reset();
+        stairsWarned = false;
     }
 
     private void CloseStep()
     {
         if (!stepOpen) return;
         stepOpen = false;
+        terrainPass.Fit(model);
         if (model.EndStep()) RefreshAll();
     }
 
@@ -301,6 +312,7 @@ public sealed partial class MapEditor
     /// <summary>
     /// Stawia element na polu. Kafelek trafia na swoją warstwę i zdejmuje z pola to, z czym się wyklucza
     /// (np. woda zdejmuje podłogę). Obiekt zastępuje obiekt tego samego rodzaju; różne rodzaje mogą stać razem.
+    /// Teren automatyczny kładzie swój kafelek, a kształt dobiera potem terrainPass.Fit.
     /// </summary>
     private void Place(MapElement e, Vector2Int c)
     {
@@ -317,9 +329,50 @@ public sealed partial class MapEditor
                 }
                 return;
             }
-            model.SetTile(e.layer, c, e.key);
+            // schody: tylko na prostej dolnej albo prawej skarpie wzniesienia; pole staje się środkiem schodów,
+            // a zakończenia po bokach stawia terrainPass.Fit (kolejne pola obok poszerzają schody)
+            if (e.stairs && e.terrain != null)
+            {
+                var t = e.terrain;
+                int shape = t.ShapeAt(terrainPass.HeightsOf(model, t), c);
+                string ground = model.GetTile(MapElements.Ground, c);
+                if (t.StairMiddle(ground) != 0) return;
+                if (!MapTerrain.StairsFit(shape))
+                {
+                    if (!stairsWarned)
+                    {
+                        stairsWarned = true;
+                        Toast(shape == 0 ? "Schody stawia się na skarpie klifu." : "Schody pasują tylko do prostej dolnej albo prawej skarpy – do pozostałych nie ma grafik.", true);
+                    }
+                    return;
+                }
+                bool road = false;
+                foreach (var r in MapTerrains.All)
+                    if (!r.height && !r.overlay && r.Contains(ground)) road = true;
+                string key = t.StairMiddleTile(shape, road);
+                if (key == null) return;
+                model.SetTile(MapElements.Ground, c, key);
+                terrainPass.Touch(model, t, c);
+                return;
+            }
+            // klif: pędzel nie kładzie kafelka, tylko podnosi pole o poziom – skarpy dookoła stawia terrainPass.Fit
+            if (e.terrain != null && e.terrain.height)
+            {
+                terrainPass.Raise(model, e.terrain, c);
+                return;
+            }
+            var was = terrainPass.Before(model, c);
+            // pole, które już jest tym terenem (np. droga), zostawiamy – zmieni się tylko wtedy, gdy nie pasuje do sąsiadów
+            bool keep = e.terrain != null && !e.terrain.overlay && e.terrain.Contains(model.GetTile(e.layer, c));
+            if (!keep) model.SetTile(e.layer, c, e.key);
             if (e.clears != null)
-                foreach (string layer in e.clears) model.SetTile(layer, c, null);
+                foreach (string layer in e.clears)
+                {
+                    // brzeg leżący już na polu tej wody zostaje (i tak zaraz się dopasuje)
+                    if (e.terrain != null && e.terrain.overlay && layer == e.terrain.layer && e.terrain.Contains(model.GetTile(layer, c))) continue;
+                    model.SetTile(layer, c, null);
+                }
+            terrainPass.After(model, c, was, e.terrain, e.terrain == null);
             FixHidden(c);
             return;
         }
@@ -360,10 +413,45 @@ public sealed partial class MapEditor
             model.RemoveObject(o);
             return true;
         }
+        // wzniesienie (klif): gdy na wierzchu pola jest skarpa albo sama podłoga, gumka obniża pole o poziom
+        foreach (var t in MapTerrains.All)
+        {
+            if (!t.height || terrainPass.HeightAt(model, t, c) <= 0) continue;
+            // schody: gumka na środku zdejmuje to pole schodów (wraca skarpa, zakończenia się przesuwają); zakończeń nie rusza
+            string onGround = model.GetTile(MapElements.Ground, c);
+            string onCliff = model.GetTile(t.layer, c);
+            if (t.StairMiddle(onGround) != 0 && (onCliff == null || t.Contains(onCliff)))
+            {
+                model.SetTile(MapElements.Ground, c, MapElements.FloorKey(model.Data.world));
+                terrainPass.Touch(model, t, c);
+                return true;
+            }
+            string endPart = t.StairPart(onCliff);
+            if (endPart != null && endPart.Length >= 2 && endPart[1] != 'B') return false;
+            string topLayer = null, topKey = null;
+            foreach (string layer in MapElements.EraseOrder)
+            {
+                topKey = model.GetTile(layer, c);
+                if (topKey != null) { topLayer = layer; break; }
+            }
+            if (topLayer == null || topLayer == MapElements.Ground || (topLayer == t.layer && t.Contains(topKey)))
+                return terrainPass.Lower(model, t, c);
+        }
+
+        var was = terrainPass.Before(model, c);
         foreach (string layer in MapElements.EraseOrder)
-            if (model.GetTile(layer, c) != null) { model.SetTile(layer, c, null); return true; }
-        foreach (var l in model.Data.layers)   // warstwy spoza listy (np. z nowszej wersji gry)
-            if (l.tiles.ContainsKey(c)) { model.SetTile(l.path, c, null); return true; }
+        {
+            string key = model.GetTile(layer, c);
+            if (key == null) continue;
+            // brzeg leżący na swojej wodzie albo przepaści znika razem z nią – to jedna rzecz
+            foreach (var t in MapTerrains.All)
+                if (t.overlay && t.layer == layer && t.Contains(key) && t.Member(model, c)) model.SetTile(t.baseLayer, c, null);
+            model.SetTile(layer, c, null);
+            terrainPass.After(model, c, was, null, false);
+            return true;
+        }
+        foreach (var l in model.Data.layers)   // warstwy spoza listy (np. z nowszej wersji gry); dane samego edytora zostają
+            if (!MapTerrains.IsEditorLayer(l.path) && l.tiles.ContainsKey(c)) { model.SetTile(l.path, c, null); return true; }
         return false;
     }
 
@@ -377,6 +465,9 @@ public sealed partial class MapEditor
         if (!erase && held == null) return;
 
         OpenStep(erase ? "Gumka: prostokąt" : "Prostokąt: " + held.name);
+        // klif: poziom, który prostokąt podnosi albo obniża, wyznacza pole, od którego zaczęło się przeciąganie
+        foreach (var t in MapTerrains.All)
+            if (t.height) terrainPass.BeginLevel(model, t, a);
         for (int y = y0; y <= y1; y++)
             for (int x = x0; x <= x1; x++)
             {
@@ -384,6 +475,7 @@ public sealed partial class MapEditor
                 if (erase) EraseTop(c);
                 else Place(held, c);
             }
+        terrainPass.Fit(model);
         CloseStep();
     }
 

@@ -116,7 +116,8 @@ public static class StageBuilder
             var tm = go != null ? go.GetComponent<Tilemap>() : null;
             if (tm == null)
             {
-                if (layer.tiles.Count > 0) b.Warn("W scenie nie ma warstwy kafelków „" + layer.path + "” (" + layer.tiles.Count + " kafelków pominiętych).");
+                // warstwy „Editor/…” to dane edytora map (np. wysokości wzniesień) – gra ich nie rysuje
+                if (layer.tiles.Count > 0 && !MapTerrains.IsEditorLayer(layer.path)) b.Warn("W scenie nie ma warstwy kafelków „" + layer.path + "” (" + layer.tiles.Count + " kafelków pominiętych).");
                 continue;
             }
 

@@ -17,12 +17,19 @@ public sealed class MapElement
     public string parent;     // obiekt: miejsce w hierarchii sceny
     public bool compact;      // w palecie sama ikona (zestawy kafelków bez osobnych nazw)
     public int order;
+    public MapTerrain terrain; // teren automatyczny: kafelek z zestawu dobiera się sam do sąsiednich pól (MapTerrains.cs)
+
+    /// <summary>Pod tym kluczem element jest w palecie (teren automatyczny ma własny, inny niż klucz kafelka).</summary>
+    public string Id { get { return customId ?? (terrain != null ? terrain.id : key); } }
+    public string customId;    // własny klucz elementu w palecie (np. schody na klifie)
+    public bool stairs;        // schody na klifie: klik na skarpie stawia środek schodów, zakończenia dobierają się same
 }
 
 /// <summary>
 /// PALETA EDYTORA MAP: lista elementów zbudowana z katalogu zasobów etapów. Tu są zasady:
 ///  - na którą warstwę trafia który kafelek i co przy tym znika z pola,
-///  - do której kategorii należy element i jak się nazywa po polsku.
+///  - do której kategorii należy element i jak się nazywa po polsku,
+///  - które zestawy kafelków tworzą teren automatyczny (droga, woda z brzegiem) – szczegóły w MapTerrains.cs.
 /// Nowy prefab albo kafelek pojawia się w palecie sam (po „Odśwież katalog zasobów”); żeby dostał polską nazwę,
 /// wystarczy dopisać go do tabel Names* niżej.
 /// </summary>
@@ -54,6 +61,7 @@ public static class MapElements
 
     // ---------- kategorie (kolejność na liście w palecie) ----------
     public const string CatGround = "Podłoże";
+    public const string CatAuto = "Teren automatyczny";
     public const string CatRoads = "Drogi";
     public const string CatShores = "Brzegi wody i przepaści";
     public const string CatCliffs = "Skarpy i schody";
@@ -71,7 +79,7 @@ public static class MapElements
 
     private static readonly string[] CategoryOrder =
     {
-        CatGround, CatRoads, CatShores, CatCliffs, CatObstacles, CatHazards, CatButtons, CatBlocks, CatArrows,
+        CatGround, CatAuto, CatRoads, CatShores, CatCliffs, CatObstacles, CatHazards, CatButtons, CatBlocks, CatArrows,
         CatTeleports, CatUnits, CatWeapons, CatItems, CatDecor, CatTest
     };
 
@@ -151,6 +159,7 @@ public static class MapElements
         all.Clear();
         byKey.Clear();
         categories.Clear();
+        MapTerrains.Clear();
     }
 
     public static IList<MapElement> All { get { return all; } }
@@ -241,6 +250,13 @@ public static class MapElements
             if (e == null) continue;
             all.Add(e);
             byKey[e.key] = e;
+        }
+
+        // tereny automatyczne: zestawy kafelków, które edytor sam dobiera do sąsiednich pól
+        foreach (var e in MapTerrains.Build(all, CatAuto))
+        {
+            all.Add(e);
+            byKey[e.Id] = e;
         }
 
         all.Sort((a, b) =>

@@ -848,7 +848,13 @@ public sealed partial class MapEditor
         if (newSize == model.Size) { CloseDialog(); return; }
         var newOrigin = MapModel.ResizedOrigin(model.Origin, model.Size, newSize, dlgGrowX, dlgGrowY);
         CloseDialog();
+        var oldOrigin = model.Origin;
+        var oldSize = model.Size;
+        model.BeginStep("Rozmiar mapy");
         model.Resize(newOrigin, newSize, MapElements.Ground, MapElements.FloorKey(model.Data.world));
+        // droga albo woda przy starej lub nowej krawędzi mapy dostaje (albo traci) brzeg od jej strony
+        MapTerrains.FitAfterResize(model, oldOrigin, oldSize);
+        model.EndStep();
         if (selected != null && !model.Data.objects.Contains(selected)) selected = null;
         SetView(cam.transform.position, zoom);
         RefreshAll();

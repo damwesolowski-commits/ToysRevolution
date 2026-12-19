@@ -7,7 +7,8 @@ using UnityEngine.UI;
 /// EDYTOR MAP – sprawy całego etapu (punkt C11c):
 ///  - cele etapu (ile kawałków mapy, gwiazdek, czy jest tajemny kod, generał Tit, żołnierze) i lista uwag:
 ///    czego brakuje, co nie jest połączone, co stoi tam, gdzie stać nie może. Uwagi niczego nie blokują –
-///    etap zawsze można zapisać i przetestować (decyzja Damiana); przycisk na pasku pokazuje ich liczbę,
+///    etap zawsze można zapisać i przetestować (decyzja Damiana); przycisk na pasku pokazuje ich liczbę;
+///    na liście są też miejsca, gdzie teren automatyczny (droga, brzeg wody) nie ma kafelka o pasującym kształcie,
 ///  - ustawienia etapu: nazwa i miejsce, w którym gra zaczyna etap (kamera),
 ///  - zapis do miejsca w kampanii: kraina i etap (zwykły, tajny, supertajny). Pliki kampanii leżą w folderze gry,
 ///    więc ten zapis działa tylko przy uruchomieniu z Unity.
@@ -131,6 +132,25 @@ public sealed partial class MapEditor
         if (goalTits > 1) general.Add(new Note { text = "Na mapie jest więcej niż jeden generał Tit." });
         if (goalCodes > 1) general.Add(new Note { text = "Na mapie jest więcej niż jeden tajemny kod." });
         notes.InsertRange(0, general);
+
+        // tereny automatyczne: miejsca, dla których w zestawie nie ma kafelka o pasującym kształcie
+        // (edytor położył tam najbliższy – grafikę trzeba dorysować)
+        foreach (var t in MapTerrains.All)
+        {
+            if (t.ShapeCount == 0) continue;
+            Vector2Int first;
+            int shape;
+            int n = t.CountMissing(model, out first, out shape);
+            if (n == 0) continue;
+            notes.Add(new Note
+            {
+                text = t.height
+                    ? t.name + ": w " + Plural(n, "miejscu", "miejscach", "miejscach") + " wzniesienie jest węższe niż 2 pola albo skarpa nie ma pasującego kafelka."
+                    : t.name + ": w " + Plural(n, "miejscu", "miejscach", "miejscach") + " brakuje pasującego kafelka (np. " + MapTerrain.Describe(shape) + ").",
+                hasCell = true,
+                cell = first
+            });
+        }
     }
 
     private static string LowerFirst(string s)

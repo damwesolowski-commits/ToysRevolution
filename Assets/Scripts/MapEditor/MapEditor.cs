@@ -122,6 +122,7 @@ public sealed partial class MapEditor : MonoBehaviour
         MapElements.Build(catalog);
         MapObjects.Build(catalog);
         view = new MapEditorView(index, cam, catalog, transform);
+        MapTerrains.Recognize(view.SpriteOfTile, MapElements.All);
 
         // etap: ten sprzed testu, ostatnio otwarty plik albo nowa mapa
         bool fresh = false;
@@ -191,7 +192,7 @@ public sealed partial class MapEditor : MonoBehaviour
         }
         MapEditorSession.Tool = tool.ToString();
         MapEditorSession.Category = category;
-        MapEditorSession.ElementKey = held != null ? held.key : null;
+        MapEditorSession.ElementKey = held != null ? held.Id : null;
     }
 
     // ------------------------------------------------------------------
@@ -361,20 +362,23 @@ public sealed partial class MapEditor : MonoBehaviour
         }
         Vector2 move = dir.sqrMagnitude > 0f ? dir.normalized * (zoom * 1.8f) : Vector2.zero;
 
-        // krawędzie ekranu – jak w grze (tylko gdy kursor jest w oknie gry; po krótkiej chwili, żeby mapa nie uciekała
-        // przy sięganiu do przycisków)
-        bool inside = mouse.x >= 0f && mouse.y >= 0f && mouse.x <= Screen.width && mouse.y <= Screen.height;
+        // krawędzie ekranu – jak w grze. Strefa ma szerokość zależną od wielkości okna (w oknie Game w Unity obraz bywa
+        // pomniejszony i 10 pikseli gry to wtedy 2–3 piksele ekranu), a kursor może też wyjechać kawałek poza okno –
+        // inaczej w Unity trzeba by trafić dokładnie w wąski pasek. Dalej od okna mapa stoi (praca w innych panelach Unity).
+        float zone = Mathf.Max(EdgeSize, Screen.height * 0.03f);
+        float beyond = Screen.height * 0.10f;
+        bool inside = mouse.x >= -beyond && mouse.y >= -beyond && mouse.x <= Screen.width + beyond && mouse.y <= Screen.height + beyond;
         bool allowed = inside && stroke != Stroke.Pan && stroke != Stroke.Minimap && stroke != Stroke.Scroll;
         Vector2 edge = Vector2.zero;
         if (allowed)
         {
-            if (mouse.x <= EdgeSize) edge.x -= 1f; else if (mouse.x >= Screen.width - EdgeSize) edge.x += 1f;
-            if (mouse.y <= EdgeSize) edge.y -= 1f; else if (mouse.y >= Screen.height - EdgeSize) edge.y += 1f;
+            if (mouse.x <= zone) edge.x -= 1f; else if (mouse.x >= Screen.width - zone) edge.x += 1f;
+            if (mouse.y <= zone) edge.y -= 1f; else if (mouse.y >= Screen.height - zone) edge.y += 1f;
         }
         if (edge.sqrMagnitude > 0f)
         {
             if (edgeSince < 0f) edgeSince = Time.unscaledTime;
-            if (stroke != Stroke.None || Time.unscaledTime - edgeSince >= 0.25f) move += edge * zoom;
+            if (stroke != Stroke.None || Time.unscaledTime - edgeSince >= 0.25f) move += edge * (zoom * 1.5f);
         }
         else edgeSince = -1f;
 

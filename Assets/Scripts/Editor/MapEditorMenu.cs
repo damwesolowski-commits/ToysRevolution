@@ -46,6 +46,8 @@ public static class MapEditorMenu
         if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
 
         // paleta edytora pokazuje to, co jest w katalogu zasobów – przed startem dopisujemy nowe prefaby i kafelki
+        // (najpierw kafelki dla nowych obrazków terenu automatycznego, żeby też trafiły do katalogu)
+        TerrainTileBuilder.CreateMissing(false);
         StageCatalogBuilder.Refresh();
 
         SessionState.SetBool(MapEditorSession.EditorStartKey, true);
