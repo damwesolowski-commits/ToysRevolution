@@ -7,7 +7,7 @@ using UnityEngine.UI;
 /// <summary>
 /// EDYTOR MAP – ekran. Budowany kodem tak jak panel gry (te same kolory i klocki z HudUi), bez EventSystemu:
 /// każdy przycisk to „gorący” prostokąt sprawdzany względem pozycji myszy.
-///  - pasek u góry: Plik, Cofnij, Ponów, narzędzia, nazwa i rozmiar etapu, Test,
+///  - pasek u góry: Plik, Cofnij, Ponów, narzędzia, nazwa i rozmiar etapu, cele etapu z liczbą uwag, Test,
 ///  - prawy panel (tej samej szerokości co panel gry): minimapa, paleta z listą kategorii, opis wybranego elementu
 ///    albo zaznaczonego obiektu,
 ///  - na mapie: opis pola pod kursorem, podpowiedź do myszy, krótkie komunikaty.
@@ -361,7 +361,17 @@ public sealed partial class MapEditor
         testHot = Button("Test", barRt, testX, 6f, testW, 48f, "Test", 20, TestGreen, Color.white, StartTest, "play", 14,
             "Test etapu (Tab). Ten sam klawisz wraca z testu do edytora.");
 
-        nameWidth = testX - 16f - x;
+        // cele etapu i uwagi – na lewo od Testu (na wąskim ekranie sama ikona)
+        float notesW = Mathf.Max(ButtonWidth("Cele etapu", 16, true), ButtonWidth("99 uwag", 16, true));
+        bool notesWide = testX - 10f - notesW >= x;
+        if (!notesWide) notesW = 48f;
+        float notesX = testX - 10f - notesW;
+        notesHot = null;
+        if (notesX >= x)
+            notesHot = Button("Notes", barRt, notesX, by, notesW, bh, notesWide ? "Cele etapu" : null, 16, HudUi.Cream, HudUi.Ink,
+                              OpenNotesDialog, "flag", 12, "Cele etapu i lista uwag");
+
+        nameWidth = (notesHot != null ? notesX : testX) - 16f - x;
         nameText = null;
         sizeText = null;
         if (nameWidth >= 130f)
@@ -752,6 +762,7 @@ public sealed partial class MapEditor
     private void RefreshAll()
     {
         if (canvasGo == null || model == null) return;
+        RefreshNotes();
         RefreshBar();
         RefreshTools();
         RefreshPaletteSelection();

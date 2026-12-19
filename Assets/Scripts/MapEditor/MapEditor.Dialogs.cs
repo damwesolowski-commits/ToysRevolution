@@ -94,7 +94,10 @@ public sealed partial class MapEditor
             new PopupItem { text = "Otwórz…", action = OpenOpenDialog },
             new PopupItem { text = "Zapisz", hint = "Ctrl+S", action = Save },
             new PopupItem { text = "Zapisz jako…", action = () => OpenSaveAsDialog(null) },
+            new PopupItem { text = "Zapisz w kampanii…", action = OpenCampaignDialog },
+            new PopupItem { text = "Ustawienia etapu…", action = OpenStageDialog },
             new PopupItem { text = "Rozmiar mapy…", action = OpenResizeDialog },
+            new PopupItem { text = "Cele i uwagi…", action = OpenNotesDialog },
             new PopupItem { text = "Wyjdź do menu", action = () => ConfirmUnsaved(ExitToMenu) },
         };
         OpenPopup(fileX, BarH - 8f, 290f, 42f, items, -1);

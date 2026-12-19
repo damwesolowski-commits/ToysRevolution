@@ -221,7 +221,10 @@ public class StageFlow : MonoBehaviour
         state = State.Won;
         int w = CampaignData.CurrentWorld, s = CampaignData.CurrentStage;
         bool test = MapEditorSession.Testing;   // test z edytora map nie zapisuje wyniku w kampanii
-        bool unlockedSecret = !test && CampaignData.RecordStageResult(w, s, g.StarsFound, g.SecretCodeDelivered);
+        // etap spoza kampanii (plik z „Moich etapów”, eksport sceny) też nie – inaczej wynik trafiłby do ostatnio granego etapu kampanii
+        string stageRef = StageSession.CurrentRef;
+        bool campaign = stageRef == null || stageRef.StartsWith(StageFiles.CampaignPrefix, StringComparison.Ordinal);
+        bool unlockedSecret = !test && campaign && CampaignData.RecordStageResult(w, s, g.StarsFound, g.SecretCodeDelivered);
 
         var lines = new List<string>();
         lines.Add("Kawałki mapy: " + g.MapPiecesDelivered + " / " + g.MapPiecesTotal);
@@ -237,7 +240,7 @@ public class StageFlow : MonoBehaviour
             BuildScreen("Etap ukończony!", HudUi.Green, TestTitle(), lines, actions);
             return;
         }
-        if (CampaignData.TryGetNext(w, s, out int nw, out int ns) && CampaignData.IsWorldUnlocked(nw)
+        if (campaign && CampaignData.TryGetNext(w, s, out int nw, out int ns) && CampaignData.IsWorldUnlocked(nw)
             && StageSession.CanStartCampaign(nw, ns))
         {
             actions.Add(new KeyValuePair<string, Action>("Następny etap", () => Load(nw, ns)));
@@ -245,7 +248,13 @@ public class StageFlow : MonoBehaviour
         actions.Add(new KeyValuePair<string, Action>("Zagraj ponownie", () => Load(w, s)));
         actions.Add(new KeyValuePair<string, Action>("Menu", GoToMenu));
 
-        BuildScreen("Etap ukończony!", HudUi.Green, CampaignData.StageTitle(w, s), lines, actions);
+        string title = CampaignData.StageTitle(w, s);
+        if (!campaign)
+        {
+            var d = StageSession.Current;
+            title = d != null && !string.IsNullOrEmpty(d.name) ? d.name : "Etap spoza kampanii";
+        }
+        BuildScreen("Etap ukończony!", HudUi.Green, title, lines, actions);
     }
 
     // ---------------- porażka ----------------

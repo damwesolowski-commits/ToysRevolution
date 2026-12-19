@@ -62,6 +62,12 @@ public sealed class MapObjectKind
     public object secretDefault;
     public bool mound;                    // kopiec (zasypana dziura) – można w nim schować przedmiot
     public bool pickup;                   // przedmiot do podniesienia – można go schować
+
+    // cele etapu i uwagi
+    public bool soldier, generalTit, mapPiece, secretCode, star;
+    public bool walker;                   // żołnierz, towarzysz albo generał Tit – musi stać na zwykłym polu
+    public MapSetting content;            // pudełko / przycisk na przedmiot: wybór, który nie powinien zostać pusty
+    public bool box;
 }
 
 /// <summary>
@@ -150,7 +156,11 @@ public static class MapObjects
                 Add(k, Number(ctx, button, "maxClicks", "Limit kliknięć", false, 1, most, 1, ""));
             }
             if (button is GrayButton) Add(k, Number(ctx, button, "requiredPlayers", "Liczba postaci", false, 2, 6, 1, ""));
-            if (button is ItemButton) Add(k, PickTwo(ctx, button, "requiredWeapon", "requiredItem", "Wymaga", "nic"));
+            if (button is ItemButton)
+            {
+                k.content = PickTwo(ctx, button, "requiredWeapon", "requiredItem", "Wymaga", "nic");
+                Add(k, k.content);
+            }
             if (button is SecretButton_RuleTile)
             {
                 FieldInfo f;
@@ -268,11 +278,23 @@ public static class MapObjects
         }
 
         var box = prefab.GetComponent<BoxPickup>();
-        if (box != null) Add(k, PickTwo(ctx, box, "weapon", "item", "W środku", "puste"));
+        if (box != null)
+        {
+            k.box = true;
+            k.content = PickTwo(ctx, box, "weapon", "item", "W środku", "puste");
+            Add(k, k.content);
+        }
 
         var hole = prefab.GetComponent<Hole>();
         k.mound = hole != null && !hole.startOpen;
         k.pickup = prefab.GetComponent<GridPickupBase>() != null;
+
+        k.generalTit = prefab.GetComponent<GeneralTit>() != null;
+        k.soldier = inventory != null && enemy == null && !k.generalTit;
+        k.walker = k.soldier || enemy != null || k.generalTit;
+        k.mapPiece = prefab.GetComponent<MapPiecePickup>() != null;
+        k.secretCode = prefab.GetComponent<SecretCodePickup>() != null;
+        k.star = prefab.GetComponent<StarPickup>() != null;
         return k;
     }
 

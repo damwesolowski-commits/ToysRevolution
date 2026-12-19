@@ -42,7 +42,7 @@ public class GameHud : MonoBehaviour
     {
         get
         {
-            return StageFlow.Active || (Instance != null && Instance.Visible &&
+            return StageFlow.Active || StageTestBanner.Moving || (Instance != null && Instance.Visible &&
                    (Instance.armedKind != SlotKind.None || Instance.dragging || Instance.swallowClick));
         }
     }

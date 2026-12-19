@@ -5,7 +5,7 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 
 /// <summary>
-/// EDYTOR MAP W GRZE (punkty C11a i C11b). Działa w scenie „Stage”, tej samej, w której gra wczytuje etapy z plików:
+/// EDYTOR MAP W GRZE (punkty C11a–C11c). Działa w scenie „Stage”, tej samej, w której gra wczytuje etapy z plików:
 /// zamiast uruchamiać etap, wyłącza obiekty gry (logikę, trasy, panel) i zostawia samą mapę, kamerę i światło.
 /// Dzięki temu mapa w edytorze jest rysowana dokładnie tymi samymi kafelkami i obrazkami co w grze.
 ///
@@ -14,7 +14,8 @@ using UnityEngine.SceneManagement;
 ///  - MapEditor.Tools.cs    – pędzel, gumka, prostokąt, zaznaczanie i przesuwanie obiektów,
 ///  - MapEditor.Ui.cs       – pasek u góry, prawy panel z paletą, podpowiedzi,
 ///  - MapEditor.Dialogs.cs  – menu „Plik” i okna (nowa mapa, otwórz, zapisz jako, rozmiar mapy),
-///  - MapEditor.Objects.cs  – ustawienia zaznaczonego obiektu, łączenie w grupy, trasy, pola pilnowania, ukryte przedmioty.
+///  - MapEditor.Objects.cs  – ustawienia zaznaczonego obiektu, łączenie w grupy, trasy, pola pilnowania, ukryte przedmioty,
+///  - MapEditor.Stage.cs    – cele etapu i uwagi, ustawienia etapu (nazwa, początek kamery), zapis do miejsca w kampanii.
 /// Dane etapu i „Cofnij” trzyma MapModel, rysowaniem mapy zajmuje się MapEditorView, a o tym, co da się ustawić
 /// w którym obiekcie, wie MapObjects.
 /// </summary>
