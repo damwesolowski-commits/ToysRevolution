@@ -6,6 +6,7 @@ using UnityEngine;
 /// i budzi się przed wszystkimi innymi skryptami sceny: czyta plik etapu wskazany przez StageSession,
 /// maluje kafelki i przygotowuje obiekty (jeszcze nieaktywne). Resztę kończy StageLoaderLate.
 /// Scenę „Stage” tworzy skrypt edytora: Toys Revolution → Etap z pliku → Utwórz scenę etapu.
+/// W tej samej scenie działa edytor map: gdy to on ma się uruchomić (MapEditorSession), etap nie jest wczytywany.
 /// </summary>
 [UndoIgnore]
 [DefaultExecutionOrder(-20000)]   // przed wszystkim innym w scenie (AstarPath ma -10000)
@@ -25,6 +26,13 @@ public sealed class StageLoader : MonoBehaviour
         Pending = null;
         Error = null;
 
+        // edytor map: zamiast etapu uruchamia się edytor (wyłącza obiekty gry, zanim ich skrypty się obudzą)
+        if (MapEditorSession.TakeEditorRequest())
+        {
+            MapEditor.Boot(this);
+            return;
+        }
+
         string stageRef = StageSession.TakePending();
         if (stageRef == null)
         {
@@ -39,6 +47,7 @@ public sealed class StageLoader : MonoBehaviour
         }
 
         LoadedRef = stageRef;
+        bool test = MapEditorSession.IsTestStage(stageRef);   // test uruchomiony z edytora map
         string error;
         var data = StageFiles.Load(stageRef, out error);
         if (data == null) { Fail(error); return; }
@@ -50,6 +59,12 @@ public sealed class StageLoader : MonoBehaviour
         {
             Pending = StageBuilder.Prepare(data, transform, catalog);
             StageSession.SetCurrent(stageRef, data, gameObject.scene);
+            if (test)
+            {
+                // mapa zostaje w tym samym miejscu ekranu co w edytorze; pasek u góry pozwala do niego wrócić
+                MapEditorSession.ApplyTestCamera(Pending);
+                StageTestBanner.Ensure();
+            }
             if (data.world >= 0 && data.world < CampaignData.Worlds.Length && data.stage != 0)
             {
                 CampaignData.CurrentWorld = data.world;

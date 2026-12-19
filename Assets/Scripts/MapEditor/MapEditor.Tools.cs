@@ -1,0 +1,461 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+/// <summary>
+/// EDYTOR MAP – narzędzia. Mysz na mapie:
+///  - LPM z wybranym elementem stawia go (przeciągnięcie = wiele pól), bez elementu zaznacza obiekt i pozwala go przesunąć,
+///  - PPM usuwa to, co leży na wierzchu pola (przeciągnięcie = wiele pól),
+///  - środkowy przycisk przesuwa widok, kółko przybliża.
+/// Narzędzia: pędzel, gumka (LPM też usuwa), prostokąt (przeciągnięcie wypełnia albo czyści prostokąt).
+/// Jedno pociągnięcie myszą to jeden krok „Cofnij”.
+/// </summary>
+public sealed partial class MapEditor
+{
+    private enum Tool { Brush, Eraser, Rect }
+    private enum Stroke { None, Paint, Erase, RectPaint, RectErase, Move, Pan, Minimap, Scroll }
+
+    private Tool tool = Tool.Brush;
+    private MapElement held;          // element wybrany z palety (null = nic)
+    private StageObject selected;     // obiekt zaznaczony na mapie
+    private string category = "";
+
+    private Stroke stroke = Stroke.None;
+    private int strokeButton;
+    private Vector2Int strokeStart, strokeLast;
+    private bool stepOpen;
+    private Vector3 moveOrigin;
+    private bool moveBegun, pressedOnSelected;
+    private Vector2 lastMouse;
+    private float scrollGrab;
+    private bool overMap;
+    private string missingLayerWarned;
+
+    private static readonly Color HoverWhite = new Color(1f, 1f, 1f, 0.95f);
+    private static readonly Color HoverRed = new Color(0.95f, 0.3f, 0.25f, 1f);
+
+    // ------------------------------------------------------------------
+    //  Mysz
+    // ------------------------------------------------------------------
+
+    private static bool PointIn(RectTransform rt, Vector2 screen)
+    {
+        return rt != null && rt.gameObject.activeInHierarchy && RectTransformUtility.RectangleContainsScreenPoint(rt, screen, null);
+    }
+
+    private void UpdatePointer(Vector2 mouse)
+    {
+        bool inside = Application.isFocused && mouse.x >= 0f && mouse.y >= 0f && mouse.x <= Screen.width && mouse.y <= Screen.height;
+        bool overUi = !inside || PointIn(barRt, mouse) || PointIn(panelRt, mouse);
+        overMap = !overUi;
+
+        if (stroke != Stroke.None)
+        {
+            SetHover(null);
+            ContinueStroke(mouse);
+            return;
+        }
+
+        Hot hot = inside ? HotAt(mouse) : null;
+        SetHover(hot);
+
+        if (Input.GetMouseButtonDown(0))
+        {
+            if (hot != null)
+            {
+                if (hot.enabled && hot.click != null) hot.click();
+                return;
+            }
+            if (inside && minimap != null && minimap.Contains(mouse))
+            {
+                stroke = Stroke.Minimap;
+                strokeButton = 0;
+                MinimapJump(mouse);
+                return;
+            }
+            if (inside && PointIn(thumbRt, mouse))
+            {
+                stroke = Stroke.Scroll;
+                strokeButton = 0;
+                scrollGrab = CanvasY(mouse) - thumbTop;
+                return;
+            }
+            if (overMap) BeginMapStroke(0, mouse);
+            return;
+        }
+        if (Input.GetMouseButtonDown(1))
+        {
+            if (overMap) BeginMapStroke(1, mouse);
+            return;
+        }
+        if (Input.GetMouseButtonDown(2))
+        {
+            if (overMap) { stroke = Stroke.Pan; strokeButton = 2; lastMouse = mouse; }
+            return;
+        }
+
+        float wheel = Input.mouseScrollDelta.y;
+        if (inside && Mathf.Abs(wheel) > 0.001f)
+        {
+            if (PointIn(gridViewRt, mouse)) ScrollPalette(-wheel * 70f);
+            else if (overMap) ZoomAt(mouse, Mathf.Exp(-Mathf.Clamp(wheel, -3f, 3f) * 0.12f));
+        }
+    }
+
+    private void MinimapJump(Vector2 mouse)
+    {
+        Vector2 world;
+        if (minimap != null && minimap.WorldAt(mouse, out world)) SetView(world, zoom);
+    }
+
+    private void BeginMapStroke(int button, Vector2 mouse)
+    {
+        var cell = CellAt(mouse);
+        strokeButton = button;
+        strokeStart = strokeLast = cell;
+        bool erase = button == 1 || tool == Tool.Eraser;
+
+        if (tool == Tool.Rect && (erase || held != null))
+        {
+            stroke = erase ? Stroke.RectErase : Stroke.RectPaint;
+            return;
+        }
+        if (erase)
+        {
+            stroke = Stroke.Erase;
+            OpenStep("Gumka");
+            EraseTop(cell);
+            return;
+        }
+        if (held != null)
+        {
+            stroke = Stroke.Paint;
+            OpenStep(held.name);
+            Place(held, cell);
+            return;
+        }
+
+        // nic nie jest wybrane z palety: zaznaczanie i przesuwanie obiektów
+        var objs = model.ObjectsAt(cell);
+        if (objs.Count == 0) { Select(null); return; }
+        pressedOnSelected = selected != null && objs.Contains(selected);
+        if (!pressedOnSelected) Select(objs[objs.Count - 1]);
+        stroke = Stroke.Move;
+        moveOrigin = selected.position;
+        moveBegun = false;
+    }
+
+    private void ContinueStroke(Vector2 mouse)
+    {
+        var cell = CellAt(mouse);
+        switch (stroke)
+        {
+            case Stroke.Paint:
+            case Stroke.Erase:
+                if (cell != strokeLast)
+                {
+                    foreach (var c in Line(strokeLast, cell))
+                    {
+                        if (stroke == Stroke.Paint) Place(held, c);
+                        else EraseTop(c);
+                    }
+                    strokeLast = cell;
+                }
+                break;
+
+            case Stroke.RectPaint:
+            case Stroke.RectErase:
+                strokeLast = cell;
+                break;
+
+            case Stroke.Move:
+                if (cell != strokeLast && selected != null && model.InBounds(cell))
+                {
+                    if (!moveBegun)
+                    {
+                        OpenStep("Przesunięcie: " + MapElements.NameOf(selected.prefab));
+                        moveBegun = true;
+                    }
+                    var d = cell - strokeStart;
+                    model.MoveObject(selected, moveOrigin + new Vector3(d.x, d.y, 0f));
+                    strokeLast = cell;
+                }
+                break;
+
+            case Stroke.Pan:
+                MoveView(-(mouse - lastMouse) * UnitsPerPixel);
+                lastMouse = mouse;
+                break;
+
+            case Stroke.Minimap:
+                MinimapJump(mouse);
+                break;
+
+            case Stroke.Scroll:
+                DragScroll(mouse);
+                break;
+        }
+        if (!Input.GetMouseButton(strokeButton)) EndStroke(false);
+    }
+
+    /// <summary>Kończy pociągnięcie myszą. cancel = porzuć prostokąt, którego jeszcze nie wypełniono.</summary>
+    private void EndStroke(bool cancel)
+    {
+        var s = stroke;
+        stroke = Stroke.None;
+        if (s == Stroke.RectPaint || s == Stroke.RectErase)
+        {
+            if (!cancel) FillRect(strokeStart, strokeLast, s == Stroke.RectErase);
+        }
+        else if (s == Stroke.Move)
+        {
+            // klik bez przesunięcia w pole z kilkoma obiektami: zaznacz następny pod spodem
+            if (!moveBegun && !cancel && pressedOnSelected) CycleSelection(strokeStart);
+        }
+        CloseStep();
+        if (view != null) view.SetRect(false, Vector2Int.zero, Vector2Int.zero, false);
+    }
+
+    private void OpenStep(string label)
+    {
+        if (stepOpen) return;
+        model.BeginStep(label);
+        stepOpen = true;
+    }
+
+    private void CloseStep()
+    {
+        if (!stepOpen) return;
+        stepOpen = false;
+        if (model.EndStep()) RefreshAll();
+    }
+
+    /// <summary>Pola od a (bez niego) do b (z nim) po linii prostej – żeby szybki ruch myszą nie zostawiał dziur.</summary>
+    private static List<Vector2Int> Line(Vector2Int a, Vector2Int b)
+    {
+        var list = new List<Vector2Int>();
+        int dx = Mathf.Abs(b.x - a.x), dy = Mathf.Abs(b.y - a.y);
+        int sx = a.x < b.x ? 1 : -1, sy = a.y < b.y ? 1 : -1;
+        int err = dx - dy, x = a.x, y = a.y;
+        int guard = dx + dy + 2;
+        while ((x != b.x || y != b.y) && guard-- > 0)
+        {
+            int e2 = err * 2;
+            if (e2 > -dy) { err -= dy; x += sx; }
+            if (e2 < dx) { err += dx; y += sy; }
+            list.Add(new Vector2Int(x, y));
+        }
+        return list;
+    }
+
+    // ------------------------------------------------------------------
+    //  Stawianie i usuwanie
+    // ------------------------------------------------------------------
+
+    /// <summary>
+    /// Stawia element na polu. Kafelek trafia na swoją warstwę i zdejmuje z pola to, z czym się wyklucza
+    /// (np. woda zdejmuje podłogę). Obiekt zastępuje obiekt tego samego rodzaju; różne rodzaje mogą stać razem.
+    /// </summary>
+    private void Place(MapElement e, Vector2Int c)
+    {
+        if (e == null || !model.InBounds(c)) return;
+
+        if (e.isTile)
+        {
+            if (!view.HasLayer(e.layer))
+            {
+                if (missingLayerWarned != e.layer)
+                {
+                    missingLayerWarned = e.layer;
+                    Toast("W scenie „Stage” nie ma warstwy kafelków „" + e.layer + "”.", true);
+                }
+                return;
+            }
+            model.SetTile(e.layer, c, e.key);
+            if (e.clears != null)
+                foreach (string layer in e.clears) model.SetTile(layer, c, null);
+            return;
+        }
+
+        var objs = model.ObjectsAt(c);
+        for (int i = 0; i < objs.Count; i++)
+            if (objs[i].prefab == e.key) return;   // ten sam element już tu stoi
+        for (int i = objs.Count - 1; i >= 0; i--)
+        {
+            var o = objs[i];
+            var other = MapElements.Find(o.prefab);
+            if (other == null || other.group != e.group) continue;
+            if (o == selected) selected = null;
+            model.RemoveObject(o);
+        }
+        model.AddObject(e.key, MapElements.FileName(e.key), e.parent, MapModel.CellCenter(c));
+    }
+
+    /// <summary>Usuwa z pola to, co leży na wierzchu: najpierw obiekty (od najnowszego), potem kafelki od góry.</summary>
+    private bool EraseTop(Vector2Int c)
+    {
+        var objs = model.ObjectsAt(c);
+        if (objs.Count > 0)
+        {
+            var o = objs[objs.Count - 1];
+            if (o == selected) selected = null;
+            model.RemoveObject(o);
+            return true;
+        }
+        foreach (string layer in MapElements.EraseOrder)
+            if (model.GetTile(layer, c) != null) { model.SetTile(layer, c, null); return true; }
+        foreach (var l in model.Data.layers)   // warstwy spoza listy (np. z nowszej wersji gry)
+            if (l.tiles.ContainsKey(c)) { model.SetTile(l.path, c, null); return true; }
+        return false;
+    }
+
+    private void FillRect(Vector2Int a, Vector2Int b, bool erase)
+    {
+        var o = model.Origin;
+        var s = model.Size;
+        int x0 = Mathf.Max(Mathf.Min(a.x, b.x), o.x), x1 = Mathf.Min(Mathf.Max(a.x, b.x), o.x + s.x - 1);
+        int y0 = Mathf.Max(Mathf.Min(a.y, b.y), o.y), y1 = Mathf.Min(Mathf.Max(a.y, b.y), o.y + s.y - 1);
+        if (x0 > x1 || y0 > y1) return;
+        if (!erase && held == null) return;
+
+        OpenStep(erase ? "Gumka: prostokąt" : "Prostokąt: " + held.name);
+        for (int y = y0; y <= y1; y++)
+            for (int x = x0; x <= x1; x++)
+            {
+                var c = new Vector2Int(x, y);
+                if (erase) EraseTop(c);
+                else Place(held, c);
+            }
+        CloseStep();
+    }
+
+    // ------------------------------------------------------------------
+    //  Wybór narzędzia, elementu i obiektu
+    // ------------------------------------------------------------------
+
+    private void SetTool(Tool t)
+    {
+        EndStroke(false);
+        tool = t;
+        RefreshAll();
+    }
+
+    /// <summary>Wybór elementu z palety (null = odłożenie).</summary>
+    private void Hold(MapElement e)
+    {
+        EndStroke(false);
+        held = e;
+        if (e != null)
+        {
+            selected = null;
+            if (tool == Tool.Eraser) tool = Tool.Brush;
+        }
+        RefreshAll();
+    }
+
+    private void Select(StageObject o)
+    {
+        if (selected == o) return;
+        selected = o;
+        RefreshAll();
+    }
+
+    private void CycleSelection(Vector2Int cell)
+    {
+        var objs = model.ObjectsAt(cell);
+        if (objs.Count < 2) return;
+        int i = objs.IndexOf(selected);
+        Select(objs[(i - 1 + objs.Count) % objs.Count]);
+    }
+
+    private void DeleteSelected()
+    {
+        if (selected == null) return;
+        EndStroke(false);
+        var o = selected;
+        selected = null;
+        OpenStep("Usunięcie: " + MapElements.NameOf(o.prefab));
+        model.RemoveObject(o);
+        CloseStep();
+        RefreshAll();
+    }
+
+    /// <summary>Esc: przerwij rozpoczęty prostokąt, potem odłóż element, potem zdejmij zaznaczenie.</summary>
+    private void EscapeAction()
+    {
+        if (stroke != Stroke.None) { EndStroke(true); return; }
+        if (held != null) { Hold(null); return; }
+        if (selected != null) Select(null);
+    }
+
+    // ------------------------------------------------------------------
+    //  Kursor na mapie i opis pola
+    // ------------------------------------------------------------------
+
+    private void UpdateMapCursor(Vector2 mouse)
+    {
+        var cell = CellAt(mouse);
+        bool mapStroke = stroke == Stroke.Paint || stroke == Stroke.Erase || stroke == Stroke.RectPaint ||
+                         stroke == Stroke.RectErase || stroke == Stroke.Move;
+        bool show = (overMap && stroke == Stroke.None) || mapStroke;
+        bool rect = stroke == Stroke.RectPaint || stroke == Stroke.RectErase;
+        bool erasing = stroke == Stroke.Erase || stroke == Stroke.RectErase || (stroke == Stroke.None && tool == Tool.Eraser);
+
+        view.SetRect(rect, strokeStart, strokeLast, stroke == Stroke.RectErase);
+
+        if (!show || !model.InBounds(cell))
+        {
+            view.SetHover(false, cell, HoverWhite);
+            view.SetGhost(false, cell, null, Color.white, Vector3.one);
+            statusNow = show ? "Poza mapą" : "";
+            return;
+        }
+
+        view.SetHover(!rect, cell, erasing ? HoverRed : HoverWhite);
+
+        bool ghost = held != null && !erasing && stroke != Stroke.Move;
+        if (ghost)
+        {
+            Color color;
+            Vector3 scale;
+            Sprite sprite = view.IconOf(held, out color, out scale);
+            view.SetGhost(true, cell, sprite, color, scale);
+        }
+        else view.SetGhost(false, cell, null, Color.white, Vector3.one);
+
+        statusNow = Describe(cell);
+    }
+
+    /// <summary>„Pole kolumna, rząd · co tu leży” – kolumny liczone od lewej, rzędy od góry, od 1.</summary>
+    private string Describe(Vector2Int c)
+    {
+        int col = c.x - model.Origin.x + 1;
+        int row = model.Origin.y + model.Size.y - c.y;
+        string what = null;
+        var objs = model.ObjectsAt(c);
+        if (objs.Count > 0)
+        {
+            what = MapElements.NameOf(objs[objs.Count - 1].prefab);
+            if (objs.Count > 1) what += " i jeszcze " + (objs.Count - 1);
+        }
+        else
+        {
+            foreach (string layer in MapElements.EraseOrder)
+            {
+                string key = model.GetTile(layer, c);
+                if (key != null) { what = MapElements.NameOf(key); break; }
+            }
+        }
+        return "Pole " + col + ", " + row + " · " + (what ?? "puste");
+    }
+
+    private string HintNow()
+    {
+        if (stroke == Stroke.RectPaint || stroke == Stroke.RectErase) return "Puść przycisk, żeby zatwierdzić prostokąt · Esc przerywa";
+        if (tool == Tool.Eraser) return "LPM i PPM usuwają to, co leży na wierzchu pola";
+        if (tool == Tool.Rect)
+            return held != null ? "Przeciągnij LPM – prostokąt z elementu · PPM – czyszczenie · Esc odkłada element"
+                                : "Wybierz element z palety · przeciągnij PPM, żeby wyczyścić prostokąt";
+        return held != null ? "LPM stawia · PPM usuwa · Esc odkłada element"
+                            : "LPM zaznacza i przesuwa obiekt · PPM usuwa · wybierz element z palety";
+    }
+}

@@ -11,7 +11,6 @@ using UnityEngine.UI;
 /// </summary>
 public class MainMenu : MonoBehaviour
 {
-    public const string EditorSceneName = "MapEditor";
     public const string SceneName = "MainMenu";
 
     /// <summary>Ustawiane przy powrocie z etapu: menu od razu pokazuje wybór etapu tej krainy (-1 = zwykłe menu główne).</summary>
@@ -40,6 +39,7 @@ public class MainMenu : MonoBehaviour
     private void Awake()
     {
         Time.timeScale = 1f;
+        MapEditorSession.EndTest();   // wyjście do menu kończy test etapu z edytora map
         if (Camera.main == null)
         {
             var cam = new GameObject("Main Camera", typeof(Camera)).GetComponent<Camera>();
@@ -206,12 +206,13 @@ public class MainMenu : MonoBehaviour
 
     private void OpenEditor()
     {
-        if (!Application.CanStreamedLevelBeLoaded(EditorSceneName))
+        // edytor działa w scenie „Stage” – tej samej, w której gra wczytuje etapy z plików
+        if (!MapEditorSession.CanOpen)
         {
-            Toast("Edytor map jest jeszcze w przygotowaniu.");
+            Toast("Edytor map potrzebuje sceny „Stage” (Unity: Toys Revolution → Etap z pliku → Utwórz scenę etapu).");
             return;
         }
-        SceneManager.LoadScene(EditorSceneName);
+        MapEditorSession.Open();
     }
 
     private void Quit()

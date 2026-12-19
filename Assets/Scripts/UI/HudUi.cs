@@ -170,11 +170,20 @@ public static class HudUi
             new float[] { 15,14, 20,9, 15,4 },
             new float[] { 20,9, 11,9, 8,9.8f, 5.8f,12, 5,15, 5.8f,18, 8,20.2f, 11,21, 14,21 } } },
         { "check", new[] { new float[] { 5,12.5f, 10,17.5f, 19,7 } } },
+        // edytor map
+        { "brush", new[] { new float[] { 4,20, 5,16, 16,5, 19,8, 8,19, 4,20 }, new float[] { 13.5f,7.5f, 16.5f,10.5f } } },
+        { "eraser", new[] { new float[] { 4,15, 12,7, 19,14, 13,20, 9,20, 4,15 }, new float[] { 8,11, 15,18 }, new float[] { 13,20, 20,20 } } },
+        { "rect", new[] { new float[] { 4,6, 20,6, 20,18, 4,18, 4,6 } } },
+        { "play", new[] { new float[] { 7,4, 20,12, 7,20, 7,4 } } },
+        { "down", new[] { new float[] { 6,9, 12,15, 18,9 } } },
+        { "left", new[] { new float[] { 15,6, 9,12, 15,18 } } },
+        { "right", new[] { new float[] { 9,6, 15,12, 9,18 } } },
         { "star", new[] { new float[] {
             12,3.5f, 14.6f,8.9f, 20.5f,9.7f, 16.2f,13.8f, 17.2f,19.7f, 12,16.9f, 6.8f,19.7f, 7.8f,13.8f, 3.5f,9.7f, 9.4f,8.9f, 12,3.5f } } },
     };
 
-    /// <summary>Ikona liniowa (biała – kolor nadaje Image.color). Nazwy: map, flag, arrow, bag, doc, undo, redo, check, star.</summary>
+    /// <summary>Ikona liniowa (biała – kolor nadaje Image.color). Nazwy: map, flag, arrow, bag, doc, undo, redo, check, star,
+    /// brush, eraser, rect, play, down, left, right.</summary>
     public static Sprite Icon(string name, float stroke = 2.2f)
     {
         string key = name + "|" + stroke;

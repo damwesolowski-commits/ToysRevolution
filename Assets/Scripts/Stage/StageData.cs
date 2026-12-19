@@ -34,6 +34,8 @@ public sealed class StageData
     public bool hasCamera;
     public Vector2 cameraPosition;
     public float cameraZoom;
+    /// <summary>Początek kamery wyliczany przez edytor map przy każdym zapisie (środek na pierwszym żołnierzu), a nie ustawiony ręcznie.</summary>
+    public bool cameraAuto;
 
     /// <summary>Numer dla następnego nowego obiektu (numery nie są używane ponownie).</summary>
     public int nextId = 1;
@@ -76,7 +78,11 @@ public sealed class StageData
             "origin", V2I(origin),
             "size", V2I(size));
         if (hasCamera)
-            root["camera"] = StageJson.Obj("position", StageJson.Arr(cameraPosition.x, cameraPosition.y), "zoom", cameraZoom);
+        {
+            var cam = StageJson.Obj("position", StageJson.Arr(cameraPosition.x, cameraPosition.y), "zoom", cameraZoom);
+            if (cameraAuto) cam["auto"] = true;
+            root["camera"] = cam;
+        }
         root["nextId"] = nextId;
 
         var jl = new List<object>();
@@ -203,6 +209,7 @@ public sealed class StageData
             var p = StageJson.AsList(StageJson.Get(cam, "position"));
             if (p != null && p.Count >= 2) s.cameraPosition = new Vector2(StageJson.ToFloat(p[0]), StageJson.ToFloat(p[1]));
             s.cameraZoom = StageJson.GetFloat(cam, "zoom", 5f);
+            s.cameraAuto = StageJson.GetBool(cam, "auto");
         }
 
         var jl = StageJson.AsList(StageJson.Get(root, "layers"));

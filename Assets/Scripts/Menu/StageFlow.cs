@@ -157,6 +157,15 @@ public class StageFlow : MonoBehaviour
         if (!string.IsNullOrEmpty(note)) lines.Add(note);
 
         var actions = new List<KeyValuePair<string, Action>>();
+        if (MapEditorSession.Testing)
+        {
+            // test z edytora map: bez zapisu gry, za to z powrotem do edytora
+            actions.Add(new KeyValuePair<string, Action>("Wznów test", Resume));
+            actions.Add(new KeyValuePair<string, Action>("Zacznij od nowa", () => Load(w, s)));
+            actions.Add(new KeyValuePair<string, Action>("Wróć do edytora", MapEditorSession.ReturnToEditor));
+            BuildScreen("Pauza", HudUi.Ink, TestTitle(), lines, actions);
+            return;
+        }
         actions.Add(new KeyValuePair<string, Action>("Wznów grę", Resume));
         actions.Add(new KeyValuePair<string, Action>("Zapisz grę", OpenSave));
         actions.Add(new KeyValuePair<string, Action>("Wczytaj grę", () => SaveLoadPanel.Open(SaveLoadPanel.Mode.Load)));
@@ -164,6 +173,14 @@ public class StageFlow : MonoBehaviour
         actions.Add(new KeyValuePair<string, Action>("Menu główne", GoToMenu));
 
         BuildScreen("Pauza", HudUi.Ink, CampaignData.StageTitle(w, s), lines, actions);
+    }
+
+    /// <summary>Podtytuł ekranów w teście etapu z edytora map.</summary>
+    private static string TestTitle()
+    {
+        var d = StageSession.Current;
+        string name = d != null && !string.IsNullOrEmpty(d.name) ? d.name : "Etap";
+        return name + " – test z edytora";
     }
 
     private void OpenSave()
@@ -203,7 +220,8 @@ public class StageFlow : MonoBehaviour
     {
         state = State.Won;
         int w = CampaignData.CurrentWorld, s = CampaignData.CurrentStage;
-        bool unlockedSecret = CampaignData.RecordStageResult(w, s, g.StarsFound, g.SecretCodeDelivered);
+        bool test = MapEditorSession.Testing;   // test z edytora map nie zapisuje wyniku w kampanii
+        bool unlockedSecret = !test && CampaignData.RecordStageResult(w, s, g.StarsFound, g.SecretCodeDelivered);
 
         var lines = new List<string>();
         lines.Add("Kawałki mapy: " + g.MapPiecesDelivered + " / " + g.MapPiecesTotal);
@@ -212,6 +230,13 @@ public class StageFlow : MonoBehaviour
         if (unlockedSecret) lines.Add("Odblokowano tajny etap tej krainy!");
 
         var actions = new List<KeyValuePair<string, Action>>();
+        if (test)
+        {
+            actions.Add(new KeyValuePair<string, Action>("Wróć do edytora", MapEditorSession.ReturnToEditor));
+            actions.Add(new KeyValuePair<string, Action>("Zagraj ponownie", () => Load(w, s)));
+            BuildScreen("Etap ukończony!", HudUi.Green, TestTitle(), lines, actions);
+            return;
+        }
         if (CampaignData.TryGetNext(w, s, out int nw, out int ns) && CampaignData.IsWorldUnlocked(nw)
             && StageSession.CanStartCampaign(nw, ns))
         {
@@ -232,6 +257,13 @@ public class StageFlow : MonoBehaviour
 
         var actions = new List<KeyValuePair<string, Action>>();
         if (GameHistory.CanUndo) actions.Add(new KeyValuePair<string, Action>("Cofnij ruch", UndoLoss));
+        if (MapEditorSession.Testing)
+        {
+            actions.Add(new KeyValuePair<string, Action>("Zacznij od nowa", () => Load(w, s)));
+            actions.Add(new KeyValuePair<string, Action>("Wróć do edytora", MapEditorSession.ReturnToEditor));
+            BuildScreen("Porażka", HudUi.HpRed, TestTitle(), new List<string> { "Wszyscy żołnierze polegli." }, actions);
+            return;
+        }
         if (SaveSystem.List().Count > 0)
             actions.Add(new KeyValuePair<string, Action>("Wczytaj grę", () => SaveLoadPanel.Open(SaveLoadPanel.Mode.Load)));
         actions.Add(new KeyValuePair<string, Action>("Zacznij od nowa", () => Load(w, s)));

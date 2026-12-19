@@ -50,6 +50,8 @@ public sealed partial class GameHistory
         reason = null;
         var h = instance;
         if (h == null) { reason = "Zapisać można tylko w trakcie etapu."; return false; }
+        // test z edytora map gra na pliku roboczym, który zmienia się przy każdym teście – zapis gry by do niego nie pasował
+        if (MapEditorSession.Testing) { reason = "W teście etapu z edytora gry się nie zapisuje."; return false; }
         if (h.restoring) { reason = "Poczekaj chwilę i spróbuj ponownie."; return false; }
         if (StageDone) { reason = "Etap jest już ukończony."; return false; }
         return true;
