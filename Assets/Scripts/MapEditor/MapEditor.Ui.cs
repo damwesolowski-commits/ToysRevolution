@@ -33,6 +33,7 @@ public sealed partial class MapEditor
         public Color normal, hover;
         public bool enabled = true;
         public string tip;
+        public object tag;               // pole z liczbą: jego nazwa (klik w nie zaczyna wpisywanie)
     }
 
     private sealed class PaletteCell
@@ -67,11 +68,7 @@ public sealed partial class MapEditor
     private Hot categoryHot;
     private float gridH, contentH, scroll, thumbTop, thumbH;
 
-    // dół panelu
-    private Text bottomCaption, bottomName, bottomSub, bottomInfo;
-    private Image bottomIcon;
-    private GameObject bottomIconBox;
-    private Hot bottomHot;
+    // dół panelu (budowany w MapEditor.Objects.cs)
     private Vector2Int shownSelectedCell;
 
     // podpowiedzi i komunikaty
@@ -96,6 +93,8 @@ public sealed partial class MapEditor
         if (canvasGo != null) { canvasGo.SetActive(false); Destroy(canvasGo); }
         mainHots.Clear();
         paletteHots.Clear();
+        bottomHots.Clear();
+        typeLabel = null;
         cells.Clear();
         popupHots.Clear();
         dialogHots.Clear();
@@ -265,7 +264,7 @@ public sealed partial class MapEditor
 
     private Hot HotAt(Vector2 mouse)
     {
-        return HotIn(paletteHots, mouse) ?? HotIn(mainHots, mouse);
+        return HotIn(paletteHots, mouse) ?? HotIn(bottomHots, mouse) ?? HotIn(mainHots, mouse);
     }
 
     private void SetHover(Hot h)
@@ -461,7 +460,7 @@ public sealed partial class MapEditor
         var chev = HudUi.Img("Chevron", categoryHot.rt, HudUi.Icon("down", 3f), HudUi.Ink);
         HudUi.Place(chev, cw - 14f - 18f, 13f, 18f, 18f);
 
-        gridH = RefHeight - BottomH - 5f - GridTop - 10f;
+        gridH = Mathf.Max(60f, RefHeight - bottomH - 5f - GridTop - 10f);
         gridViewRt = HudUi.Node("PaletteView", contentRt);
         HudUi.Place(gridViewRt, 14f, GridTop, cw, gridH);
         gridViewRt.gameObject.AddComponent<RectMask2D>();
@@ -470,94 +469,16 @@ public sealed partial class MapEditor
         HudUi.Place(trackRt, cw - ScrollW, 0f, ScrollW, gridH);
         thumbRt = HudUi.RoundBox("Thumb", gridViewRt, HudUi.InkA(0.55f), 4).rectTransform;
 
-        // dół: zaznaczony obiekt albo wybrany element
-        float by = RefHeight - BottomH;
+        // dół: zaznaczony obiekt z ustawieniami albo wybrany element (zawartość buduje RefreshBottom)
+        float by = RefHeight - bottomH;
         var div2 = HudUi.Img("Divider2", contentRt, null, HudUi.Ink);
-        HudUi.Place(div2, 0f, by - 5f, ContentW, 5f);
+        div2Rt = div2.rectTransform;
+        HudUi.Place(div2Rt, 0f, by - 5f, ContentW, 5f);
         var bottom = HudUi.Img("Bottom", contentRt, null, HudUi.PanelDark);
-        HudUi.Place(bottom, 0f, by, ContentW, BottomH);
-        var b = bottom.transform;
-
-        bottomCaption = HudUi.Label("Caption", b, "", 12, HudUi.LabelBrown);
-        HudUi.Place(bottomCaption.rectTransform, 14f, 10f, cw, 18f);
-
-        Image iconFill;
-        var iconBox = HudUi.BorderBox("IconBox", b, HudUi.Cream, HudUi.Ink, 3, 10, out iconFill);
-        HudUi.Place(iconBox, 14f, 32f, 46f, 46f);
-        bottomIconBox = iconBox.gameObject;
-        bottomIcon = HudUi.Img("Icon", iconFill.transform, null, Color.white);
-        bottomIcon.preserveAspect = true;
-        HudUi.Stretch(bottomIcon.rectTransform, 4f, 4f, 4f, 4f);
-
-        bottomName = HudUi.Label("Name", b, "", 18, HudUi.Ink);
-        HudUi.Place(bottomName.rectTransform, 70f, 32f, ContentW - 84f, 24f);
-        bottomSub = HudUi.Label("Sub", b, "", 13, HudUi.LabelBrown);
-        HudUi.Place(bottomSub.rectTransform, 70f, 57f, ContentW - 84f, 20f);
-
-        bottomInfo = HudUi.Label("Info", b, "", 13, HudUi.LabelBrown, TextAnchor.UpperLeft, false);
-        bottomInfo.horizontalOverflow = HorizontalWrapMode.Wrap;
-        bottomInfo.verticalOverflow = VerticalWrapMode.Truncate;
-        HudUi.Place(bottomInfo.rectTransform, 14f, 84f, cw, 40f);
-
-        bottomHot = Button("BottomAction", b, 14f, BottomH - 12f - 40f, cw, 40f, "Usuń obiekt", 16, HudUi.Cream, HudUi.Ink, BottomAction);
-    }
-
-    private void BottomAction()
-    {
-        if (selected != null) DeleteSelected();
-        else if (held != null) Hold(null);
-    }
-
-    private void RefreshBottom()
-    {
-        if (bottomCaption == null) return;
-        Sprite sprite = null;
-        Color color = Color.white;
-        string button = null;
-
-        if (selected != null)
-        {
-            var c = MapModel.CellOf(selected.position);
-            shownSelectedCell = c;
-            bottomCaption.text = "ZAZNACZONY OBIEKT";
-            FitText(bottomName, MapElements.NameOf(selected.prefab), ContentW - 84f);
-            bottomSub.text = "pole " + (c.x - model.Origin.x + 1) + ", " + (model.Origin.y + model.Size.y - c.y) + " · nr " + selected.id;
-            bottomInfo.text = "Przeciągnij, żeby przesunąć. Ustawienia i połączenia obiektów dojdą w następnym kroku.";
-            sprite = view.IconOf(MapElements.Find(selected.prefab), out color);
-            button = "Usuń obiekt (Delete)";
-        }
-        else if (held != null)
-        {
-            bottomCaption.text = "WYBRANY ELEMENT";
-            FitText(bottomName, held.name, ContentW - 84f);
-            bottomSub.text = held.isTile ? "kafelek · " + MapElements.LayerName(held.layer) : "obiekt";
-            bottomInfo.text = tool == Tool.Rect
-                ? "Przeciągnij po mapie, żeby wypełnić prostokąt."
-                : "Klikaj albo przeciągaj po mapie, żeby stawiać.";
-            sprite = view.IconOf(held, out color);
-            button = "Odłóż element (Esc)";
-        }
-        else
-        {
-            bottomCaption.text = "NIC NIE WYBRANO";
-            bottomName.text = "";
-            bottomSub.text = "";
-            bottomInfo.text = "";
-        }
-
-        bool any = selected != null || held != null;
-        bottomIconBox.SetActive(any);
-        bottomIcon.sprite = sprite;
-        bottomIcon.color = sprite != null ? color : Color.clear;
-        if (!any)
-        {
-            // bez ikony tekst zajmuje jej miejsce
-            bottomInfo.text = "Wybierz element z palety, żeby go stawiać, albo kliknij obiekt na mapie, żeby go zaznaczyć.";
-        }
-        HudUi.Place(bottomInfo.rectTransform, 14f, any ? 84f : 34f, ContentW - 28f, any ? 40f : 80f);
-
-        bottomHot.rt.gameObject.SetActive(button != null);
-        if (button != null && bottomHot.label != null) bottomHot.label.text = button;
+        bottomRt = bottom.rectTransform;
+        HudUi.Place(bottomRt, 0f, by, ContentW, bottomH);
+        bottomBody = HudUi.Node("Body", bottomRt);
+        HudUi.Stretch(bottomBody);
     }
 
     // ------------------------------------------------------------------
@@ -835,6 +756,7 @@ public sealed partial class MapEditor
         RefreshTools();
         RefreshPaletteSelection();
         RefreshBottom();
+        RefreshMarks();
     }
 
     /// <summary>Koniec klatki: to, co zmienia się samo (stan Cofnij / Ponów, nazwa, opis pola), i minimapa.</summary>

@@ -5,7 +5,7 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 
 /// <summary>
-/// EDYTOR MAP W GRZE (szkielet – punkt C11a). Działa w scenie „Stage”, tej samej, w której gra wczytuje etapy z plików:
+/// EDYTOR MAP W GRZE (punkty C11a i C11b). Działa w scenie „Stage”, tej samej, w której gra wczytuje etapy z plików:
 /// zamiast uruchamiać etap, wyłącza obiekty gry (logikę, trasy, panel) i zostawia samą mapę, kamerę i światło.
 /// Dzięki temu mapa w edytorze jest rysowana dokładnie tymi samymi kafelkami i obrazkami co w grze.
 ///
@@ -13,8 +13,10 @@ using UnityEngine.SceneManagement;
 ///  - MapEditor.cs          – start, kamera, skróty, pliki etapów, test,
 ///  - MapEditor.Tools.cs    – pędzel, gumka, prostokąt, zaznaczanie i przesuwanie obiektów,
 ///  - MapEditor.Ui.cs       – pasek u góry, prawy panel z paletą, podpowiedzi,
-///  - MapEditor.Dialogs.cs  – menu „Plik” i okna (nowa mapa, otwórz, zapisz jako, rozmiar mapy).
-/// Dane etapu i „Cofnij” trzyma MapModel, rysowaniem mapy zajmuje się MapEditorView.
+///  - MapEditor.Dialogs.cs  – menu „Plik” i okna (nowa mapa, otwórz, zapisz jako, rozmiar mapy),
+///  - MapEditor.Objects.cs  – ustawienia zaznaczonego obiektu, łączenie w grupy, trasy, pola pilnowania, ukryte przedmioty.
+/// Dane etapu i „Cofnij” trzyma MapModel, rysowaniem mapy zajmuje się MapEditorView, a o tym, co da się ustawić
+/// w którym obiekcie, wie MapObjects.
 /// </summary>
 [UndoIgnore]
 [DefaultExecutionOrder(900)]   // po panelu gry (który w edytorze tylko przywraca kamerze cały ekran)
@@ -117,6 +119,7 @@ public sealed partial class MapEditor : MonoBehaviour
             return;
         }
         MapElements.Build(catalog);
+        MapObjects.Build(catalog);
         view = new MapEditorView(index, cam, catalog, transform);
 
         // etap: ten sprzed testu, ostatnio otwarty plik albo nowa mapa
@@ -219,7 +222,8 @@ public sealed partial class MapEditor : MonoBehaviour
             return;
         }
 
-        HandleShortcuts();
+        if (mode != Mode.None && selected == null) { mode = Mode.None; dragPoint = -1; }
+        if (!UpdateTyping()) HandleShortcuts();   // gdy w panelu wpisywana jest liczba, klawiatura należy do niej
         if (leaving) return;
         if (dialogBuilder != null || popupRoot != null) { EndFrame(mouse, true); return; }
 
@@ -235,6 +239,7 @@ public sealed partial class MapEditor : MonoBehaviour
         if (!ready || leaving) return;
         ApplyCameraRect();   // panel gry (jeśli istnieje) co klatkę oddaje kamerze cały ekran – edytor ma ostatnie słowo
         view.UpdateBorder();
+        view.UpdateMarks();
         view.SetSelection(selected != null, selected != null ? MapModel.CellOf(selected.position) : Vector2Int.zero);
         SaveSession();
     }
@@ -342,7 +347,7 @@ public sealed partial class MapEditor : MonoBehaviour
     {
         if (!Application.isFocused) { edgeSince = -1f; return; }
         float dt = Time.unscaledDeltaTime;
-        bool ctrl = CtrlHeld;
+        bool ctrl = CtrlHeld || typeId != null;   // przy wpisywaniu liczby litery i cyfry nie ruszają mapy
 
         // klawisze
         Vector2 dir = Vector2.zero;
@@ -408,6 +413,7 @@ public sealed partial class MapEditor : MonoBehaviour
         }
 
         if (Input.GetKeyDown(KeyCode.Escape)) { EscapeAction(); return; }
+        if (mode != Mode.None && (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter))) { ExitMode(); return; }
         if (Input.GetKeyDown(KeyCode.Tab)) { StartTest(); return; }
         if (Input.GetKeyDown(KeyCode.Delete) || Input.GetKeyDown(KeyCode.Backspace)) { DeleteSelected(); return; }
         if (Input.GetKeyDown(KeyCode.B)) SetTool(Tool.Brush);
@@ -436,6 +442,8 @@ public sealed partial class MapEditor : MonoBehaviour
     private void AfterHistory(string what, string label)
     {
         if (selected != null && !model.Data.objects.Contains(selected)) selected = null;
+        if (selected == null) mode = Mode.None;
+        dragPoint = -1;
         SetView(cam.transform.position, zoom);   // po cofnięciu zmiany rozmiaru widok ma zostać nad mapą
         Toast(string.IsNullOrEmpty(label) ? what + "." : what + ": " + label);
         RefreshAll();
@@ -453,7 +461,9 @@ public sealed partial class MapEditor : MonoBehaviour
     private void SetModel(MapModel m)
     {
         EndStroke(false);
+        typeId = null;
         selected = null;
+        mode = Mode.None;
         model = m;
         MapEditorSession.Model = m;
         view.Bind(m);

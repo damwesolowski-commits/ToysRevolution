@@ -36,6 +36,7 @@ public sealed partial class MapEditor
         popupRoot = rootRt.gameObject;
 
         float h = items.Count * rowH + 12f;
+        y = Mathf.Max(8f, Mathf.Min(y, RefHeight - 14f - h));   // długa lista (np. bronie) nie wychodzi poza ekran
         var shadow = HudUi.RoundBox("Shadow", rootRt, new Color(0f, 0f, 0f, 0.25f), 12);
         HudUi.Place(shadow, x, y + 6f, w, h);
         Image fill;

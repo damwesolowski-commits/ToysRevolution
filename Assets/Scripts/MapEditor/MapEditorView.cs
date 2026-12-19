@@ -9,7 +9,7 @@ using UnityEngine.Tilemaps;
 /// jak w grze, ale nic się na niej nie dzieje. Do tego znaczniki edytora: siatka, ramka mapy, ramka pola
 /// pod kursorem, zaznaczenie, podgląd prostokąta i półprzezroczysty podgląd stawianego elementu.
 /// </summary>
-public sealed class MapEditorView
+public sealed partial class MapEditorView
 {
     private const int OverlayLayer = 5;          // warstwa „UI” – minimapa jej nie rysuje
     private const string OverlaySorting = "UI";
@@ -24,6 +24,17 @@ public sealed class MapEditorView
     private readonly Dictionary<string, Color> iconColor = new Dictionary<string, Color>();
     private readonly Dictionary<string, Vector3> iconScale = new Dictionary<string, Vector3>();
     private readonly HashSet<string> missing = new HashSet<string>();
+    private readonly Dictionary<StageObject, ObjectInfo> infos = new Dictionary<StageObject, ObjectInfo>();
+
+    /// <summary>To, czego o obiekcie nie widać w samych ustawieniach: punkty trasy i narożniki pola pilnowania
+    /// (położenia względem obiektu – tak jak policzy je gra po wczytaniu etapu).</summary>
+    public sealed class ObjectInfo
+    {
+        public Vector2 start;                                   // początek trasy (istota startuje z pierwszego punktu)
+        public readonly List<Vector2> route = new List<Vector2>();   // kolejne punkty po początku
+        public bool hasGuard;
+        public Vector2 cornerA, cornerB;
+    }
 
     private MapModel model;
     private Transform root, previewRoot, overlayRoot;
@@ -71,6 +82,7 @@ public sealed class MapEditorView
         scratch = scratchGo.GetComponent<Tilemap>();
 
         BuildOverlay();
+        BuildMarks();
     }
 
     private Transform AnyGrid()
@@ -105,6 +117,8 @@ public sealed class MapEditorView
             model.ObjectAdded -= OnAdded;
             model.ObjectRemoved -= OnRemoved;
             model.ObjectMoved -= OnMoved;
+            model.ObjectChanged -= OnChanged;
+            model.HiddenChanged -= OnHidden;
             model.BoundsChanged -= OnBounds;
         }
         model = m;
@@ -114,6 +128,8 @@ public sealed class MapEditorView
             model.ObjectAdded += OnAdded;
             model.ObjectRemoved += OnRemoved;
             model.ObjectMoved += OnMoved;
+            model.ObjectChanged += OnChanged;
+            model.HiddenChanged += OnHidden;
             model.BoundsChanged += OnBounds;
         }
         if (model != null && root != null) Rebuild();
@@ -125,6 +141,8 @@ public sealed class MapEditorView
         foreach (var tm in tilemaps.Values) if (tm != null) tm.ClearAllTiles();
         foreach (var p in previews.Values) if (p != null) UnityEngine.Object.Destroy(p);
         previews.Clear();
+        infos.Clear();
+        ClearHidden();
         if (model == null) return;
 
         foreach (var layer in model.Data.layers)
@@ -150,6 +168,7 @@ public sealed class MapEditorView
             if (n > 0) tm.SetTiles(pos, tiles);
         }
         foreach (var o in model.Data.objects) OnAdded(o);
+        foreach (var h in model.Data.hidden) OnHidden(h.cell);
         OnBounds();
     }
 
@@ -181,10 +200,26 @@ public sealed class MapEditorView
 
     private void OnRemoved(StageObject o)
     {
+        infos.Remove(o);
         GameObject p;
         if (!previews.TryGetValue(o, out p)) return;
         previews.Remove(o);
         if (p != null) UnityEngine.Object.Destroy(p);
+    }
+
+    /// <summary>Zmieniły się ustawienia albo podobiekty: podobizna powstaje od nowa.</summary>
+    private void OnChanged(StageObject o)
+    {
+        if (!previews.ContainsKey(o)) return;
+        OnRemoved(o);
+        OnAdded(o);
+    }
+
+    /// <summary>Trasa i pole pilnowania obiektu (null, gdy obiekt ich nie ma albo nie ma go na mapie).</summary>
+    public ObjectInfo InfoOf(StageObject o)
+    {
+        ObjectInfo i;
+        return o != null && infos.TryGetValue(o, out i) ? i : null;
     }
 
     private void OnMoved(StageObject o)
@@ -229,11 +264,14 @@ public sealed class MapEditorView
                 var ctx = new StageCodec.Context { catalog = catalog, findInScene = FindInScene };
                 StageCodec.Apply(inst, o, ctx);
                 foreach (var ai in inst.GetComponentsInChildren<EnemyAI>(true)) ai.ApplyTypeSprite();
+                Dress(inst);
+                var info = Probe(inst);
+                if (info != null) infos[o] = info;
 
                 foreach (var sr in inst.GetComponentsInChildren<SpriteRenderer>(true))
                 {
                     if (sr == null || !sr.enabled || sr.sprite == null || !ActiveWithin(sr.transform, inst.transform)) continue;
-                    if (IsUnitBar(sr.transform, inst.transform)) continue;
+                    if (IsUnitBar(sr.transform, inst.transform) || IsEditMarker(sr.transform, inst.transform)) continue;
                     var g = new GameObject(sr.name);
                     g.transform.SetParent(p.transform, false);
                     g.transform.position = sr.transform.position;
@@ -276,6 +314,135 @@ public sealed class MapEditorView
             sr.sortingOrder = 10;
         }
         return p;
+    }
+
+    /// <summary>
+    /// Podobizna ma wyglądać tak, jak obiekt na początku etapu. W grze robią to skrypty obiektu przy starcie;
+    /// tutaj skrypty się nie budzą, więc to, co zależy od ustawień (schowany klocek, licznik na przycisku,
+    /// kierunek strzałki, ikona zawartości pudełka, broń w ręku), ustawiamy sami.
+    /// </summary>
+    private static void Dress(GameObject inst)
+    {
+        var body = inst.GetComponent<SpriteRenderer>();
+
+        var block = inst.GetComponent<ColorBlock>();
+        if (block != null && body != null)
+        {
+            bool extended = block is PinkPurpleBlockExtended || (!(block is PinkPurpleBlockHidden) && block.isExtendedAtStart);
+            var s = extended ? block.extendedSprite : block.hiddenSprite;
+            if (s != null) body.sprite = s;
+            else if (!extended)
+            {
+                // schowany klocek bez własnego obrazka (most) – w edytorze widać go jako cień
+                if (block.extendedSprite != null) body.sprite = block.extendedSprite;
+                var c = body.color;
+                body.color = new Color(c.r, c.g, c.b, 0.35f);
+            }
+        }
+
+        var brown = inst.GetComponent<BrownButton>();
+        if (brown != null && body != null && brown.idleSprites != null && brown.idleSprites.Length > 0)
+        {
+            var s = brown.idleSprites[Mathf.Clamp(brown.maxClicks, 0, brown.idleSprites.Length - 1)];
+            if (s != null) body.sprite = s;
+        }
+
+        var gray = inst.GetComponent<GrayButton>();
+        if (gray != null && body != null && gray.multiIdleSprites != null)
+        {
+            int i = Mathf.Clamp(gray.requiredPlayers - 2, 0, 4);
+            if (i < gray.multiIdleSprites.Length && gray.multiIdleSprites[i] != null) body.sprite = gray.multiIdleSprites[i];
+        }
+
+        var sideArrow = inst.GetComponent<YellowArrowRightLeft>();
+        if (sideArrow != null && body != null)
+        {
+            var s = sideArrow.pointingAtStart == YellowArrowRightLeft.StartDirection.Right ? sideArrow.rightSprite : sideArrow.leftSprite;
+            if (s != null) body.sprite = s;
+        }
+        var upArrow = inst.GetComponent<YellowArrowUpDown>();
+        if (upArrow != null && body != null)
+        {
+            var s = upArrow.pointingAtStart == YellowArrowUpDown.StartDirection.Up ? upArrow.upSprite : upArrow.downSprite;
+            if (s != null) body.sprite = s;
+        }
+
+        var itemButton = inst.GetComponent<ItemButton>();
+        if (itemButton != null) itemButton.RefreshIcon();
+
+        // ikona zawartości pudełka i broni w ręku jednostki – mały znaczek w rogu pola
+        Sprite icon = null;
+        var box = inst.GetComponent<BoxPickup>();
+        if (box != null) icon = box.weapon != null ? box.weapon.icon : box.item != null ? box.item.icon : null;
+        var inventory = inst.GetComponent<UnitInventory>();
+        if (inventory != null && inventory.EquippedWeapon != null) icon = inventory.EquippedWeapon.icon;
+        if (icon != null)
+        {
+            bool unit = inventory != null;
+            var g = new GameObject("EditorContentIcon");
+            g.transform.SetParent(inst.transform, false);
+            g.transform.localPosition = unit ? new Vector3(0.3f, -0.3f, 0f) : new Vector3(0f, 0.02f, 0f);
+            float size = Mathf.Max(icon.bounds.size.x, icon.bounds.size.y);
+            float want = unit ? 0.4f : 0.42f;
+            Vector3 parentScale = inst.transform.lossyScale;
+            float ps = Mathf.Max(0.001f, Mathf.Abs(parentScale.x));
+            g.transform.localScale = Vector3.one * ((size > 0.001f ? want / size : 1f) / ps);
+            var sr = g.AddComponent<SpriteRenderer>();
+            sr.sprite = icon;
+            sr.sortingLayerName = OverlaySorting;
+            sr.sortingOrder = 20;
+        }
+    }
+
+    /// <summary>Czyta z gotowego obiektu punkty trasy i narożniki pola pilnowania – tymi samymi drogami co gra.</summary>
+    private static ObjectInfo Probe(GameObject inst)
+    {
+        var t = inst.transform;
+        Vector3 origin = t.position;
+        ObjectInfo info = null;
+
+        var creature = inst.GetComponent<KillerCreature>();
+        if (creature != null)
+        {
+            var route = creature.routeRoot != null ? creature.routeRoot : t.Find("Route");
+            if (route != null && route != t)
+            {
+                info = new ObjectInfo();
+                for (int i = 0; i < route.childCount; i++)
+                {
+                    Vector2 p = route.GetChild(i).position - origin;
+                    if (i == 0) info.start = p;
+                    else info.route.Add(p);
+                }
+            }
+        }
+
+        var enemy = inst.GetComponent<EnemyAI>();
+        if (enemy != null)
+        {
+            info = info ?? new ObjectInfo();
+            var patrol = enemy.patrolRoot != null ? enemy.patrolRoot : t.Find("PatrolPoints");
+            if (patrol != null && patrol != t)
+                for (int i = 0; i < patrol.childCount; i++) info.route.Add(patrol.GetChild(i).position - origin);
+
+            var a = enemy.guardCornerA != null ? enemy.guardCornerA : t.Find("GuardArea/Corner A");
+            var b = enemy.guardCornerB != null ? enemy.guardCornerB : t.Find("GuardArea/Corner B");
+            if (enemy.type == EnemyType.Guard && a != null && b != null)
+            {
+                info.hasGuard = true;
+                info.cornerA = a.position - origin;
+                info.cornerB = b.position - origin;
+            }
+        }
+        return info;
+    }
+
+    /// <summary>Znaczniki punktów trasy i narożników pola pilnowania – edytor rysuje je sam (linie, numery, ramka).</summary>
+    private static bool IsEditMarker(Transform t, Transform top)
+    {
+        for (var cur = t; cur != null && cur != top; cur = cur.parent)
+            if (cur.name == "PatrolPoints" || cur.name == "GuardArea" || cur.name == "Route") return true;
+        return false;
     }
 
     private static bool ActiveWithin(Transform t, Transform top)

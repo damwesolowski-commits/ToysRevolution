@@ -8,11 +8,13 @@ using UnityEngine;
 ///  - środkowy przycisk przesuwa widok, kółko przybliża.
 /// Narzędzia: pędzel, gumka (LPM też usuwa), prostokąt (przeciągnięcie wypełnia albo czyści prostokąt).
 /// Jedno pociągnięcie myszą to jeden krok „Cofnij”.
+/// Gdy trwa tryb zaznaczonego obiektu (łączenie, trasa, pole pilnowania, zmiany kafelków), mysz na mapie
+/// obsługuje MapEditor.Objects.cs.
 /// </summary>
 public sealed partial class MapEditor
 {
     private enum Tool { Brush, Eraser, Rect }
-    private enum Stroke { None, Paint, Erase, RectPaint, RectErase, Move, Pan, Minimap, Scroll }
+    private enum Stroke { None, Paint, Erase, RectPaint, RectErase, Move, Pan, Minimap, Scroll, RoutePoint, GuardRect }
 
     private Tool tool = Tool.Brush;
     private MapElement held;          // element wybrany z palety (null = nic)
@@ -56,6 +58,13 @@ public sealed partial class MapEditor
         }
 
         Hot hot = inside ? HotAt(mouse) : null;
+        if (typeId != null && (Input.GetMouseButtonDown(0) || Input.GetMouseButtonDown(1) || Input.GetMouseButtonDown(2)) &&
+            (hot == null || hot.tag as string != typeId))
+        {
+            // klik poza polem z liczbą zatwierdza wpisaną wartość (panel buduje się od nowa – szukamy przycisku jeszcze raz)
+            CommitTyping();
+            hot = inside ? HotAt(mouse) : null;
+        }
         SetHover(hot);
 
         if (Input.GetMouseButtonDown(0))
@@ -112,6 +121,11 @@ public sealed partial class MapEditor
         var cell = CellAt(mouse);
         strokeButton = button;
         strokeStart = strokeLast = cell;
+        if (mode != Mode.None && selected != null)
+        {
+            BeginModeStroke(button, cell);
+            return;
+        }
         bool erase = button == 1 || tool == Tool.Eraser;
 
         if (tool == Tool.Rect && (erase || held != null))
@@ -176,9 +190,32 @@ public sealed partial class MapEditor
                         moveBegun = true;
                     }
                     var d = cell - strokeStart;
+                    var from = MapModel.CellOf(selected.position);
+                    string carried = MapObjects.Of(selected).mound ? model.HiddenAt(from) : null;
                     model.MoveObject(selected, moveOrigin + new Vector3(d.x, d.y, 0f));
+                    var to = MapModel.CellOf(selected.position);
+                    if (carried != null && to != from && model.HiddenAt(to) == null)
+                    {
+                        // kopiec zabiera ze sobą przedmiot, który jest w nim ukryty
+                        model.SetHidden(from, null);
+                        model.SetHidden(to, carried);
+                    }
+                    FixHidden(from);
+                    strokeLast = cell;
+                    RefreshMarks();
+                }
+                break;
+
+            case Stroke.RoutePoint:
+                if (cell != strokeLast)
+                {
+                    DragRoutePoint(cell);
                     strokeLast = cell;
                 }
+                break;
+
+            case Stroke.GuardRect:
+                strokeLast = cell;
                 break;
 
             case Stroke.Pan:
@@ -210,6 +247,16 @@ public sealed partial class MapEditor
         {
             // klik bez przesunięcia w pole z kilkoma obiektami: zaznacz następny pod spodem
             if (!moveBegun && !cancel && pressedOnSelected) CycleSelection(strokeStart);
+        }
+        else if (s == Stroke.GuardRect)
+        {
+            if (!cancel) ApplyGuard(strokeStart, strokeLast);
+        }
+        if (s == Stroke.RoutePoint)
+        {
+            dragPoint = -1;
+            CloseStep();
+            RefreshMarks();
         }
         CloseStep();
         if (view != null) view.SetRect(false, Vector2Int.zero, Vector2Int.zero, false);
@@ -273,6 +320,14 @@ public sealed partial class MapEditor
             model.SetTile(e.layer, c, e.key);
             if (e.clears != null)
                 foreach (string layer in e.clears) model.SetTile(layer, c, null);
+            FixHidden(c);
+            return;
+        }
+
+        // przedmiot postawiony na kopcu albo skale zostaje w nich ukryty
+        if (MapObjects.Of(e.key).pickup && CanHide(c))
+        {
+            HideItem(e, c);
             return;
         }
 
@@ -287,12 +342,16 @@ public sealed partial class MapEditor
             if (o == selected) selected = null;
             model.RemoveObject(o);
         }
-        model.AddObject(e.key, MapElements.FileName(e.key), e.parent, MapModel.CellCenter(c));
+        InitPlaced(model.AddObject(e.key, MapElements.FileName(e.key), e.parent, MapModel.CellCenter(c)));
+        FixHidden(c);
     }
 
     /// <summary>Usuwa z pola to, co leży na wierzchu: najpierw obiekty (od najnowszego), potem kafelki od góry.</summary>
     private bool EraseTop(Vector2Int c)
     {
+        // najpierw przedmiot ukryty w kopcu albo skale, dopiero potem one same
+        if (model.HiddenAt(c) != null) { model.SetHidden(c, null); return true; }
+
         var objs = model.ObjectsAt(c);
         if (objs.Count > 0)
         {
@@ -343,10 +402,17 @@ public sealed partial class MapEditor
     private void Hold(MapElement e)
     {
         EndStroke(false);
+        CommitTyping();
         held = e;
         if (e != null)
         {
-            selected = null;
+            // w trybie zmian przycisku niespodzianki kafelek z palety wybiera się przy zaznaczonym przycisku
+            bool keep = mode == Mode.Secret && e.isTile && selected != null;
+            if (!keep)
+            {
+                selected = null;
+                mode = Mode.None;
+            }
             if (tool == Tool.Eraser) tool = Tool.Brush;
         }
         RefreshAll();
@@ -355,7 +421,10 @@ public sealed partial class MapEditor
     private void Select(StageObject o)
     {
         if (selected == o) return;
+        CommitTyping();
         selected = o;
+        mode = Mode.None;
+        dragPoint = -1;
         RefreshAll();
     }
 
@@ -371,19 +440,24 @@ public sealed partial class MapEditor
     {
         if (selected == null) return;
         EndStroke(false);
+        CancelTyping();
         var o = selected;
+        var cell = MapModel.CellOf(o.position);
         selected = null;
+        mode = Mode.None;
         OpenStep("Usunięcie: " + MapElements.NameOf(o.prefab));
         model.RemoveObject(o);
+        FixHidden(cell);
         CloseStep();
         RefreshAll();
     }
 
-    /// <summary>Esc: przerwij rozpoczęty prostokąt, potem odłóż element, potem zdejmij zaznaczenie.</summary>
+    /// <summary>Esc: przerwij rozpoczęty prostokąt, potem odłóż element, zakończ tryb (łączenie, trasa…), zdejmij zaznaczenie.</summary>
     private void EscapeAction()
     {
         if (stroke != Stroke.None) { EndStroke(true); return; }
         if (held != null) { Hold(null); return; }
+        if (mode != Mode.None) { ExitMode(); return; }
         if (selected != null) Select(null);
     }
 
@@ -395,10 +469,11 @@ public sealed partial class MapEditor
     {
         var cell = CellAt(mouse);
         bool mapStroke = stroke == Stroke.Paint || stroke == Stroke.Erase || stroke == Stroke.RectPaint ||
-                         stroke == Stroke.RectErase || stroke == Stroke.Move;
+                         stroke == Stroke.RectErase || stroke == Stroke.Move || stroke == Stroke.RoutePoint || stroke == Stroke.GuardRect;
         bool show = (overMap && stroke == Stroke.None) || mapStroke;
-        bool rect = stroke == Stroke.RectPaint || stroke == Stroke.RectErase;
-        bool erasing = stroke == Stroke.Erase || stroke == Stroke.RectErase || (stroke == Stroke.None && tool == Tool.Eraser);
+        bool rect = stroke == Stroke.RectPaint || stroke == Stroke.RectErase || stroke == Stroke.GuardRect;
+        bool modeFree = mode == Mode.None || mode == Mode.Secret;   // w pozostałych trybach mysz niczego nie stawia ani nie usuwa
+        bool erasing = stroke == Stroke.Erase || stroke == Stroke.RectErase || (stroke == Stroke.None && tool == Tool.Eraser && modeFree);
 
         view.SetRect(rect, strokeStart, strokeLast, stroke == Stroke.RectErase);
 
@@ -412,7 +487,7 @@ public sealed partial class MapEditor
 
         view.SetHover(!rect, cell, erasing ? HoverRed : HoverWhite);
 
-        bool ghost = held != null && !erasing && stroke != Stroke.Move;
+        bool ghost = held != null && !erasing && stroke != Stroke.Move && modeFree;
         if (ghost)
         {
             Color color;
@@ -434,7 +509,10 @@ public sealed partial class MapEditor
         var objs = model.ObjectsAt(c);
         if (objs.Count > 0)
         {
-            what = MapElements.NameOf(objs[objs.Count - 1].prefab);
+            var top = objs[objs.Count - 1];
+            what = MapElements.NameOf(top.prefab);
+            var kind = MapObjects.Of(top);
+            if (kind.family != null) what += " · grupa " + MapObjects.GroupOf(top, kind);
             if (objs.Count > 1) what += " i jeszcze " + (objs.Count - 1);
         }
         else
@@ -445,17 +523,22 @@ public sealed partial class MapEditor
                 if (key != null) { what = MapElements.NameOf(key); break; }
             }
         }
+        string hidden = model.HiddenAt(c);
+        if (hidden != null) what = (what ?? "puste") + " · ukryte: " + MapElements.NameOf(hidden);
         return "Pole " + col + ", " + row + " · " + (what ?? "puste");
     }
 
     private string HintNow()
     {
-        if (stroke == Stroke.RectPaint || stroke == Stroke.RectErase) return "Puść przycisk, żeby zatwierdzić prostokąt · Esc przerywa";
+        if (stroke == Stroke.RectPaint || stroke == Stroke.RectErase || stroke == Stroke.GuardRect)
+            return "Puść przycisk, żeby zatwierdzić prostokąt · Esc przerywa";
+        if (mode != Mode.None && selected != null) return ModeHint();
         if (tool == Tool.Eraser) return "LPM i PPM usuwają to, co leży na wierzchu pola";
         if (tool == Tool.Rect)
             return held != null ? "Przeciągnij LPM – prostokąt z elementu · PPM – czyszczenie · Esc odkłada element"
                                 : "Wybierz element z palety · przeciągnij PPM, żeby wyczyścić prostokąt";
-        return held != null ? "LPM stawia · PPM usuwa · Esc odkłada element"
-                            : "LPM zaznacza i przesuwa obiekt · PPM usuwa · wybierz element z palety";
+        if (held != null) return "LPM stawia · PPM usuwa · Esc odkłada element";
+        return selected != null ? "Ustawienia zaznaczonego obiektu są w panelu po prawej · przeciągnij, żeby go przesunąć · Esc"
+                                : "LPM zaznacza i przesuwa obiekt · PPM usuwa · wybierz element z palety";
     }
 }

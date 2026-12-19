@@ -25,6 +25,8 @@ public sealed class MapModel
     public event Action<StageObject> ObjectAdded;
     public event Action<StageObject> ObjectRemoved;
     public event Action<StageObject> ObjectMoved;
+    public event Action<StageObject> ObjectChanged;        // ustawienia albo podobiekty (np. punkty trasy)
+    public event Action<Vector2Int> HiddenChanged;         // przedmiot ukryty na polu
     public event Action BoundsChanged;
 
     private readonly Dictionary<string, StageLayer> layers = new Dictionary<string, StageLayer>();
@@ -157,13 +159,29 @@ public sealed class MapModel
         }
     }
 
-    private sealed class HiddenChange : Change
+    private sealed class HiddenSet : Change
     {
-        public StageHidden hidden; public int index;   // usunięcie ukrytego przedmiotu (przy zmniejszaniu mapy)
+        public Vector2Int cell; public string before, after;   // klucz prefabu przedmiotu albo null
+        public override void Apply(MapModel m, bool undo) { m.WriteHidden(cell, undo ? before : after); }
+    }
+
+    private sealed class PropChange : Change
+    {
+        public StageObject obj; public string path, component, field;
+        public bool hadBefore, hasAfter; public object before, after;
         public override void Apply(MapModel m, bool undo)
         {
-            if (undo) m.Data.hidden.Insert(Mathf.Clamp(index, 0, m.Data.hidden.Count), hidden);
-            else m.Data.hidden.Remove(hidden);
+            m.WriteProp(obj, path, component, field, undo ? hadBefore : hasAfter, undo ? before : after);
+        }
+    }
+
+    private sealed class ChildrenChange : Change
+    {
+        public StageObject obj; public List<StageChild> before, after;
+        public override void Apply(MapModel m, bool undo)
+        {
+            obj.children = new List<StageChild>(undo ? before : after);
+            if (m.ObjectChanged != null) m.ObjectChanged(obj);
         }
     }
 
@@ -318,13 +336,10 @@ public sealed class MapModel
 
         // 2) obiekty i ukryte przedmioty poza nową mapą
         foreach (var o in ObjectsOutside(newOrigin, newSize)) RemoveObject(o);
-        for (int i = Data.hidden.Count - 1; i >= 0; i--)
-        {
-            var h = Data.hidden[i];
-            if (Inside(h.cell, newOrigin, newSize)) continue;
-            Record(new HiddenChange { hidden = h, index = i });
-            Data.hidden.RemoveAt(i);
-        }
+        var lost = new List<Vector2Int>();
+        foreach (var h in Data.hidden)
+            if (!Inside(h.cell, newOrigin, newSize)) lost.Add(h.cell);
+        foreach (var c in lost) SetHidden(c, null);
 
         // 3) nowy prostokąt
         Record(new BoundsChange { fromOrigin = oldOrigin, fromSize = oldSize, toOrigin = newOrigin, toSize = newSize });
@@ -355,6 +370,92 @@ public sealed class MapModel
     private static int FloorHalf(int v) { return Mathf.FloorToInt(v / 2f); }
 
     // ------------------------------------------------------------------
+    //  Ustawienia obiektów, podobiekty, ukryte przedmioty
+    // ------------------------------------------------------------------
+
+    /// <summary>
+    /// Wartość w takiej postaci, w jakiej wróciłaby z pliku etapu (liczby jako double, listy i obiekty jak po odczycie) –
+    /// dzięki temu podgląd w edytorze i gra po wczytaniu pliku dostają dokładnie to samo.
+    /// </summary>
+    public static object Normalize(object value)
+    {
+        if (value == null || value is bool || value is string || value is double) return value;
+        return StageJson.Parse(StageJson.Write(value, false));
+    }
+
+    public static string Canon(object value) { return StageJson.Write(Normalize(value), false); }
+
+    /// <summary>Ustawia pole komponentu obiektu (wartość jak w pliku etapu). Zwraca true, gdy coś się zmieniło.</summary>
+    public bool SetProp(StageObject o, string path, string component, string field, object value)
+    {
+        if (o == null || string.IsNullOrEmpty(component) || string.IsNullOrEmpty(field)) return false;
+        path = path ?? "";
+        value = Normalize(value);
+        var p = o.FindProp(component, field, path);
+        if (p != null && Canon(p.value) == Canon(value)) return false;
+        Record(new PropChange
+        {
+            obj = o, path = path, component = component, field = field,
+            hadBefore = p != null, before = p != null ? p.value : null, hasAfter = true, after = value
+        });
+        WriteProp(o, path, component, field, true, value);
+        return true;
+    }
+
+    /// <summary>Usuwa ustawienie – pole wraca do wartości z prefabu.</summary>
+    public bool ClearProp(StageObject o, string path, string component, string field)
+    {
+        if (o == null) return false;
+        path = path ?? "";
+        var p = o.FindProp(component, field, path);
+        if (p == null) return false;
+        Record(new PropChange { obj = o, path = path, component = component, field = field, hadBefore = true, before = p.value });
+        WriteProp(o, path, component, field, false, null);
+        return true;
+    }
+
+    /// <summary>Podmienia listę dodanych podobiektów (np. punkty trasy).</summary>
+    public bool SetChildren(StageObject o, List<StageChild> children)
+    {
+        if (o == null) return false;
+        children = children ?? new List<StageChild>();
+        if (SameChildren(o.children, children)) return false;
+        Record(new ChildrenChange { obj = o, before = new List<StageChild>(o.children), after = new List<StageChild>(children) });
+        o.children = new List<StageChild>(children);
+        if (ObjectChanged != null) ObjectChanged(o);
+        return true;
+    }
+
+    private static bool SameChildren(List<StageChild> a, List<StageChild> b)
+    {
+        if (a.Count != b.Count) return false;
+        for (int i = 0; i < a.Count; i++)
+        {
+            if (a[i].parent != b[i].parent || a[i].name != b[i].name || a[i].siblingIndex != b[i].siblingIndex ||
+                a[i].localPosition != b[i].localPosition) return false;
+        }
+        return true;
+    }
+
+    /// <summary>Klucz prefabu przedmiotu ukrytego na polu albo null.</summary>
+    public string HiddenAt(Vector2Int cell)
+    {
+        foreach (var h in Data.hidden) if (h.cell == cell) return h.prefab;
+        return null;
+    }
+
+    /// <summary>Chowa przedmiot na polu (prefabKey = null wyjmuje). Na jednym polu może być schowany jeden przedmiot.</summary>
+    public bool SetHidden(Vector2Int cell, string prefabKey)
+    {
+        if (prefabKey != null && prefabKey.Length == 0) prefabKey = null;
+        string before = HiddenAt(cell);
+        if (before == prefabKey) return false;
+        Record(new HiddenSet { cell = cell, before = before, after = prefabKey });
+        WriteHidden(cell, prefabKey);
+        return true;
+    }
+
+    // ------------------------------------------------------------------
     //  Zapis do danych (bez historii) + powiadomienia
     // ------------------------------------------------------------------
 
@@ -371,6 +472,26 @@ public sealed class MapModel
         if (key == null) l.tiles.Remove(c);
         else l.tiles[c] = key;
         if (TileChanged != null) TileChanged(layer, c);
+    }
+
+    private void WriteProp(StageObject o, string path, string component, string field, bool has, object value)
+    {
+        var p = o.FindProp(component, field, path);
+        if (!has)
+        {
+            if (p != null) o.props.Remove(p);
+        }
+        else if (p != null) p.value = value;
+        else o.props.Add(new StageProp { path = path, component = component, field = field, value = value });
+        if (ObjectChanged != null) ObjectChanged(o);
+    }
+
+    private void WriteHidden(Vector2Int cell, string prefabKey)
+    {
+        for (int i = Data.hidden.Count - 1; i >= 0; i--)
+            if (Data.hidden[i].cell == cell) Data.hidden.RemoveAt(i);
+        if (prefabKey != null) Data.hidden.Add(new StageHidden { cell = cell, prefab = prefabKey });
+        if (HiddenChanged != null) HiddenChanged(cell);
     }
 
     private void InsertObject(StageObject o, int index)
