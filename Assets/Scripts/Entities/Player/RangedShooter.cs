@@ -22,6 +22,7 @@ public class RangedShooter : MonoBehaviour, IUndoAware
     private PlayerMeleeAttack melee;
     private Health health;
     private Coroutine shotRoutine;
+    [UndoIgnore] private GridMoverAnimatorDriver weaponWindupDriver;
 
     // podgląd zasięgu
     [UndoIgnore] private readonly List<GameObject> rangeTiles = new();
@@ -55,7 +56,11 @@ public class RangedShooter : MonoBehaviour, IUndoAware
         health = GetComponent<Health>();
     }
 
-    private void OnDisable() => CancelTargeting();
+    private void OnDisable()
+    {
+        CancelTargeting();
+        CancelShot();
+    }
 
     private void OnDestroy()
     {
@@ -380,7 +385,7 @@ public class RangedShooter : MonoBehaviour, IUndoAware
         undoShot = false;
     }
 
-    public void OnUndoBeforeRestore() { }
+    public void OnUndoBeforeRestore() => CancelWeaponWindup();
 
     public void OnUndoRestored()
     {
@@ -412,9 +417,16 @@ public class RangedShooter : MonoBehaviour, IUndoAware
     /// <summary>Nowy rozkaz gracza anuluje czekający atak.</summary>
     public void CancelShot()
     {
+        CancelWeaponWindup();
         if (shotRoutine != null) { StopAllCoroutines(); shotRoutine = null; }
         undoShot = false;
         undoDrop = false;
+    }
+
+    private void CancelWeaponWindup()
+    {
+        if (weaponWindupDriver != null) weaponWindupDriver.CancelPickaxeSwing();
+        weaponWindupDriver = null;
     }
 
     private IEnumerator ShootRoutine(Vector2Int tile)
@@ -437,9 +449,31 @@ public class RangedShooter : MonoBehaviour, IUndoAware
             driver.FaceDirection(new Vector2Int(System.Math.Sign(d.x), System.Math.Sign(d.y)));
         }
 
+        float windup = 0f;
+        bool animatedSwing = driver != null && driver.BeginWeaponSwing(weapon, out windup);
+        if (animatedSwing)
+        {
+            weaponWindupDriver = driver;
+            float impactAt = Time.time + windup;
+            do
+            {
+                yield return null;
+                if ((health != null && health.CurrentHP <= 0) || inventory.EquippedWeapon != weapon ||
+                    !IsInRange(tile) || gridMover.IsMoving())
+                {
+                    CancelWeaponWindup();
+                    shotRoutine = null;
+                    yield break;
+                }
+            } while (Time.time < impactAt || GameHistory.IsPaused);
+
+            weaponWindupDriver = null;
+            driver.ShowWeaponImpact();
+        }
+
         // czas ładowania broni, którą atakujemy (po kradzieży broń jest już inna)
         float cooldown = weapon.cooldownSeconds;
-        var result = WeaponAttacks.AttackTile(gameObject, inventory, tile, weapon.damage);
+        var result = WeaponAttacks.AttackTile(gameObject, inventory, tile, weapon.damage, animatedSwing);
 
         if (melee != null && result != AttackResult.None)
         {

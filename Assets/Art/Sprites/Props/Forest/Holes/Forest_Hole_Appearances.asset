@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5f186d759df0a4a1f91dac36f2ccd039, type: 3}
+  m_Name: Forest_Hole_Appearances
+  m_EditorClassIdentifier: Assembly-CSharp::HoleAppearanceSet
+  terrain: Forest
+  variants:
+  - open: {fileID: 21300000, guid: d412f7fe2dc8a45408b8bfe3a388724f, type: 3}
+    buried: {fileID: 21300000, guid: 2b0a0d0d9b81f47eda2ec73e19be0652, type: 3}
+  - open: {fileID: 21300000, guid: 141d702be81c64f799a091b9329d1595, type: 3}
+    buried: {fileID: 21300000, guid: 214d59f1cf7224906b09110ff4c4e5cd, type: 3}
+  - open: {fileID: 21300000, guid: 52c6481803e314bb1bda4bb0343ac1cb, type: 3}
+    buried: {fileID: 21300000, guid: 4f0524edede1a4eb99c919eb4b779651, type: 3}
+  - open: {fileID: 21300000, guid: 6d455ec31947f4df9a99a4a53ab69752, type: 3}
+    buried: {fileID: 21300000, guid: 5ac578a9fa1a94d6195f364495480b74, type: 3}
+  - open: {fileID: 21300000, guid: 41f2daf0c1a8a44988188c9d808d3607, type: 3}
+    buried: {fileID: 21300000, guid: ad37ba868ae784ff0b7899f24b3c8bd2, type: 3}
+  - open: {fileID: 21300000, guid: b7cc495e8c70f4116b4112b5fb615141, type: 3}
+    buried: {fileID: 21300000, guid: b0ac8f62cdb7647db956480f624d08f9, type: 3}
+  - open: {fileID: 21300000, guid: 701bb057ae97649028f2fb578bf8c0f8, type: 3}
+    buried: {fileID: 21300000, guid: 35bd0529f94fe41b8a6e8413b06c90e2, type: 3}

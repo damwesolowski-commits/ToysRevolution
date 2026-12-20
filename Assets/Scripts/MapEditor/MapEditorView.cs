@@ -178,11 +178,13 @@ public sealed partial class MapEditorView
     {
         if (string.IsNullOrEmpty(key)) return null;
         TileBase t;
-        if (tileCache.TryGetValue(key, out t)) return t;
-        t = catalog.Find<TileBase>(key);
-        tileCache[key] = t;
-        if (t == null) missing.Add(key);
-        return t;
+        if (!tileCache.TryGetValue(key, out t))
+        {
+            t = catalog.Find<TileBase>(key);
+            tileCache[key] = t;
+            if (t == null) missing.Add(key);
+        }
+        return ForestStoneTile.Resolve(model != null ? model.Data.world : -1, key, t);
     }
 
     private void OnTile(string layer, Vector2Int c)

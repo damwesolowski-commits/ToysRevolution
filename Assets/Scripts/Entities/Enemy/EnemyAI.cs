@@ -43,7 +43,7 @@ public enum EnemyPatrolMode
 /// </summary>
 [RequireComponent(typeof(GridMover))]
 [RequireComponent(typeof(Health))]
-public class EnemyAI : MonoBehaviour
+public class EnemyAI : MonoBehaviour, IUndoAware
 {
     public enum Mode { Idle, Patrol, Chase, Fight, Retreat, Return, Dodge }
 
@@ -148,6 +148,26 @@ public class EnemyAI : MonoBehaviour
     [UndoIgnore] private float dangerScanIn;
     private float dodgeThinkIn;
 
+    [UndoIgnore] private GridMoverAnimatorDriver animatorDriver;
+    [UndoIgnore] private GameObject windupTarget;
+    [UndoIgnore] private Vector2Int windupDirection;
+    [UndoIgnore] private float windupImpactAt;
+    [UndoIgnore] private WeaponConfig windupWeapon;
+
+    public void OnUndoBeforeRestore() => CancelMeleeWindup();
+    public void OnUndoRestored() { }
+
+    private void CancelMeleeWindup()
+    {
+        if (ReferenceEquals(windupTarget, null)) return;
+        windupTarget = null;
+        if (ReferenceEquals(windupWeapon, null))
+            animatorDriver?.CancelFistSwing();
+        else
+            animatorDriver?.CancelPickaxeSwing();
+        windupWeapon = null;
+    }
+
     public Mode CurrentMode => mode;
     public GameObject CurrentTarget => target;
 
@@ -164,6 +184,8 @@ public class EnemyAI : MonoBehaviour
         if (health != null) health.OnDamagedBy += OnDamagedBy;
 
         ApplyTypeSprite();
+        if (colorByType && hatSprite == null && mover != null && !TryGetComponent<GridMoverAnimatorDriver>(out _))
+            gameObject.AddComponent<GridMoverAnimatorDriver>();
         if (hatSprite != null) BuildHat();
         else if (showTypeBadge && GetComponent<EnemyTypeBadge>() == null) gameObject.AddComponent<EnemyTypeBadge>();
 
@@ -182,6 +204,7 @@ public class EnemyAI : MonoBehaviour
 
     private void OnDisable()
     {
+        CancelMeleeWindup();
         // wyłączone zachowanie (sen, zielona farba, śmierć) nie ogranicza tras tej jednostki
         guardActive = false;
         if (seeker != null) seeker.traversableTags = -1;
@@ -341,7 +364,11 @@ public class EnemyAI : MonoBehaviour
 
         // 🧨 bieg z podpaloną beczką TNT prowadzi TntCarrier
         if (tnt == null) tnt = GetComponent<TntCarrier>();
-        if (tnt != null && tnt.IsCommitted) return;
+        if (tnt != null && tnt.IsCommitted)
+        {
+            CancelMeleeWindup();
+            return;
+        }
 
         bool scanned = false;
         scanIn -= dt;
@@ -359,7 +386,11 @@ public class EnemyAI : MonoBehaviour
         if (type == EnemyType.General && avoidMovingDangers)
         {
             UpdateDanger(dt);
-            if (Dodge(dt)) return;
+            if (Dodge(dt))
+            {
+                CancelMeleeWindup();
+                return;
+            }
         }
         else if (dangerForPaths != null)
         {
@@ -448,6 +479,7 @@ public class EnemyAI : MonoBehaviour
     /// <summary>Koniec pościgu. unreachable = do celu nie dało się dojść (przez chwilę go nie zauważamy).</summary>
     private void LoseTarget(bool unreachable)
     {
+        CancelMeleeWindup();
         if (unreachable && target != null)
         {
             ignoreTarget = target;
@@ -502,6 +534,36 @@ public class EnemyAI : MonoBehaviour
         Transform tt = target.transform;
         float dist = Vector2.Distance(transform.position, tt.position);
         bool inRange = dist <= range && WeaponAttacks.CanAttackFromHere(transform, tt, inventory);
+        WeaponConfig weapon = inventory != null ? inventory.EquippedWeapon : null;
+
+        if (!ReferenceEquals(windupTarget, null))
+        {
+            var direction = WeaponAttacks.Dir8(tt.position - transform.position);
+            if (!inRange || target != windupTarget || direction != windupDirection || hitDelayLeft > 0f ||
+                attackCooldownLeft > 0f || mover.IsMoving() || !ReferenceEquals(weapon, windupWeapon))
+            {
+                CancelMeleeWindup();
+            }
+            else
+            {
+                if (Time.time >= windupImpactAt)
+                {
+                    windupTarget = null;
+                    windupWeapon = null;
+                    if (weapon != null)
+                    {
+                        animatorDriver.ShowPickaxeImpact(UnitMotion55.PickaxeRecoverySeconds);
+                        DoAttack(swingAnimated: true);
+                    }
+                    else
+                    {
+                        bool overheadImpact = animatorDriver.ShowFistImpact();
+                        DoAttack(swingAnimated: true, overheadImpact: overheadImpact);
+                    }
+                }
+                return;
+            }
+        }
 
         // 🧨 beczka TNT: zamiast ciosu atak z podpaleniem i biegiem
         if (inRange && tnt != null && tnt.HasTnt)
@@ -528,7 +590,16 @@ public class EnemyAI : MonoBehaviour
                 hasDestination = false;
             }
             stuckTime = 0f;
-            if (attackCooldownLeft <= 0f && hitDelayLeft <= 0f) DoAttack();
+            if (attackCooldownLeft <= 0f && hitDelayLeft <= 0f)
+            {
+                if (weapon == null || weapon.HasAbility<PickaxeAbility>())
+                {
+                    if (mover.IsMoving()) return;
+                    if (BeginMeleeWindup(weapon, WeaponAttacks.Dir8(tt.position - transform.position)))
+                        return;
+                }
+                DoAttack();
+            }
             return;
         }
 
@@ -542,7 +613,26 @@ public class EnemyAI : MonoBehaviour
         Chase(dt, dist);
     }
 
-    private void DoAttack()
+    private bool BeginMeleeWindup(WeaponConfig weapon, Vector2Int direction)
+    {
+        if (animatorDriver == null) animatorDriver = GetComponent<GridMoverAnimatorDriver>();
+        if (animatorDriver == null) return false;
+
+        animatorDriver.FaceDirection(direction);
+        float windup = UnitMotion55.PickaxeWindupSeconds;
+        bool started = weapon == null
+            ? animatorDriver.BeginFistSwing(out windup)
+            : animatorDriver.BeginPickaxeSwing(windup);
+        if (!started) return false;
+
+        windupTarget = target;
+        windupDirection = direction;
+        windupWeapon = weapon;
+        windupImpactAt = Time.time + windup;
+        return true;
+    }
+
+    private void DoAttack(bool swingAnimated = false, bool overheadImpact = false)
     {
         var victim = target.GetComponent<Health>();
         if (victim == null || victim.CurrentHP <= 0) return;
@@ -550,7 +640,7 @@ public class EnemyAI : MonoBehaviour
         GetAttackStats(out int dmg, out float cd, out _);
 
         // każda broń atakuje po swojemu (cios, pocisk, ogień, spychanie, kradzież) – patrz WeaponAttacks
-        var result = WeaponAttacks.AttackUnit(gameObject, inventory, victim, dmg);
+        var result = WeaponAttacks.AttackUnit(gameObject, inventory, victim, dmg, swingAnimated, overheadImpact);
         if (result == AttackResult.None) return;
 
         // pasek akcji ładuje się tyle, ile broń, którą wykonano atak (po kradzieży zestawem: czas zestawu)

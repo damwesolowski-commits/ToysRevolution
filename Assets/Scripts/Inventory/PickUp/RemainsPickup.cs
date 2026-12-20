@@ -17,6 +17,8 @@ public class RemainsPickup : GridPickupBase, IUndoAware
 
     private Vector2Int tile;
     private bool inRegistry;
+    private string toySkin;
+    private Color toyTint = Color.white;
 
     /// <summary>Resztki leżące na tym polu (albo null).</summary>
     public static RemainsPickup GetAt(Vector2Int cell)
@@ -29,7 +31,7 @@ public class RemainsPickup : GridPickupBase, IUndoAware
     /// Tworzy resztki na polu. Nie tworzy ich na polach, na których jednostka by "zatonęła" (śmiercionośne, niechodzalne).
     /// sourceRenderer = sprite zmarłej jednostki (do ustawienia warstwy rysowania).
     /// </summary>
-    public static RemainsPickup SpawnAt(Vector2Int cell, SpriteRenderer sourceRenderer = null)
+    public static RemainsPickup SpawnAt(Vector2Int cell, SpriteRenderer sourceRenderer = null, string landedToySkin = null)
     {
         var tl = TileLogicManager.Instance;
         if (tl == null || tl.groundTilemap == null) return null;
@@ -60,8 +62,8 @@ public class RemainsPickup : GridPickupBase, IUndoAware
             go.transform.position = pos;
 
             var sr = go.AddComponent<SpriteRenderer>();
-            sr.sprite = GetPlaceholderSprite();
-            go.transform.localScale = Vector3.one * 0.7f;
+            sr.sprite = UnitMotion55.RemainsFrame("Gracz") ?? GetPlaceholderSprite();
+            go.transform.localScale = Vector3.one;
 
             if (sourceRenderer != null)
             {
@@ -72,7 +74,16 @@ public class RemainsPickup : GridPickupBase, IUndoAware
 
         var remains = go.GetComponent<RemainsPickup>();
         if (remains == null) remains = go.AddComponent<RemainsPickup>();
-        remains.StartCoroutine(remains.Appear(0.6f));
+        if (!string.IsNullOrEmpty(landedToySkin))
+        {
+            remains.toySkin = landedToySkin;
+            remains.toyTint = sourceRenderer != null ? sourceRenderer.color : Color.white;
+            remains.ApplyToyAppearance();
+        }
+        else
+        {
+            remains.StartCoroutine(remains.Appear(0.6f));
+        }
         return remains;
     }
 
@@ -126,6 +137,16 @@ public class RemainsPickup : GridPickupBase, IUndoAware
         appearing = false;
     }
 
+    private void ApplyToyAppearance()
+    {
+        if (string.IsNullOrEmpty(toySkin)) return;
+        var sprite = UnitMotion55.RemainsFrame(toySkin);
+        var renderer = GetComponentInChildren<SpriteRenderer>(true);
+        if (sprite == null || renderer == null) return;
+        renderer.sprite = sprite;
+        renderer.color = toyTint;
+    }
+
     // --- Cofnij / Ponów ---
     private bool appearing;            // trwa płynne pojawianie się
     private Vector3 appearBaseScale;
@@ -134,6 +155,7 @@ public class RemainsPickup : GridPickupBase, IUndoAware
 
     public void OnUndoRestored()
     {
+        ApplyToyAppearance();
         // zapis trafił w trakcie pojawiania się resztek → pokazujemy je od razu w pełni
         if (!appearing) return;
         appearing = false;

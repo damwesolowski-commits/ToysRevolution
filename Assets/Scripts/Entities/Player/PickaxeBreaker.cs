@@ -78,7 +78,11 @@ public class PickaxeBreaker : MonoBehaviour, IUndoAware
         ClearVisuals();
     }
 
-    public void OnUndoBeforeRestore() { ClearVisuals(); }
+    public void OnUndoBeforeRestore()
+    {
+        GetComponent<GridMoverAnimatorDriver>()?.CancelPickaxeSwing();
+        ClearVisuals();
+    }
 
     // --- efekty: drżenie przeszkody i kropki postępu (nie są stanem gry) ---
     private const float ShakeTime = 0.2f;
@@ -174,6 +178,7 @@ public class PickaxeBreaker : MonoBehaviour, IUndoAware
     public void Cancel()
     {
         if (finishing) return;
+        GetComponent<GridMoverAnimatorDriver>()?.CancelPickaxeSwing();
         undoActive = false;
 
         if (routine != null)
@@ -257,7 +262,9 @@ public class PickaxeBreaker : MonoBehaviour, IUndoAware
 
         int totalSwings = Mathf.Max(1, entry.swings);
         float perSwing = Mathf.Max(0.1f, ability.secondsPerSwing);
-        float chopTime = Mathf.Min(PickaxeFx.ChopTime, perSwing * 0.8f);
+        float windup = Mathf.Min(0.56f, perSwing * 0.7f);
+        float recovery = Mathf.Min(0.20f, perSwing - windup);
+        var animatorDriver = GetComponent<GridMoverAnimatorDriver>();
         Vector3 center = tl.groundTilemap.GetCellCenterWorld(new Vector3Int(cell.x, cell.y, 0));
         Sprite icon = inventory.EquippedWeapon != null ? inventory.EquippedWeapon.icon : null;
         float fxLife = entry.fxLifetime > 0f ? entry.fxLifetime : 1f;
@@ -275,20 +282,30 @@ public class PickaxeBreaker : MonoBehaviour, IUndoAware
             {
                 if (!StillValid(target, map, cell))
                 {
+                    animatorDriver?.CancelPickaxeSwing();
                     routine = null;
                     yield break;
                 }
-                if (!chopped && t >= perSwing - chopTime)
+                if (!chopped && t >= perSwing - windup)
                 {
                     chopped = true;
                     FaceTarget(target);
-                    PickaxeFx.Chop(gameObject, center, icon, chopTime, ability.swingPrefab, ability.swingLifetime);
+                    if (animatorDriver == null || !animatorDriver.BeginPickaxeSwing(perSwing - t))
+                        PickaxeFx.Chop(gameObject, center, icon, perSwing - t, ability.swingPrefab, ability.swingLifetime);
                 }
                 t += Time.deltaTime;
                 UpdateShake();
                 yield return null;
             }
 
+            if (!StillValid(target, map, cell))
+            {
+                animatorDriver?.CancelPickaxeSwing();
+                routine = null;
+                yield break;
+            }
+
+            animatorDriver?.ShowPickaxeImpact(recovery);
             bool last = swing == totalSwings;
             PickaxeFx.Strike(center, transform.position, entry.debrisColor, last,
                 last ? entry.breakFxPrefab : entry.hitFxPrefab, fxLife);

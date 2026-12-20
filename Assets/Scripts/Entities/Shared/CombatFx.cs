@@ -1,17 +1,24 @@
 using System.Collections;
 using UnityEngine;
 
+public enum HitReactionKind
+{
+    Default,
+    Fist,
+    Overhead
+}
+
 /// <summary>
 /// Animacje walki (PROTOTYPY rysowane kodem; docelowe grafiki: komponent CombatFxSettings na scenie):
 ///  - Swing: zamach atakującego przy ciosie wręcz – broń (albo pięść) robi wypad w stronę celu,
-///  - Hit: trafienie – postać miga na czerwono i rozpryskują się gwiazdki,
+///  - Hit: krótkie odchylenie i podskok po trafieniu,
 ///  - liczba straconych HP nad jednostką (DamageNumbers).
 /// Trafienie i liczba uruchamiają się same przy KAŻDEJ utracie HP (Health.TakeDamage → OnDamaged).
 /// </summary>
 public static class CombatFx
 {
     /// <summary>Wołane przez Health po odjęciu HP. lost = ile HP jednostka faktycznie straciła.</summary>
-    public static void OnDamaged(Health victim, int lost, Transform attacker)
+    public static void OnDamaged(Health victim, int lost, Transform attacker, HitReactionKind reaction = HitReactionKind.Default)
     {
         if (victim == null || lost <= 0) return;
 
@@ -19,43 +26,24 @@ public static class CombatFx
 
         if (victim.CurrentHP <= 0)
         {
-            // śmierć: kolor wraca do normy (zaraz ruszy animacja śmierci); gwiazdki tylko po ciosie / wybuchu
+            if (victim.TryGetComponent<GridMoverAnimatorDriver>(out var driver))
+                driver.StopHitReaction();
             HitFlash.Stop(victim.gameObject);
-            if (attacker != null) Impact(victim.transform.position);
             return;
         }
 
-        Hit(victim);
+        Vector2 push = attacker != null ? victim.transform.position - attacker.position : Vector3.zero;
+        Hit(victim, reaction, push);
     }
 
     /// <summary>Animacja trafienia na jednostce.</summary>
-    public static void Hit(Health victim)
+    public static void Hit(Health victim, HitReactionKind reaction = HitReactionKind.Default, Vector2 push = default)
     {
         if (victim == null) return;
-        var s = CombatFxSettings.Instance;
-        if (s != null && s.hitPrefab != null)
-        {
-            var fx = Object.Instantiate(s.hitPrefab, victim.transform.position, Quaternion.identity);
-            GameHistory.RegisterFx(fx);
-            Object.Destroy(fx, s.hitLifetime);
-            return;
-        }
-
-        HitFlash.Play(victim.gameObject, 0.3f);
-        Impact(victim.transform.position);
-    }
-
-    private static void Impact(Vector3 pos)
-    {
-        var s = CombatFxSettings.Instance;
-        if (s != null && s.hitPrefab != null)
-        {
-            var fx = Object.Instantiate(s.hitPrefab, pos, Quaternion.identity);
-            GameHistory.RegisterFx(fx);
-            Object.Destroy(fx, s.hitLifetime);
-            return;
-        }
-        ProtoFx.Burst(pos + new Vector3(0f, 0.15f, 0f), new Color(1f, 0.95f, 0.3f), Color.white, 7, 1.3f, 0.1f, 0.35f, 2002);
+        if (victim.TryGetComponent<GridMoverAnimatorDriver>(out var driver) && driver.isActiveAndEnabled)
+            driver.PlayHitReaction(reaction, push);
+        else
+            HitFlash.Play(victim.gameObject, 0.3f);
     }
 
     /// <summary>Zamach atakującego: broń (ikona) albo pięść robi szybki wypad w stronę celu i wraca.</summary>

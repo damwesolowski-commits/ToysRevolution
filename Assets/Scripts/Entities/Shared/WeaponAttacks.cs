@@ -57,19 +57,19 @@ public static class WeaponAttacks
     }
 
     /// <summary>Atak na jednostkę (rozkaz ataku, AI).</summary>
-    public static AttackResult AttackUnit(GameObject attacker, UnitInventory inv, Health target, int damage)
+    public static AttackResult AttackUnit(GameObject attacker, UnitInventory inv, Health target, int damage, bool swingAnimated = false, bool overheadImpact = false)
     {
         if (target == null) return AttackResult.None;
-        return Attack(attacker, inv, target, Projectile.TileOf(target.transform), damage);
+        return Attack(attacker, inv, target, Projectile.TileOf(target.transform), damage, swingAnimated, overheadImpact);
     }
 
     /// <summary>Atak na pole (wskazany z plecaka). Broń do walki wręcz uderza jednostkę stojącą na tym polu.</summary>
-    public static AttackResult AttackTile(GameObject attacker, UnitInventory inv, Vector2Int tile, int damage)
+    public static AttackResult AttackTile(GameObject attacker, UnitInventory inv, Vector2Int tile, int damage, bool swingAnimated = false)
     {
-        return Attack(attacker, inv, Projectile.FindVictimAt(attacker, tile), tile, damage);
+        return Attack(attacker, inv, Projectile.FindVictimAt(attacker, tile), tile, damage, swingAnimated);
     }
 
-    private static AttackResult Attack(GameObject attacker, UnitInventory inv, Health victim, Vector2Int tile, int damage)
+    private static AttackResult Attack(GameObject attacker, UnitInventory inv, Health victim, Vector2Int tile, int damage, bool swingAnimated, bool overheadImpact = false)
     {
         if (attacker == null) return AttackResult.None;
         var self = attacker.GetComponent<Health>();
@@ -77,7 +77,10 @@ public static class WeaponAttacks
 
         // 🧤 towarzysz złodziej (GDD) zabiera broń, ZANIM zostanie zaatakowany → ten atak idzie już gołymi rękami
         if (victim != null && EnemyAI.TryPreemptiveSteal(victim, attacker))
+        {
             damage = BareHandDamage(attacker);
+            swingAnimated = false;
+        }
 
         // 🍫 przedmiot wskazany z plecaka (czekolada, farba, rozpuszczalnik) zamiast ciosu
         var itemFx = attacker.GetComponent<UnitEffects>();
@@ -105,7 +108,7 @@ public static class WeaponAttacks
             if (victim == null)
             {
                 // cios w powietrze (pole wskazane z plecaka jest puste)
-                CombatFx.Swing(attacker, TileCenter(tile), inv.EquippedWeapon != null ? inv.EquippedWeapon.icon : null);
+                if (!swingAnimated) CombatFx.Swing(attacker, TileCenter(tile), inv.EquippedWeapon != null ? inv.EquippedWeapon.icon : null);
                 return AttackResult.Attacked;
             }
 
@@ -125,8 +128,10 @@ public static class WeaponAttacks
         if (victim != null)
         {
             Sprite icon = inv != null && inv.EquippedWeapon != null ? inv.EquippedWeapon.icon : null;
-            CombatFx.Swing(attacker, victim.transform.position, icon);
-            victim.TakeDamage(damage, attacker.transform);
+            if (!swingAnimated) CombatFx.Swing(attacker, victim.transform.position, icon);
+            HitReactionKind reaction = overheadImpact ? HitReactionKind.Overhead :
+                inv == null || inv.EquippedWeapon == null ? HitReactionKind.Fist : HitReactionKind.Default;
+            victim.TakeDamage(damage, attacker.transform, reaction);
         }
         return AttackResult.Attacked;
     }

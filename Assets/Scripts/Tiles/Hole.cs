@@ -17,6 +17,13 @@ public class Hole : MonoBehaviour
     public Sprite openSprite;     // Hole_sprites_unburied (otwarta)
     public Sprite buriedSprite;   // Hole_sprites_buried (zasypana)
 
+    [Tooltip("Zestaw par dla podłoża, np. Forest. Brak zestawu używa obrazków powyżej.")]
+    public HoleAppearanceSet appearanceSet;
+
+    // Pole jest zapisywane również przez GameHistory: wczytanie i cofanie nie losuje ponownie.
+    [SerializeField, HideInInspector] private int appearanceVariantIndex = -1;
+    public int AppearanceVariantIndex => appearanceVariantIndex;
+
     private SpriteRenderer sr;
     private bool isOpen;
     private Vector2Int cell;
@@ -39,14 +46,15 @@ public class Hole : MonoBehaviour
 
     private void Start()
     {
+        isOpen = startOpen;
+        ApplyVisual();
+
         var tl = TileLogicManager.Instance;
         if (tl == null || tl.groundTilemap == null) return;
 
         cell = (Vector2Int)tl.groundTilemap.WorldToCell(transform.position);
         Registry[cell] = this;
 
-        isOpen = startOpen;
-        ApplyVisual();
         tl.SetOpenHole(new Vector3Int(cell.x, cell.y, 0), isOpen);
 
         // Graf A* dostaje dane startowe dopiero po jego skanie, więc odświeżamy pole chwilę po starcie
@@ -106,6 +114,16 @@ public class Hole : MonoBehaviour
     {
         if (sr == null) return;
         var s = isOpen ? openSprite : buriedSprite;
+        if (appearanceSet != null)
+        {
+            // Wyboru dokonujemy tylko raz, nigdy przy samej zmianie stanu dziury.
+            if (!appearanceSet.TryGetVariant(appearanceVariantIndex, out var variant))
+            {
+                appearanceVariantIndex = appearanceSet.ChooseVariant();
+                appearanceSet.TryGetVariant(appearanceVariantIndex, out variant);
+            }
+            if (variant.IsComplete) s = isOpen ? variant.open : variant.buried;
+        }
         if (s != null) sr.sprite = s;
     }
 }

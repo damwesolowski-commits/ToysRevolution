@@ -13,7 +13,7 @@ GameObject:
   - component: {fileID: 1000000000000000004}
   - component: {fileID: 8057000967418568393}
   m_Layer: 0
-  m_Name: Hole_Buried
+  m_Name: Forest_Hole_Buried
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -83,7 +83,7 @@ SpriteRenderer:
   m_SortingLayer: 2
   m_SortingOrder: 0
   m_MaskInteraction: 0
-  m_Sprite: {fileID: -8453276066769548085, guid: d7c58475e9320db46a6dba0f93b35be2, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 2b0a0d0d9b81f47eda2ec73e19be0652, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
@@ -106,8 +106,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Hole
   startOpen: 0
-  openSprite: {fileID: -248837264154166076, guid: 8422f40aec8a4b34b81478c5da08c8d9, type: 3}
-  buriedSprite: {fileID: -8453276066769548085, guid: d7c58475e9320db46a6dba0f93b35be2, type: 3}
+  openSprite: {fileID: 21300000, guid: d412f7fe2dc8a45408b8bfe3a388724f, type: 3}
+  buriedSprite: {fileID: 21300000, guid: 2b0a0d0d9b81f47eda2ec73e19be0652, type: 3}
+  appearanceSet: {fileID: 11400000, guid: becbf46aaf98142f48958c8ffdf7a504, type: 2}
+  appearanceVariantIndex: -1
 --- !u!114 &8057000967418568393
 MonoBehaviour:
   m_ObjectHideFlags: 0

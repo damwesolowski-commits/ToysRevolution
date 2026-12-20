@@ -13,10 +13,6 @@ public class CombatFxSettings : MonoBehaviour
     public GameObject swingPrefab;
     [Min(0.05f)] public float swingLifetime = 0.5f;
 
-    [Header("Trafienie (na jednostce, która straciła HP)")]
-    public GameObject hitPrefab;
-    [Min(0.05f)] public float hitLifetime = 0.5f;
-
     [Header("Liczba straconych HP")]
     [Tooltip("Prefab z tekstem. Liczba trafia do komponentu TextMesh (jeśli jest) oraz do metody SetDamageAmount(int) " +
              "na dowolnym skrypcie prefabu (np. dla TextMeshPro)")]

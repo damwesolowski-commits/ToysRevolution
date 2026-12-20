@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: Armor
   m_EditorClassIdentifier: Assembly-CSharp::WeaponConfig
   id: Weapon_Armor
-  displayName: Zbroja
-  icon: {fileID: 21300000, guid: 2e367e1daa8b527439ba9134ea9c4b22, type: 3}
+  displayName: Tarcza
+  icon: {fileID: 21300000, guid: 526016f035fbe49b898fd189bfb633d5, type: 3}
   holderSpriteOverride: {fileID: 0}
   damage: 10
   range: 1.6

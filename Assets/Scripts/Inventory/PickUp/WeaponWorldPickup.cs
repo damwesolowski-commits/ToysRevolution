@@ -4,14 +4,16 @@ public class WeaponWorldPickup : GridPickupBase
 {
     [SerializeField] private WeaponConfig weapon;
     [SerializeField] private SpriteRenderer sr;
+    [SerializeField] private Sprite worldSprite;
 
     protected override void Start()
     {
         base.Start();
 
         if (sr == null) sr = GetComponentInChildren<SpriteRenderer>();
-        if (sr != null && weapon != null && weapon.icon != null)
-            sr.sprite = weapon.icon;
+        Sprite display = worldSprite != null ? worldSprite : weapon != null ? weapon.icon : null;
+        if (sr != null && display != null)
+            sr.sprite = display;
     }
 
     protected override bool OnTryPickup(GameObject unit)
@@ -23,6 +25,9 @@ public class WeaponWorldPickup : GridPickupBase
 
         if (inv.TryPickupWeapon(weapon))
         {
+            if (unit.CompareTag("Player") && unit.TryGetComponent<GridMoverAnimatorDriver>(out var driver))
+                driver.PlayWeaponPickup(weapon, sr);
+
             GameHistory.Retire(gameObject);   // znika z gry, ale „Cofnij” może ją przywrócić
             return true;
         }

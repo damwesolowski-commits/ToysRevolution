@@ -1,6 +1,6 @@
 ﻿using UnityEngine;
 
-public class PlayerMeleeAttack : MonoBehaviour
+public class PlayerMeleeAttack : MonoBehaviour, IUndoAware
 {
     [Header("Parametry ataku")]
     public int damage = 10;
@@ -26,6 +26,12 @@ public class PlayerMeleeAttack : MonoBehaviour
     public bool IsInCombat => inCombat;
     [UndoTime] private float lastAttackTime = -999f;
     private UnitInventory inventory;
+    private UnitEffects unitEffects;
+    private GridMoverAnimatorDriver animatorDriver;
+    [UndoIgnore] private bool windingUp;
+    [UndoIgnore] private WeaponConfig windingUpWeapon;
+    [UndoIgnore] private float strikeImpactAt;
+    [UndoIgnore] private Vector2Int strikeDirection;
 
     // Czy w tym trybie walki możemy gonić cel,
     // gdy wyjdzie poza attackRange?
@@ -52,6 +58,7 @@ public class PlayerMeleeAttack : MonoBehaviour
     {
         inventory = GetComponent<UnitInventory>();
         selfHealth = GetComponent<Health>();
+        animatorDriver = GetComponent<GridMoverAnimatorDriver>();
 
         Debug.Log("[PlayerMeleeAttack] Awake() - selfHealth = " + selfHealth);
 
@@ -69,6 +76,12 @@ public class PlayerMeleeAttack : MonoBehaviour
     }
 
 
+    private void OnDisable() => CancelWindup();
+
+    public void OnUndoBeforeRestore() => CancelWindup();
+
+    public void OnUndoRestored() { }
+
     private void OnDestroy()
     {
         if (selfHealth != null)
@@ -85,19 +98,19 @@ public class PlayerMeleeAttack : MonoBehaviour
         // martwa jednostka nie atakuje
         if (selfHealth != null && selfHealth.CurrentHP <= 0)
         {
-            inCombat = false;
+            StopCombat();
             return;
         }
 
         // jeśli nie mamy celu albo cel umarł → koniec walki
-        if (currentTarget == null || currentTargetHealth == null || currentTargetHealth.CurrentHP <= 0)
+        if (currentTarget == null || !currentTarget.gameObject.activeInHierarchy || currentTargetHealth == null || currentTargetHealth.CurrentHP <= 0)
         {
             StopCombat();
             return;
         }
 
         // ✅ najpierw pobierz staty (z broni albo fallback "pięści")
-        GetAttackStats(out int finalDamage, out float finalCooldown, out float finalRange);
+        GetAttackStats(out _, out float finalCooldown, out float finalRange);
 
         // odległość do celu
         float distance = Vector2.Distance(transform.position, currentTarget.position);
@@ -106,6 +119,7 @@ public class PlayerMeleeAttack : MonoBehaviour
         // (miotacz ognia wymaga celu w linii prostej / na skos)
         if (distance > finalRange || !WeaponAttacks.CanAttackFromHere(transform, currentTarget, inventory))
         {
+            CancelWindup();
             if (chaseWhenOutOfRange)
             {
                 ChaseTarget();
@@ -124,12 +138,67 @@ public class PlayerMeleeAttack : MonoBehaviour
             CancelMovement();
         }
 
-        // jesteśmy w zasięgu → jeśli minął cooldown (użyj finalCooldown)
-        if (Time.time >= lastAttackTime + finalCooldown &&
-            Time.time >= lastHitTime + hitReactionDelay)
+        var direction = WeaponAttacks.Dir8(currentTarget.position - transform.position);
+        var weapon = inventory != null ? inventory.EquippedWeapon : null;
+        bool reacted = Time.time >= lastHitTime + hitReactionDelay;
+        if (windingUp)
         {
-            DoAttack();
+            if (windingUpWeapon != weapon || direction != strikeDirection ||
+                !reacted || HasPendingItem() || (gridMover != null && gridMover.IsMoving()))
+            {
+                CancelWindup();
+                return;
+            }
+
+            if (Time.time >= strikeImpactAt)
+            {
+                windingUp = false;
+                bool overheadImpact = false;
+                if (weapon == null) overheadImpact = animatorDriver.ShowFistImpact();
+                else animatorDriver.ShowWeaponImpact();
+                DoAttack(swingAnimated: true, overheadImpact: overheadImpact);
+            }
+            return;
         }
+
+        if (Time.time < lastAttackTime + finalCooldown || !reacted) return;
+        if ((weapon == null || weapon.HasAbility<PickaxeAbility>() || UnitMotion55.HasEquippedAttackArt(weapon)) &&
+            !HasPendingItem())
+        {
+            if (gridMover != null && gridMover.IsMoving()) return;
+            if (animatorDriver == null) animatorDriver = GetComponent<GridMoverAnimatorDriver>();
+            if (animatorDriver != null)
+            {
+                animatorDriver.FaceDirection(direction);
+                float windup;
+                bool started = weapon == null ? animatorDriver.BeginFistSwing(out windup) :
+                    animatorDriver.BeginWeaponSwing(weapon, out windup);
+                if (started)
+                {
+                    windingUp = true;
+                    windingUpWeapon = weapon;
+                    strikeDirection = direction;
+                    strikeImpactAt = Time.time + windup;
+                    return;
+                }
+            }
+        }
+        DoAttack();
+    }
+
+    private bool HasPendingItem()
+    {
+        if (unitEffects == null) unitEffects = GetComponent<UnitEffects>();
+        return unitEffects != null && unitEffects.HasPendingItem;
+    }
+
+    private void CancelWindup()
+    {
+        if (!windingUp) return;
+        windingUp = false;
+        if (windingUpWeapon == null) animatorDriver?.CancelFistSwing();
+        else animatorDriver?.CancelPickaxeSwing();
+        windingUpWeapon = null;
     }
 
     /// <summary>
@@ -163,6 +232,7 @@ public class PlayerMeleeAttack : MonoBehaviour
         var fxStart = GetComponent<UnitEffects>();
         if (fxStart != null) fxStart.ClearPendingItemUnless(target);
 
+        if (currentTarget != target) CancelWindup();
         currentTarget = target;
         currentTargetHealth = target.GetComponent<Health>();
 
@@ -190,6 +260,7 @@ public class PlayerMeleeAttack : MonoBehaviour
     /// </summary>
     public void StopCombat()
     {
+        CancelWindup();
         inCombat = false;
         chasing = false;
         var fxStop = GetComponent<UnitEffects>();
@@ -206,12 +277,13 @@ public class PlayerMeleeAttack : MonoBehaviour
     public bool IsActionReady()
     {
         GetAttackStats(out _, out float cd, out _);
-        return Time.time >= lastAttackTime + cd;
+        return !windingUp && Time.time >= lastAttackTime + cd;
     }
 
     /// <summary>Wykonano akcję (np. budowę): pasek ładowania zaczyna się od zera.</summary>
     public void StartActionCooldown()
     {
+        CancelWindup();
         cooldownOverride = -1f;
         GetAttackStats(out _, out float cd, out _);
         lastAttackTime = Time.time;
@@ -223,6 +295,7 @@ public class PlayerMeleeAttack : MonoBehaviour
     /// <summary>Jak wyżej, ale z podanym czasem ładowania (np. kradzież: czas zestawu złodziejskiego, a nie nowej broni).</summary>
     public void StartActionCooldown(float seconds)
     {
+        CancelWindup();
         cooldownOverride = seconds;
         lastAttackTime = Time.time;
 
@@ -230,20 +303,20 @@ public class PlayerMeleeAttack : MonoBehaviour
             cooldownBar.StartCooldown(seconds);
     }
 
-    private void DoAttack()
+    private void DoAttack(bool swingAnimated = false, bool overheadImpact = false)
     {
         if (selfHealth != null && selfHealth.CurrentHP <= 0) return;
 
         // bierzemy staty z broni (lub pięści) – już bez nadpisania po poprzedniej kradzieży
         cooldownOverride = -1f;
-        GetAttackStats(out int finalDamage, out float finalCooldown, out float finalRange);
+        GetAttackStats(out int finalDamage, out float finalCooldown, out _);
 
         // jeśli cel żyje → zadaj obrażenia
         if (currentTargetHealth != null && currentTargetHealth.CurrentHP > 0)
         {
             // każda broń atakuje po swojemu (cios, pocisk, ogień, spychanie, kradzież) – patrz WeaponAttacks
             WeaponConfig weaponBefore = inventory != null ? inventory.EquippedWeapon : null;
-            var result = WeaponAttacks.AttackUnit(gameObject, inventory, currentTargetHealth, finalDamage);
+            var result = WeaponAttacks.AttackUnit(gameObject, inventory, currentTargetHealth, finalDamage, swingAnimated, overheadImpact);
 
             // kradzież: broń już jest inna, ale czekamy tyle, ile ładuje się zestaw złodziejski
             if (result == AttackResult.Stole)

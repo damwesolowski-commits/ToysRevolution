@@ -125,7 +125,7 @@ public static class MapElements
         { "Enemy_General", "Generał" }, { "Enemy_Pacifist", "Pacyfista" }, { "Enemy_Sly", "Cwaniak" }, { "Enemy_Thief", "Złodziej" },
         { "Spider", "Pająk" }, { "Roach", "Karaluch" }, { "Ghost", "Duch" },
         // bronie
-        { "Armor", "Zbroja" }, { "Bazooka", "Bazuka" }, { "Builder", "Budowniczy" }, { "Camouflage", "Kamuflaż" },
+        { "Armor", "Tarcza" }, { "Bazooka", "Bazuka" }, { "Builder", "Budowniczy" }, { "Camouflage", "Kamuflaż" },
         { "Cook", "Kucharz" }, { "Dynamite", "Dynamit" }, { "Flamethrower", "Miotacz ognia" }, { "Jetpack", "Jetpack" },
         { "Lightsaber", "Miecz świetlny" }, { "Pickaxe", "Kilof" }, { "RunningShoes", "Buty do biegania" },
         { "Slingshot", "Proca" }, { "SpikedFlail", "Kiścień" }, { "Stilts", "Szczudła" }, { "TNT", "Beczka TNT" },
@@ -136,7 +136,8 @@ public static class MapElements
         { "SpeedElixir", "Eliksir szybkości" }, { "Box", "Pudełko" }, { "MapPiece", "Kawałek mapy" }, { "Star", "Gwiazdka" },
         { "SecretCode", "Tajemny kod" }, { "Milk", "Mleko" }, { "Remains", "Resztki" }, { "Chest", "Skrzynia" },
         // pułapki
-        { "Ball", "Kula" }, { "Hole_Open", "Dziura" }, { "Hole_Buried", "Kopiec" }, { "Geyser_sprites_inactive_0", "Gejzer" },
+        { "Ball", "Kula" }, { "Hole_Open", "Dziura (Forest)" }, { "Hole_Buried", "Kopiec (Forest)" },
+        { "Forest_Hole_Open", "Dziura (Forest)" }, { "Forest_Hole_Buried", "Kopiec (Forest)" }, { "Geyser_sprites_inactive_0", "Gejzer" },
         { "Disarm_Single", "Rozbrojenie jednorazowe" }, { "Disarm_Reusable", "Rozbrojenie wielorazowe" },
     };
 

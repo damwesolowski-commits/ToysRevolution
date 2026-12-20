@@ -34,6 +34,7 @@ public static class DeathAnimations
     private class Runner : MonoBehaviour { }
     private static Runner runner;
     private static Sprite dotSprite;
+    public const float ToyHeadFadeSeconds = 0.45f;
 
     // części: x0, y0, x1, y1 (ułamki obrazka, (0,0) = lewy dół)
     private static readonly Rect[] Parts =
@@ -47,15 +48,15 @@ public static class DeathAnimations
     };
 
     /// <param name="confineTo">Środek pola, na którym mają wylądować wszystkie kawałki (null = bez ograniczenia).</param>
-    public static void Play(GameObject unit, DeathCause cause, Vector3? confineTo = null)
+    public static string Play(GameObject unit, DeathCause cause, Vector3? confineTo, float duration, bool leavesRemains)
     {
-        if (unit == null) return;
+        if (unit == null) return null;
 
         // 🔹 Domyślna animacja śmierci: wszystko, co nie ma własnej, wygląda jak śmierć w walce
         if (cause == DeathCause.Other) cause = DeathCause.Combat;
 
         var body = FindBodyRenderer(unit);
-        if (body == null || body.sprite == null) return;
+        if (body == null || body.sprite == null) return null;
 
         EnsureRunner();
 
@@ -74,19 +75,34 @@ public static class DeathAnimations
             fx.transform.localScale = s;
             Object.Destroy(fx, visuals.prefabLifetime);
             HideUnit(unit);
-            return;
+            return null;
         }
 
         if (cause == DeathCause.FallInHole)
         {
             PlayFall(unit, body, confineTo);
-            return;
+            return null;
         }
 
         if (TryGetSinkStyle(cause, out var style))
         {
             PlaySink(unit, body, confineTo, style);
-            return;
+            return null;
+        }
+
+        // Osobne elementy z modeli zabawek. Ostatnia klatka jest też sprite'em szczątków.
+        if ((cause == DeathCause.Combat || cause == DeathCause.Crushed) &&
+            (visuals == null || visuals.dismemberParts == null || visuals.dismemberParts.Length == 0) &&
+            unit.TryGetComponent<GridMoverAnimatorDriver>(out _))
+        {
+            var enemy = unit.GetComponent<EnemyAI>();
+            string skin = enemy != null && !unit.CompareTag("Player") ? enemy.type.ToString() : "Gracz";
+            var frames = UnitMotion55.DeathFrames(skin);
+            if (frames.Length > 0)
+            {
+                PlayToyBreakup(unit, body, frames, confineTo ?? body.transform.position, duration, leavesRemains);
+                return skin;
+            }
         }
 
         bool explosion = cause == DeathCause.Explosion;
@@ -116,7 +132,7 @@ public static class DeathAnimations
             }
             SpawnBolts(body, origin, explosion, power, upPower, confine);
             HideUnit(unit);
-            return;
+            return null;
         }
 
         // 3) Prototyp: kawałki wycinane z obrazka postaci
@@ -137,6 +153,78 @@ public static class DeathAnimations
 
         SpawnBolts(body, origin, explosion, power, upPower, confine);
         HideUnit(unit);
+        return null;
+    }
+
+    private static void PlayToyBreakup(GameObject unit, SpriteRenderer body, Sprite[] frames,
+        Vector3 landing, float duration, bool leavesRemains)
+    {
+        var effect = new GameObject("ToyBreakup");
+        effect.layer = unit.layer;
+        GameHistory.RegisterFx(effect);
+        var origin = body.transform.position;
+        effect.transform.position = origin;
+        var sr = effect.AddComponent<SpriteRenderer>();
+        sr.sharedMaterial = body.sharedMaterial;
+        sr.sortingLayerID = body.sortingLayerID;
+        sr.sortingOrder = body.sortingOrder;
+        sr.color = body.color;
+        sr.sprite = body.sprite;
+        sr.flipX = body.flipX;
+        HideUnit(unit);
+        runner.StartCoroutine(ToyBreakupRoutine(sr, frames, origin, landing, duration, leavesRemains));
+    }
+
+    private static IEnumerator ToyBreakupRoutine(SpriteRenderer sr, Sprite[] frames, Vector3 origin,
+        Vector3 landing, float duration, bool leavesRemains)
+    {
+        // Krótkie „ściśnięcie” aktualnej sylwetki, zanim części odskoczą.
+        float holdEnd = Mathf.Max(0.02f, duration);
+        float total = holdEnd + ToyHeadFadeSeconds;
+        float anticipation = Mathf.Min(0.08f, holdEnd * 0.12f);
+        float fallEnd = Mathf.Min(holdEnd, anticipation + 0.76f);
+        float started = Time.time;
+        Color tint = sr.color;
+        while (sr != null)
+        {
+            float elapsed = Time.time - started;
+            if (elapsed >= total) break;
+            if (elapsed < anticipation)
+            {
+                float squash = Mathf.SmoothStep(0f, 1f, elapsed / anticipation);
+                sr.transform.localScale = new Vector3(1f + .14f * squash, 1f - .20f * squash, 1f);
+            }
+            else
+            {
+                float fall = Mathf.InverseLerp(anticipation, fallEnd, elapsed);
+                int frame = Mathf.Min(Mathf.FloorToInt(fall * UnitMotion55.ToyFallFrameCount), UnitMotion55.ToyFallFrameCount - 1);
+                if (elapsed > holdEnd)
+                {
+                    float fade = Mathf.InverseLerp(holdEnd, total, elapsed);
+                    int fadeFrame = Mathf.Min(Mathf.FloorToInt(fade * (UnitMotion55.ToyHeadFadeFrameCount + 1)),
+                        UnitMotion55.ToyHeadFadeFrameCount);
+                    frame += fadeFrame;
+                }
+                sr.sprite = frames[frame];
+                sr.flipX = false;
+                sr.transform.localScale = Vector3.one;
+                sr.transform.position = Vector3.Lerp(origin, landing, Mathf.SmoothStep(0f, 1f, fall));
+            }
+
+            if (!leavesRemains)
+            {
+                var color = tint;
+                color.a *= 1f - Mathf.InverseLerp(total - 0.12f, total, elapsed);
+                sr.color = color;
+            }
+            yield return null;
+        }
+
+        if (sr != null)
+        {
+            sr.enabled = false;
+            Object.Destroy(sr.gameObject);
+        }
     }
 
     /// <summary>Jeden kawałek rozpadu: leci od środka postaci na zewnątrz. destroyAfter = sprite utworzony w kodzie (do usunięcia).</summary>

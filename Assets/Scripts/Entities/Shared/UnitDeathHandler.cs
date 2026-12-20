@@ -108,7 +108,6 @@ public class UnitDeathHandler : MonoBehaviour, IUndoAware
         Vector3? tileCenter = tlm != null && tlm.groundTilemap != null
             ? tlm.groundTilemap.GetCellCenterWorld(new Vector3Int(tile.x, tile.y, 0))
             : (Vector3?)null;
-        DeathAnimations.Play(gameObject, cause, tileCenter);
 
         // 🔹 Wybuch nie zostawia resztek: ani po jednostce z beczką TNT, ani po jednostkach w zasięgu
         var tnt = GetComponent<TntCarrier>();
@@ -122,9 +121,11 @@ public class UnitDeathHandler : MonoBehaviour, IUndoAware
 
         // 🔹 Po chwili jednostka znika, a w jej miejscu zostają szczątki
         removalPending = true;
-        removalRemaining = removeDelay;
         removalTile = tile;
         removalAllowRemains = !blownUp && !diedOnDeadlyField;
+        bool leavesPile = leaveRemains && removalAllowRemains && RemainsPickup.GetAt(tile) == null;
+        removalToySkin = DeathAnimations.Play(gameObject, cause, tileCenter, removeDelay, leavesPile);
+        removalRemaining = removalToySkin == null ? removeDelay : Mathf.Max(0.02f, removeDelay) + DeathAnimations.ToyHeadFadeSeconds;
         StartCoroutine(RemoveAfterDelay());
     }
 
@@ -140,6 +141,7 @@ public class UnitDeathHandler : MonoBehaviour, IUndoAware
     private float removalRemaining;
     private Vector2Int removalTile;
     private bool removalAllowRemains;
+    private string removalToySkin;
 
     private System.Collections.IEnumerator RemoveAfterDelay()
     {
@@ -151,7 +153,7 @@ public class UnitDeathHandler : MonoBehaviour, IUndoAware
         removalPending = false;
 
         if (leaveRemains && removalAllowRemains)
-            RemainsPickup.SpawnAt(removalTile, GetComponentInChildren<SpriteRenderer>());
+            RemainsPickup.SpawnAt(removalTile, GetComponent<SpriteRenderer>(), removalToySkin);
 
         // jednostka znika z gry, ale nie jest niszczona – „Cofnij” może ją przywrócić
         GameHistory.Retire(gameObject);
