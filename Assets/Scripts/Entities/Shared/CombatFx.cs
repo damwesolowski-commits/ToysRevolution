@@ -18,7 +18,7 @@ public enum HitReactionKind
 public static class CombatFx
 {
     /// <summary>Wołane przez Health po odjęciu HP. lost = ile HP jednostka faktycznie straciła.</summary>
-    public static void OnDamaged(Health victim, int lost, Transform attacker, HitReactionKind reaction = HitReactionKind.Default)
+    public static void OnDamaged(Health victim, int lost, Transform attacker, HitReactionKind reaction, bool isRanged)
     {
         if (victim == null || lost <= 0) return;
 
@@ -33,15 +33,17 @@ public static class CombatFx
         }
 
         Vector2 push = attacker != null ? victim.transform.position - attacker.position : Vector3.zero;
-        Hit(victim, reaction, push);
+        bool faceAttacker = !isRanged && attacker != null && attacker != victim.transform &&
+            attacker.GetComponentInParent<GridMover>() != null;
+        Hit(victim, reaction, push, faceAttacker);
     }
 
     /// <summary>Animacja trafienia na jednostce.</summary>
-    public static void Hit(Health victim, HitReactionKind reaction = HitReactionKind.Default, Vector2 push = default)
+    public static void Hit(Health victim, HitReactionKind reaction = HitReactionKind.Default, Vector2 push = default, bool faceAttacker = false)
     {
         if (victim == null) return;
         if (victim.TryGetComponent<GridMoverAnimatorDriver>(out var driver) && driver.isActiveAndEnabled)
-            driver.PlayHitReaction(reaction, push);
+            driver.PlayHitReaction(reaction, push, faceAttacker);
         else
             HitFlash.Play(victim.gameObject, 0.3f);
     }

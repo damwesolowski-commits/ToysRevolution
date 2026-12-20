@@ -64,12 +64,15 @@ public static class MapElements
     // ---------- kategorie (kolejność na liście w palecie) ----------
     public const string CatGround = "Podłoże";
     public const string CatAuto = "Teren automatyczny";   // od 20.12.2026 część „Podłoża” (section 0), nie osobna kategoria
-    public const string CatOther = "Inne";                // drogi, brzegi wody i przepaści, skarpy i schody (pojedyncze kafelki)
+    public const string CatOther = "Inne";                // pola zabijające, drogi, brzegi wody i przepaści, skarpy i schody (pojedyncze kafelki)
+
+    // części kategorii „Inne” (między częściami kreska)
+    private const int OtherDeadly = 0, OtherRoads = 1, OtherWaterShores = 2, OtherChasmShores = 3, OtherCliffs = 4, OtherStairs = 5;
     public const string CatRoads = "Drogi";
     public const string CatShores = "Brzegi wody i przepaści";
     public const string CatCliffs = "Skarpy i schody";
     public const string CatObstacles = "Przeszkody";
-    public const string CatHazards = "Woda i pułapki";
+    public const string CatHazards = "Pułapki";
     public const string CatButtons = "Przyciski";
     public const string CatBlocks = "Klocki i mosty";
     public const string CatArrows = "Strzałki";
@@ -83,7 +86,8 @@ public static class MapElements
     private static readonly string[] CategoryOrder =
     {
         CatGround, CatObstacles, CatHazards, CatButtons, CatBlocks, CatArrows,
-        CatTeleports, CatUnits, CatWeapons, CatItems, CatDecor, CatTest, CatOther
+        CatTeleports, CatUnits, CatWeapons, CatItems, CatDecor, CatOther
+        // „Próbne” (CatTest) – bez miejsca w palecie (prośba Damiana z 20.12.2026); kafelki próbne edytor dalej zna
     };
 
     // ---------- nazwy ----------
@@ -97,7 +101,7 @@ public static class MapElements
         { "Concrate_Crushed", "Beton skruszony" }, { "Bridge_Standard_Tile", "Most zwykły" },
         { "Arrow_Up", "Strzałka w górę" }, { "Arrow_Down", "Strzałka w dół" }, { "Arrow_Left", "Strzałka w lewo" },
         { "Arrow_Right", "Strzałka w prawo" }, { "Arrow_Cross", "Skrzyżowanie strzałek" },
-        { "ObstacleSoft_Editor", "Blokada niewidoczna" }, { "ObstacleHard_Editor", "Blokada niewidoczna twarda" },
+        { "ObstacleSoft_Editor", "Blokada niewidoczna (miękka)" }, { "ObstacleHard_Editor", "Blokada niewidoczna twarda" },
     };
 
     private static readonly Dictionary<string, string> NamesPrefabs = new Dictionary<string, string>
@@ -137,7 +141,16 @@ public static class MapElements
         // przedmioty
         { "Chocolate", "Czekolada" }, { "GreenPaint", "Pomarańczowa farba" }, { "OrangePaint", "Pomarańczowa farba" }, { "Solvent", "Rozpuszczalnik" },
         { "SpeedElixir", "Eliksir szybkości" }, { "Box", "Pudełko" }, { "MapPiece", "Kawałek mapy" }, { "Star", "Gwiazdka" },
-        { "SecretCode", "Tajemny kod" }, { "Milk", "Mleko" }, { "Remains", "Resztki" }, { "Chest", "Skrzynia" },
+        { "SecretCode", "Koperta fioletowa" },
+        { "SecretEnvelope_Black", "Koperta czarna" },
+        { "SecretEnvelope_Green", "Koperta zielona" },
+        { "SecretEnvelope_Pink", "Koperta różowa" },
+        { "SecretEnvelope_Red", "Koperta czerwona" },
+        { "SecretEnvelope_Yellow", "Koperta żółta" },
+        { "Milk", "Mleko" }, { "Remains", "Resztki" }, { "Chest", "Skrzynia" },
+        { "Forest_Tree_Forked", "Drzewo rozwidlone" },
+        { "Forest_Tree_Leaning", "Drzewo pochylone" },
+        { "Forest_Tree_Spruce", "Świerk" },
         // pułapki
         { "Ball", "Kula" }, { "Hole_Open", "Dziura (Forest)" }, { "Hole_Buried", "Kopiec (Forest)" },
         { "Forest_Hole_Open", "Dziura (Forest)" }, { "Forest_Hole_Buried", "Kopiec (Forest)" }, { "Geyser_sprites_inactive_0", "Gejzer" },
@@ -266,6 +279,7 @@ public static class MapElements
         foreach (var e in MapTerrains.Build(all, CatGround))
         {
             e.section = 0;
+            e.order = AutoOrder(e);
             all.Add(e);
             byKey[e.Id] = e;
         }
@@ -278,6 +292,20 @@ public static class MapElements
         foreach (string c in CategoryOrder)
             foreach (var e in all)
                 if (e.category == c) { categories.Add(c); break; }
+    }
+
+    // Kolejność terenu automatycznego na początku „Podłoża” (prośba Damiana z 20.12.2026):
+    // Podnieś teren, Obniż teren, Klif, Schody, Droga, Woda, Przepaść; nowe tereny – za nimi.
+    private static int AutoOrder(MapElement e)
+    {
+        if (e.sculpt > 0) return 1;
+        if (e.sculpt < 0) return 2;
+        if (e.terrain != null && e.terrain.height && !e.stairs) return 3;
+        if (e.stairs) return 4;
+        if (e.terrain != null && !e.terrain.overlay) return 5;
+        if (e.terrain != null && e.terrain.baseKey != null && e.terrain.baseKey.EndsWith("Water", StringComparison.Ordinal)) return 6;
+        if (e.terrain != null && e.terrain.baseKey != null && e.terrain.baseKey.EndsWith("Chasm", StringComparison.Ordinal)) return 7;
+        return 8;
     }
 
     // ------------------------------------------------------------------
@@ -309,21 +337,31 @@ public static class MapElements
             e.clears = new[] { hard ? SoftHidden : HardHidden };
             e.category = CatObstacles; e.order = 80;
             if (custom == null) e.name = "Blokada niewidoczna (stara)";
+            // stara blokada (kafelek „ChatGPT Image…”) – bez miejsca w palecie (prośba Damiana z 20.12.2026); etapy z nią dalej się otwierają
+            if (last.StartsWith("ChatGPT", StringComparison.Ordinal)) e.category = null;
         }
         else if (k.StartsWith("Tiles/Objects/", StringComparison.Ordinal))
         {
             bool soft = last.StartsWith("Stone", StringComparison.Ordinal);
             e.layer = soft ? Soft : Hard;
             e.clears = new[] { soft ? Hard : Soft };
-            e.category = CatObstacles; e.order = soft ? 10 : 20;
+            e.category = CatObstacles;
+            // kolejność: skały, beton (od całego do skruszonego), mur zbudowany, pozostałe mury (prośba Damiana z 20.12.2026)
+            e.order = soft ? 10 : last.StartsWith("Concrate", StringComparison.Ordinal) ? 20 : last == "Wall_Built" ? 21 : 22;
         }
         else if (last == "Water" || last == "Lava" || last == "Chasm" || last == "Swamp" || last == "Grease" || last == "InductionHob")
         {
-            e.layer = Deadly; e.category = CatHazards; e.order = 10; e.clears = new[] { Ground, Slippery, BuildFields };
+            e.layer = Deadly; e.category = CatOther; e.section = OtherDeadly; e.order = 10; e.clears = new[] { Ground, Slippery, BuildFields };
         }
         else if (last == "ConstructionField")
         {
             e.layer = BuildFields; e.category = CatGround; e.section = 1; e.order = 40; e.clears = new[] { Deadly, Slippery };
+        }
+        else if (last == "Grass_2")
+        {
+            // „Trawa” – usunięta z palety (prośba Damiana z 20.12.2026); etapy, w których leży, dalej się otwierają
+            e.layer = Ground; e.clears = new[] { Deadly, Slippery, BuildFields };
+            e.category = null;
         }
         else if (k.StartsWith("Resources/", StringComparison.Ordinal))
         {
@@ -335,7 +373,7 @@ public static class MapElements
         }
         else if (last.Contains("_Cliff_") || last == "AAA SKarpa")
         {
-            e.layer = Soft; e.category = CatOther; e.section = 2; e.order = 10; e.compact = true; e.clears = new[] { Hard };
+            e.layer = Soft; e.category = CatOther; e.section = OtherCliffs; e.order = 10; e.compact = true; e.clears = new[] { Hard };
         }
         else if (last.Contains("_Stairs"))
         {
@@ -345,17 +383,18 @@ public static class MapElements
             bool side = part.Length >= 2 && (part[1] == 'A' || part[1] == 'C');
             if (side) { e.layer = Soft; e.clears = new[] { Hard }; }
             else { e.layer = Ground; e.clears = new[] { Deadly, Slippery, BuildFields }; }
-            e.category = CatOther; e.section = 2; e.order = 20; e.compact = true;
+            e.category = CatOther; e.section = OtherStairs; e.order = 20; e.compact = true;
         }
         else if (last.Contains("_ChasmWater_") || last.Contains("_Chasm_"))
         {
             // brzeg: rysuje się nad wodą albo przepaścią, więc ich nie zdejmuje
-            e.layer = Ground; e.category = CatOther; e.section = 1; e.order = last.Contains("_ChasmWater_") ? 10 : 20; e.compact = true;
+            bool water = last.Contains("_ChasmWater_");
+            e.layer = Ground; e.category = CatOther; e.section = water ? OtherWaterShores : OtherChasmShores; e.order = 10; e.compact = true;
             e.clears = new[] { Slippery, BuildFields };
         }
         else if (last.Contains("_Road"))
         {
-            e.layer = Ground; e.category = CatOther; e.section = 0; e.order = 10; e.compact = true; e.clears = new[] { Deadly, Slippery, BuildFields };
+            e.layer = Ground; e.category = CatOther; e.section = OtherRoads; e.order = 10; e.compact = true; e.clears = new[] { Deadly, Slippery, BuildFields };
         }
         else
         {
@@ -363,7 +402,7 @@ public static class MapElements
             e.clears = new[] { Deadly, Slippery, BuildFields };
         }
 
-        if (test && !(e.category == CatOther && e.section == 2))   // próbna skarpa „AAA SKarpa” zostaje przy skarpach
+        if (test)   // kafelki próbne (także „AAA SKarpa”) – bez miejsca w palecie
         {
             e.category = CatTest;
             e.section = 0;
@@ -434,6 +473,12 @@ public static class MapElements
         }
         else if (last.StartsWith("Chest", StringComparison.Ordinal)) { Set(e, CatObstacles, "chest", "Entities/Interactive", 60); }
         else { Set(e, CatItems, "other:" + key, "Entities/Interactive", 90); }
+        // „Przedmioty”: gwiazdka i koperty (także fioletowa – tajemny kod) na końcu, pod kreską (prośba Damiana z 20.12.2026)
+        if (e.category == CatItems)
+        {
+            if (prefab.GetComponent<StarPickup>() != null) { e.section = 1; e.order = 1; }
+            else if (last == "SecretCode" || last.StartsWith("SecretEnvelope", StringComparison.Ordinal)) { e.section = 1; e.order = 2; }
+        }
         return e;
     }
 

@@ -49,11 +49,11 @@ public static class WaterPush
         if (!canPush)
         {
             // uderzenie wody + uderzenie o pole, na które nie da się wejść
-            victim.TakeDamage(damage + extraDamageWhenBlocked, attacker);
+            victim.TakeDamage(damage + extraDamageWhenBlocked, attacker, isRanged: true);
             return false;
         }
 
-        victim.TakeDamage(damage, attacker);
+        victim.TakeDamage(damage, attacker, isRanged: true);
         if (victim == null || victim.CurrentHP <= 0) return true;
 
         // zepchnięcie = szybki krok na pole dest (po dojściu pole działa normalnie).

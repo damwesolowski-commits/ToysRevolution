@@ -51,7 +51,7 @@ internal static class UnitMotion55
         }
 
         string walkVariant = walking && enemy == null && weapon != null ? WeaponArtName(weapon) : null;
-        if (walkVariant is "RunningShoes" or "WaterBalloons" or "Slingshot" or "Bazooka" or "Flamethrower" or "Jetpack" or "Tube" or "Stilts" or "Camouflage" or "Builder" or "Cook" or "Lightsaber" or "TNT" or "Dynamite" or "Armor" or "SpikedFlail" or "ThievesSet")
+        if (walkVariant is "RunningShoes" or "WaterBalloons" or "WaterRifle" or "Slingshot" or "Bazooka" or "Flamethrower" or "Jetpack" or "Tube" or "Stilts" or "Camouflage" or "Builder" or "Cook" or "Lightsaber" or "TNT" or "Dynamite" or "Armor" or "SpikedFlail" or "ThievesSet")
         {
             string walkPath = "WeaponWalk/" + walkVariant;
             var key = (walkPath, direction);

@@ -22,7 +22,7 @@ public enum CreatureRouteMode { Loop, PingPong }
 /// Trasa jest rysowana w oknie Scene (Gizmos). Punkty najlepiej ustawiać w linii prostej lub po skosie.
 /// Cały stan ruchu jest w polach (bez korutyn), więc „Cofnij” i zapis gry działają same.
 /// </summary>
-public class KillerCreature : MonoBehaviour
+public class KillerCreature : MonoBehaviour, IUndoAware
 {
     [Header("Rodzaj")]
     public CreatureKind kind = CreatureKind.Spider;
@@ -58,6 +58,12 @@ public class KillerCreature : MonoBehaviour
     private float stepElapsed;
 
     [UndoIgnore] private SpriteRenderer sr;
+    [UndoIgnore] private Vector2Int visualFacing;
+    [UndoIgnore] private float turnFromAngle;
+    [UndoIgnore] private float turnToAngle;
+    [UndoIgnore] private float visualTurnStart;
+    [UndoIgnore] private float visualTurnDuration;
+    [UndoIgnore] private SpriteRenderer turnOverlay;
     [UndoIgnore] private GridMover[] units = new GridMover[0];
     [UndoIgnore] private RollingBall[] balls = new RollingBall[0];
     [UndoIgnore] private float nextScan;
@@ -163,6 +169,7 @@ public class KillerCreature : MonoBehaviour
         }
 
         if (Time.deltaTime > 0f) Move(tl);
+        UpdateVisualTurn();
 
         // pająk stoi (np. przed przeszkodą): ślad na jego polu jest odnawiany, żeby nie zbladł
         if (kind == CreatureKind.Spider && leavesTrail && firstTrailDone && !stepActive &&
@@ -297,16 +304,66 @@ public class KillerCreature : MonoBehaviour
 
     private void Face(Vector2Int d)
     {
-        if (sr == null || d == Vector2Int.zero) return;
+        if (sr == null || d == Vector2Int.zero || d == visualFacing) return;
+
+        Vector2Int previous = visualFacing;
+        visualFacing = d;
+        float targetAngle = Vector2.SignedAngle(Vector2.up, d);
+        int steps = previous == Vector2Int.zero ? 0 : Mathf.RoundToInt(Vector2.Angle(previous, d) / 45f);
+        visualTurnDuration = steps == 0 ? 0f : GridMoverAnimatorDriver.WalkTurnDuration(steps);
+        visualTurnStart = Time.time;
+        if (turnOverlay != null) turnOverlay.enabled = false;
+
         if (rotateToDirection && !IsGhost)
         {
-            sr.transform.localRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg - 90f);
+            turnFromAngle = sr.transform.localEulerAngles.z;
+            turnToAngle = targetAngle;
+            if (steps == 0) sr.transform.localRotation = Quaternion.Euler(0f, 0f, targetAngle);
         }
-        else if (d.x != 0)
+        else if (d.x != 0 && sr.flipX != (d.x < 0))
         {
+            if (steps != 0)
+            {
+                if (turnOverlay == null)
+                    turnOverlay = ProtoFx.Make("CreatureTurnBlend", sr.sprite, Vector3.zero, Vector3.one,
+                        sr.color, sr.sortingOrder + 1, sr.sortingLayerName, sr.transform);
+                turnOverlay.gameObject.layer = sr.gameObject.layer;
+                turnOverlay.sharedMaterial = sr.sharedMaterial;
+                turnOverlay.sprite = sr.sprite;
+                turnOverlay.flipX = sr.flipX;
+                turnOverlay.flipY = sr.flipY;
+                turnOverlay.enabled = sr.enabled && !sr.forceRenderingOff;
+            }
             sr.flipX = d.x < 0;
         }
     }
+
+    private void UpdateVisualTurn()
+    {
+        if (visualTurnDuration <= 0f) return;
+        float progress = Mathf.Clamp01((Time.time - visualTurnStart) / visualTurnDuration);
+        if (rotateToDirection && !IsGhost)
+            sr.transform.localRotation = Quaternion.Euler(0f, 0f, Mathf.LerpAngle(turnFromAngle, turnToAngle, progress));
+        else if (turnOverlay != null && turnOverlay.enabled)
+        {
+            Color tint = sr.color;
+            tint.a *= 1f - Mathf.SmoothStep(0f, 1f, progress);
+            turnOverlay.color = tint;
+            turnOverlay.enabled = progress < 1f && sr.enabled && !sr.forceRenderingOff;
+        }
+        if (progress >= 1f) visualTurnDuration = 0f;
+    }
+
+    private void OnDisable() => OnUndoBeforeRestore();
+
+    public void OnUndoBeforeRestore()
+    {
+        visualFacing = Vector2Int.zero;
+        visualTurnDuration = 0f;
+        if (turnOverlay != null) turnOverlay.enabled = false;
+    }
+
+    public void OnUndoRestored() { }
 
     // ---------------- zabijanie ----------------
 

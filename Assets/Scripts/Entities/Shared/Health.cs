@@ -23,7 +23,7 @@ public class Health : MonoBehaviour, IUndoAware
         healthBar = GetComponentInChildren<HealthBar>(true);
     }
 
-    public void TakeDamage(int amount, Transform attacker = null, HitReactionKind reaction = HitReactionKind.Default)
+    public void TakeDamage(int amount, Transform attacker = null, HitReactionKind reaction = HitReactionKind.Default, bool isRanged = false)
     {
         if (amount <= 0 || CurrentHP <= 0) return;
 
@@ -40,7 +40,7 @@ public class Health : MonoBehaviour, IUndoAware
         OnHealthChanged?.Invoke(CurrentHP, MaxHP);
 
         // 💥 liczba straconych HP i animacja trafienia (prototypy; docelowe grafiki: CombatFxSettings)
-        CombatFx.OnDamaged(this, hpBefore - CurrentHP, attacker, reaction);
+        CombatFx.OnDamaged(this, hpBefore - CurrentHP, attacker, reaction, isRanged);
 
         // POWIADOMIENIE, ŻE JEDNOSTKA OTRZYMAŁA OBRAŻENIA
         OnDamaged?.Invoke();

@@ -15,6 +15,28 @@ public class GridMoverAnimatorDriver : MonoBehaviour, IUndoAware
     [Tooltip("Jak mały ruch na klatkę uznajemy za 'zero' (żeby nie gubić kierunku).")]
     [SerializeField] private float deltaEps = 0.00005f;
 
+    private const float WalkDiagonalTurnSeconds = 0.08f;
+    private const float WalkTurnSeconds = 0.1f;
+    private const float WalkUTurnSeconds = 0.18f;
+    internal static float WalkTurnDuration(int steps) => steps switch
+    {
+        1 => WalkDiagonalTurnSeconds,
+        4 => WalkUTurnSeconds,
+        _ => WalkTurnSeconds
+    };
+
+    private static readonly Vector2Int[] WalkDirections =
+    {
+        new(0, -1), new(1, -1), new(1, 0), new(1, 1),
+        new(0, 1), new(-1, 1), new(-1, 0), new(-1, -1)
+    };
+
+    [UndoIgnore] private int spriteFacingIndex = -1;
+    [UndoIgnore] private int turnFromIndex;
+    [UndoIgnore] private int turnTargetIndex;
+    [UndoIgnore] private float turnStart;
+    [UndoIgnore] private SpriteRenderer turnOverlay;
+
     private GridMover mover;
     private Vector3 lastPos;
     private SpriteRenderer body;
@@ -35,13 +57,34 @@ public class GridMoverAnimatorDriver : MonoBehaviour, IUndoAware
     public bool IsPickingUpWeapon => IsPlayingPickup && !pickupIsCollectible;
     public bool IsPlayingPickup => pickupFrames != null && Time.time - pickupStart < pickupDuration;
 
-    public void PlayStarPickup() => PlayCollectiblePickup("Star", 54, 7);
+    public void PlayStarPickup() => PlayCollectiblePickup("Star", 40, 0, Vector2Int.down);
 
-    public void PlayChocolatePickup() => PlayCollectiblePickup("Chocolate", 40, 6);
+    public void PlayChocolatePickup() => PlayCollectiblePickup("Chocolate", 40, 6, Vector2Int.down);
 
-    public void PlaySolventPickup() => PlayCollectiblePickup("Solvent", 40, 6);
+    public void PlaySolventPickup() => PlayCollectiblePickup("Solvent", 40, 6, Vector2Int.down);
 
-    private void PlayCollectiblePickup(string clip, int frameCount, int returnFrameCount)
+    public void PlayOrangePaintPickup() => PlayCollectiblePickup("OrangePaint", 40, 6, Vector2Int.down);
+
+    public void PlaySpeedElixirPickup() => PlayCollectiblePickup("SpeedElixir", 40, 0, Vector2Int.down);
+
+    public void PlayMapPiecePickup() => PlayCollectiblePickup("MapPiece", 40, 0, Vector2Int.down);
+
+    public void PlayEnvelopePickup(Sprite envelope)
+    {
+        string clip = envelope?.name switch
+        {
+            "SecretEnvelope_Purple" => "PurpleEnvelope",
+            "SecretEnvelope_Black" => "BlackEnvelope",
+            "SecretEnvelope_Green" => "GreenEnvelope",
+            "SecretEnvelope_Pink" => "PinkEnvelope",
+            "SecretEnvelope_Red" => "RedEnvelope",
+            "SecretEnvelope_Yellow" => "YellowEnvelope",
+            _ => null
+        };
+        if (clip != null) PlayCollectiblePickup(clip, 40, 0, Vector2Int.down);
+    }
+
+    private void PlayCollectiblePickup(string clip, int frameCount, int returnFrameCount, Vector2Int? returnFacing = null)
     {
         if (!CompareTag("Player") || body == null || !body.enabled || body.forceRenderingOff ||
             !isActiveAndEnabled || mover == null || mover.IsInForcedMotion ||
@@ -54,7 +97,7 @@ public class GridMoverAnimatorDriver : MonoBehaviour, IUndoAware
         ClearWeaponPickup();
         pickupFrames = frames;
         pickupIsCollectible = true;
-        pickupReturnFacing = mover.GetLastDirection();
+        pickupReturnFacing = returnFacing ?? mover.GetLastDirection();
         if (pickupReturnFacing == Vector2Int.zero) pickupReturnFacing = lastNonZeroDir;
         FaceDirection(pickupReturnFacing);
         pickupReturnFrames = UnitMotion55.CollectibleReturnFrames(clip, pickupReturnFacing, returnFrameCount);
@@ -76,10 +119,27 @@ public class GridMoverAnimatorDriver : MonoBehaviour, IUndoAware
         Vector2Int facing = mover.GetLastDirection();
         if (facing == Vector2Int.zero) facing = lastNonZeroDir;
         var frames = UnitMotion55.WeaponPickupFrames(equipped, facing);
-        if (frames.Length == 0) return;
-
         ClearWeaponPickup();
+        pickupReturnFacing = Vector2Int.down;
+        if (frames.Length == 0)
+        {
+            FaceDirection(pickupReturnFacing);
+            return;
+        }
+
         bool isPickaxe = equipped.HasAbility<PickaxeAbility>();
+        if (facing != pickupReturnFacing)
+        {
+            var forwardFrames = UnitMotion55.WeaponPickupFrames(equipped, pickupReturnFacing);
+            if (forwardFrames.Length == frames.Length)
+            {
+                // All directions share the same front-facing pose at the start of the settle.
+                int settleFrame = isPickaxe ? 31 : 16;
+                pickupReturnFrames = new Sprite[forwardFrames.Length - settleFrame];
+                System.Array.Copy(forwardFrames, settleFrame, pickupReturnFrames, 0, pickupReturnFrames.Length);
+            }
+        }
+
         pickupDuration = UnitMotion55.WeaponPickupDuration;
         if (!isPickaxe && floorSprite != null && floorSprite.sprite != null)
         {
@@ -127,12 +187,15 @@ public class GridMoverAnimatorDriver : MonoBehaviour, IUndoAware
     private void BlendPickupRecovery(Sprite normal, float remainingSeconds)
     {
         float blendSeconds = 2f * pickupDuration / pickupFrames.Length;
-        if (normal == null || remainingSeconds > blendSeconds ||
-            !body.enabled || body.forceRenderingOff) return;
+        if (remainingSeconds > blendSeconds || !body.enabled || body.forceRenderingOff) return;
+
+        if (!pickupIsCollectible)
+            normal = UnitMotion55.Frame(null, pickupWeapon, pickupReturnFacing, false, 0f, out _);
+        if (normal == null) return;
 
         if (pickupRecovery == null)
         {
-            pickupRecovery = ProtoFx.Make("CollectiblePickupRecovery", normal, Vector3.zero, Vector3.one,
+            pickupRecovery = ProtoFx.Make("PickupRecovery", normal, Vector3.zero, Vector3.one,
                 Color.clear, body.sortingOrder + 1, body.sortingLayerName, body.transform);
             pickupRecovery.gameObject.layer = body.gameObject.layer;
             pickupRecovery.sharedMaterial = body.sharedMaterial;
@@ -146,13 +209,15 @@ public class GridMoverAnimatorDriver : MonoBehaviour, IUndoAware
         pickupRecovery.color = tint;
     }
 
-    public void PlayHitReaction(HitReactionKind reaction, Vector2 push)
+    public void PlayHitReaction(HitReactionKind reaction, Vector2 push, bool faceAttacker)
     {
         if (body == null || !body.enabled) return;
         ClearWeaponPickup();
         var appearance = enemy != null && !CompareTag("Player") ? enemy : null;
         var weapon = inventory != null ? inventory.EquippedWeapon : null;
         var pushDirection = WeaponAttacks.Dir8(push);
+        if (faceAttacker && pushDirection != Vector2Int.zero)
+            FaceDirection(-pushDirection);
         bool directed = reaction == HitReactionKind.Fist && pushDirection != Vector2Int.zero;
         bool mirrored = false;
         int firstFrame;
@@ -162,7 +227,7 @@ public class GridMoverAnimatorDriver : MonoBehaviour, IUndoAware
         if (frames.Length == 0) return;
         if (hitReaction == null) hitReaction = UnitHitReaction.Create(body);
         bool enemyWithPickaxe = appearance != null && weapon != null && weapon.HasAbility<PickaxeAbility>();
-        priorityHeadReaction = reaction != HitReactionKind.Default || enemyWithPickaxe;
+        priorityHeadReaction = faceAttacker || reaction != HitReactionKind.Default || enemyWithPickaxe;
         hitReaction.Play(frames, firstFrame,
             directed ? UnitMotion55.DirectedReactionFrameCount : UnitMotion55.HeadReactionFrameCount, mirrored);
     }
@@ -211,6 +276,8 @@ public class GridMoverAnimatorDriver : MonoBehaviour, IUndoAware
 
     public void OnUndoBeforeRestore()
     {
+        spriteFacingIndex = -1;
+        if (turnOverlay != null) turnOverlay.enabled = false;
         ClearWeaponPickup();
         idleSeconds = 0f;
         idleGestures?.Reset();
@@ -395,11 +462,93 @@ public class GridMoverAnimatorDriver : MonoBehaviour, IUndoAware
 
     private void OnDisable()
     {
+        spriteFacingIndex = -1;
+        if (turnOverlay != null) turnOverlay.enabled = false;
         ClearWeaponPickup();
         idleGestures?.Reset();
         StopHitReaction();
         strikeFrames = null;
         if (groundShadow != null) groundShadow.enabled = false;
+    }
+
+    private Vector2Int TurnSpriteFacing(Vector2Int facing, bool canTurn, out bool turning)
+    {
+        turning = false;
+        if (!canTurn)
+        {
+            spriteFacingIndex = -1;
+            return facing;
+        }
+
+        int target = System.Array.IndexOf(WalkDirections, facing);
+        if (target < 0)
+        {
+            spriteFacingIndex = -1;
+            return facing;
+        }
+
+        if (spriteFacingIndex < 0)
+            spriteFacingIndex = turnFromIndex = turnTargetIndex = target;
+
+        if (target != turnTargetIndex)
+        {
+            turnFromIndex = spriteFacingIndex;
+            turnTargetIndex = target;
+            turnStart = Time.time;
+        }
+
+        // Use the shorter arc, choosing a consistent direction for a U-turn.
+        int turnSteps = (target - turnFromIndex + 8) % 8;
+        if (turnSteps > 4) turnSteps -= 8;
+        int distance = Mathf.Abs(turnSteps);
+        float duration = WalkTurnDuration(distance);
+        float progress = (Time.time - turnStart) / duration;
+        turning = distance > 0 && progress < 1f;
+        if (distance <= 1 || !turning)
+            spriteFacingIndex = target;
+        else
+        {
+            int intermediate = 1 + Mathf.FloorToInt(progress * (distance - 1));
+            spriteFacingIndex = (turnFromIndex + (turnSteps < 0 ? -intermediate : intermediate) + 8) % 8;
+        }
+
+        return WalkDirections[spriteFacingIndex];
+    }
+
+    private void BlendDiagonalTurn(Sprite currentFrame, WeaponConfig weapon, EnemyAI appearance, bool showWalk)
+    {
+        if (turnOverlay != null) turnOverlay.enabled = false;
+        if (spriteFacingIndex < 0 || currentFrame == null || !body.enabled || body.forceRenderingOff)
+            return;
+
+        int gap = Mathf.Abs(turnTargetIndex - turnFromIndex);
+        if (gap != 1 && gap != WalkDirections.Length - 1) return;
+
+        float progress = (Time.time - turnStart) / WalkDiagonalTurnSeconds;
+        if (progress >= 1f) return;
+
+        // Match the step or idle phase on both sides of the blend.
+        Sprite previousFrame = UnitMotion55.Frame(appearance, weapon, WalkDirections[turnFromIndex],
+            showWalk, phase, out _, idleSeconds);
+        if (previousFrame == null || previousFrame == currentFrame) return;
+
+        if (turnOverlay == null)
+        {
+            turnOverlay = ProtoFx.Make("FacingTurnBlend", previousFrame, Vector3.zero, Vector3.one,
+                Color.clear, body.sortingOrder + 1, body.sortingLayerName, body.transform);
+        }
+
+        Color tint = body.color;
+        tint.a *= 1f - Mathf.SmoothStep(0f, 1f, progress);
+        turnOverlay.gameObject.layer = body.gameObject.layer;
+        turnOverlay.sortingLayerID = body.sortingLayerID;
+        turnOverlay.sortingOrder = body.sortingOrder + 1;
+        turnOverlay.sharedMaterial = body.sharedMaterial;
+        turnOverlay.sprite = previousFrame;
+        turnOverlay.flipX = body.flipX;
+        turnOverlay.flipY = body.flipY;
+        turnOverlay.color = tint;
+        turnOverlay.enabled = true;
     }
 
     // GridMover przesuwa postać w FixedUpdate. Pomiędzy krokami fizyki
@@ -410,6 +559,8 @@ public class GridMoverAnimatorDriver : MonoBehaviour, IUndoAware
         lastPos = transform.position;
         if (body == null || mover == null || (death != null && death.IsDead))
         {
+            spriteFacingIndex = -1;
+            if (turnOverlay != null) turnOverlay.enabled = false;
             strikeFrames = null;
             ClearWeaponPickup();
             idleGestures?.Reset();
@@ -444,7 +595,7 @@ public class GridMoverAnimatorDriver : MonoBehaviour, IUndoAware
         if (pickupFrames != null &&
             (!IsPlayingPickup || weapon != pickupWeapon || swing != null || transform.position != pickupAnchor))
         {
-            if (pickupIsCollectible && !IsPlayingPickup && transform.position == pickupAnchor && swing == null)
+            if (!IsPlayingPickup && transform.position == pickupAnchor && swing == null)
                 FaceDirection(pickupReturnFacing);
             ClearWeaponPickup();
         }
@@ -459,20 +610,25 @@ public class GridMoverAnimatorDriver : MonoBehaviour, IUndoAware
         else if (!GameHistory.IsPaused)
             idleSeconds += Time.deltaTime;
         bool playerFlying = appearance == null && jetpack != null && jetpack.IsFlying;
+        bool showWalk = swing == null && pickupFrames == null && walking && hasMoved && !playerFlying;
         Vector2Int spriteFacing = pickupIsCollectible ? pickupReturnFacing : lastNonZeroDir;
-        var frame = UnitMotion55.Frame(appearance, weapon, spriteFacing,
-            swing == null && pickupFrames == null && walking && hasMoved && !playerFlying,
+        // A stationary turn can use the start of the windup without changing attack timing.
+        bool canTurn = canStandArmed && pickupFrames == null && delta.sqrMagnitude <= 1f &&
+            (swing == null || (!walking && strikeImpact < 0f)) &&
+            !(hitReaction != null && hitReaction.IsPlaying);
+        spriteFacing = TurnSpriteFacing(spriteFacing, canTurn, out bool turning);
+        var frame = UnitMotion55.Frame(appearance, weapon, spriteFacing, showWalk,
             phase, out var shadowFrame, idleSeconds, canStandArmed || playerFlying);
-        if (swing != null) frame = swing;
+        if (swing != null && (!turning || frame == null)) frame = swing;
         if (pickupFrames != null)
         {
             float elapsed = (Time.time - pickupStart) / pickupDuration;
             int pickupFrame = Mathf.Clamp((int)(elapsed * pickupFrames.Length), 0, pickupFrames.Length - 1);
             if (pickupFrame >= UnitMotion55.WeaponPickupContactFrame)
                 RemovePickupOnGround();
-            if (pickupIsCollectible) BlendPickupRecovery(frame, pickupDuration - (Time.time - pickupStart));
+            BlendPickupRecovery(frame, pickupDuration - (Time.time - pickupStart));
             int returnIndex = pickupFrame - (pickupFrames.Length - (pickupReturnFrames?.Length ?? 0));
-            frame = pickupIsCollectible && pickupReturnFrames != null && returnIndex >= 0 &&
+            frame = pickupReturnFrames != null && returnIndex >= 0 &&
                 returnIndex < pickupReturnFrames.Length
                 ? pickupReturnFrames[returnIndex]
                 : pickupFrames[pickupFrame];
@@ -483,7 +639,7 @@ public class GridMoverAnimatorDriver : MonoBehaviour, IUndoAware
                 ? appearance != null && appearance.isActiveAndEnabled && appearance.CurrentTarget == null &&
                   (appearance.CurrentMode == EnemyAI.Mode.Idle || appearance.CurrentMode == EnemyAI.Mode.Patrol)
                 : CompareTag("Player") && (melee == null || !melee.IsInCombat);
-            bool canGesture = idleRole && frame != null && swing == null && pickupFrames == null && body.enabled && !body.forceRenderingOff &&
+            bool canGesture = idleRole && !turning && frame != null && swing == null && pickupFrames == null && body.enabled && !body.forceRenderingOff &&
                 mover.enabled && !mover.IsMoving() && !mover.IsPaused &&
                 !mover.CommandsLocked && !mover.IsInForcedMotion &&
                 delta.sqrMagnitude <= deltaEps * deltaEps && !GameHistory.IsPaused &&
@@ -520,6 +676,7 @@ public class GridMoverAnimatorDriver : MonoBehaviour, IUndoAware
             animator.SetFloat(moveYParam, lastNonZeroDir.y);
         }
 
+        BlendDiagonalTurn(frame, weapon, appearance, showWalk);
         if (hitReaction != null) hitReaction.Refresh(swing == null || reacting);
     }
 }

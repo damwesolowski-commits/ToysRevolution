@@ -262,13 +262,13 @@ MonoBehaviour:
     localId: 5996249139669329514
     asset: {fileID: 5996249139669329514, guid: 271d02df35a248c4986b8a71423a2d9e, type: 3}
   - key: Prefabs/Decorations/Forest_Tree_1
-    guid: 5ea998897a57afd41884ccae7c686c50
+    guid: 9cca8d37ca1d64e438741f87c3b50ae4
     localId: 7742755136460065183
-    asset: {fileID: 7742755136460065183, guid: 5ea998897a57afd41884ccae7c686c50, type: 3}
+    asset: {fileID: 7742755136460065183, guid: 9cca8d37ca1d64e438741f87c3b50ae4, type: 3}
   - key: Prefabs/Decorations/Forest_Tree_2
-    guid: 1037b3699c3f15f4a91d7f6d20e17959
+    guid: 996364a3e9f5fee4891b442d985c5c09
     localId: 7742755136460065183
-    asset: {fileID: 7742755136460065183, guid: 1037b3699c3f15f4a91d7f6d20e17959, type: 3}
+    asset: {fileID: 7742755136460065183, guid: 996364a3e9f5fee4891b442d985c5c09, type: 3}
   - key: Prefabs/Decorations/Forest_Tree_2 1
     guid: 8a9b152b4d5cfa1449589aa4e4a772bc
     localId: 7742755136460065183
@@ -317,10 +317,6 @@ MonoBehaviour:
     guid: 996364a3e9f5fee4891b442d985c5c09
     localId: 7742755136460065183
     asset: {fileID: 7742755136460065183, guid: 996364a3e9f5fee4891b442d985c5c09, type: 3}
-  - key: Prefabs/Decorations/Forest_Tree_5
-    guid: 9c0c402645657b74a801753098e63efa
-    localId: 7742755136460065183
-    asset: {fileID: 7742755136460065183, guid: 9c0c402645657b74a801753098e63efa, type: 3}
   - key: Prefabs/Decorations/Forest_Tree_6
     guid: 383baa289d4d21141ab34780d7a2aadc
     localId: 7742755136460065183
@@ -329,6 +325,18 @@ MonoBehaviour:
     guid: 2745739e0cb27334d9f3cdf71afa7e04
     localId: 7742755136460065183
     asset: {fileID: 7742755136460065183, guid: 2745739e0cb27334d9f3cdf71afa7e04, type: 3}
+  - key: Prefabs/Decorations/Forest_Tree_Forked
+    guid: 8b1bd141aca34004a19f262eea417b80
+    localId: 7742755136460065183
+    asset: {fileID: 7742755136460065183, guid: 8b1bd141aca34004a19f262eea417b80, type: 3}
+  - key: Prefabs/Decorations/Forest_Tree_Leaning
+    guid: 908e62ed98484af0b3b0ef80a2cfed86
+    localId: 7742755136460065183
+    asset: {fileID: 7742755136460065183, guid: 908e62ed98484af0b3b0ef80a2cfed86, type: 3}
+  - key: Prefabs/Decorations/Forest_Tree_Spruce
+    guid: a23d9f18c117477088f94a6be120c49d
+    localId: 7742755136460065183
+    asset: {fileID: 7742755136460065183, guid: a23d9f18c117477088f94a6be120c49d, type: 3}
   - key: Prefabs/FX/PickupEffect
     guid: 5ae450d5ffeb0e94cabb7a848d518699
     localId: 2433977010127784746
@@ -425,6 +433,26 @@ MonoBehaviour:
     guid: a2ec9e9d1a4645a1a2c5cb8b58e021bc
     localId: 5324802454426468870
     asset: {fileID: 5324802454426468870, guid: a2ec9e9d1a4645a1a2c5cb8b58e021bc, type: 3}
+  - key: Prefabs/Items/SecretEnvelope_Black
+    guid: 3aa140c7712a41a4a4b79c39814c63f1
+    localId: 5324802454426468870
+    asset: {fileID: 5324802454426468870, guid: 3aa140c7712a41a4a4b79c39814c63f1, type: 3}
+  - key: Prefabs/Items/SecretEnvelope_Green
+    guid: f48e03df6cce4ea4b2f578f0cc0f59dc
+    localId: 5324802454426468870
+    asset: {fileID: 5324802454426468870, guid: f48e03df6cce4ea4b2f578f0cc0f59dc, type: 3}
+  - key: Prefabs/Items/SecretEnvelope_Pink
+    guid: bb88507d36ec4f63b8be5d9d63aa7895
+    localId: 5324802454426468870
+    asset: {fileID: 5324802454426468870, guid: bb88507d36ec4f63b8be5d9d63aa7895, type: 3}
+  - key: Prefabs/Items/SecretEnvelope_Red
+    guid: aa31b2931eb04931a63515f87228b85d
+    localId: 5324802454426468870
+    asset: {fileID: 5324802454426468870, guid: aa31b2931eb04931a63515f87228b85d, type: 3}
+  - key: Prefabs/Items/SecretEnvelope_Yellow
+    guid: f2b9c8e434324afcb329b72a3b2ef1de
+    localId: 5324802454426468870
+    asset: {fileID: 5324802454426468870, guid: f2b9c8e434324afcb329b72a3b2ef1de, type: 3}
   - key: Prefabs/Markers/PingRing
     guid: 75893fd19a1d12340b0a6313be8da858
     localId: 2848041201273177149

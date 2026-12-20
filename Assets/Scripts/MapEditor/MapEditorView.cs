@@ -516,6 +516,13 @@ public sealed partial class MapEditorView
         return sprite;
     }
 
+    private static bool IsShadow(SpriteRenderer sr)
+    {
+        string a = sr.sprite.name, b = sr.gameObject.name;
+        return a.IndexOf("Shadow", StringComparison.OrdinalIgnoreCase) >= 0 || b.IndexOf("Shadow", StringComparison.OrdinalIgnoreCase) >= 0
+            || a.IndexOf("Cien", StringComparison.OrdinalIgnoreCase) >= 0 || b.IndexOf("Cień", StringComparison.OrdinalIgnoreCase) >= 0;
+    }
+
     /// <summary>Obrazek elementu, jego kolor i skala, w jakiej rysuje go gra (do podglądu przy kursorze).</summary>
     public Sprite IconOf(MapElement e, out Color color, out Vector3 scale)
     {
@@ -556,14 +563,23 @@ public sealed partial class MapEditorView
                 {
                     var ai = prefab.GetComponent<EnemyAI>();
                     if (ai != null && ai.colorByType) s = Resources.Load<Sprite>("EnemyTypes/" + ai.type);
+                    // pierwszy widoczny obrazek, ale nie sam cień (np. gwiazdka: na obiekcie głównym cień, gwiazda w „Star Visual”);
+                    // gdy prefab ma tylko cień – zostaje cień
+                    SpriteRenderer pick = null, shadow = null;
                     foreach (var sr in prefab.GetComponentsInChildren<SpriteRenderer>(true))
                     {
                         if (sr == null || sr.sprite == null || !sr.enabled || !ActiveWithin(sr.transform, prefab.transform)) continue;
                         if (IsUnitBar(sr.transform, prefab.transform)) continue;
-                        if (s == null) s = sr.sprite;
-                        color = sr.color;
-                        scale = sr.transform.lossyScale;
+                        if (IsShadow(sr)) { if (shadow == null) shadow = sr; continue; }
+                        pick = sr;
                         break;
+                    }
+                    if (pick == null) pick = shadow;
+                    if (pick != null)
+                    {
+                        if (s == null) s = pick.sprite;
+                        color = pick.color;
+                        scale = pick.transform.lossyScale;
                     }
                 }
             }

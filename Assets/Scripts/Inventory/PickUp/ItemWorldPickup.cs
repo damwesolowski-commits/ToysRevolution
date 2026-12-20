@@ -69,6 +69,8 @@ public class ItemWorldPickup : GridPickupBase
         {
             if (item.itemType == ItemType.Chocolate) visuals.PlayChocolatePickup();
             else if (item.itemType == ItemType.Solvent) visuals.PlaySolventPickup();
+            else if (item.itemType == ItemType.GreenPaint) visuals.PlayOrangePaintPickup();
+            else if (item.itemType == ItemType.SpeedElixir) visuals.PlaySpeedElixirPickup();
         }
 
         GameHistory.Retire(gameObject);   // znika z gry, ale „Cofnij” może go przywrócić

@@ -753,8 +753,8 @@ public static class MapTerrains
     private static readonly Rule[] Rules =
     {
         new Rule { marker = "_Road", name = "Droga" },
-        new Rule { marker = "_ChasmWater_", name = "Woda z brzegiem", overlay = true, baseName = "Water" },
-        new Rule { marker = "_Chasm_", name = "Przepaść z brzegiem", overlay = true, baseName = "Chasm" },
+        new Rule { marker = "_ChasmWater_", name = "Woda", overlay = true, baseName = "Water" },
+        new Rule { marker = "_Chasm_", name = "Przepaść", overlay = true, baseName = "Chasm" },
         new Rule { marker = "_Cliff_", name = "Klif", height = true },
     };
 

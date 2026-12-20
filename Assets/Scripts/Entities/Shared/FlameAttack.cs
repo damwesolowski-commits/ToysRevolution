@@ -94,7 +94,7 @@ public static class FlameAttack
             foreach (var h in Projectile.FindVictimsAt(attacker, tile))
             {
                 if (h == null || h.CurrentHP <= 0) continue;
-                h.TakeDamage(damage, atk);
+                h.TakeDamage(damage, atk, isRanged: true);
                 if (h != null && h.CurrentHP > 0)
                     Projectile.HitReaction(h, ab.hitStopSeconds, ab.hitReactionPrefab);
             }

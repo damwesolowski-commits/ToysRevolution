@@ -82,6 +82,15 @@ public abstract class QuestPickupBase : GridPickupBase
         Vector2Int here = gm != null ? gm.GetCurrentTile() : Projectile.TileOf(unit.transform);
         if (old != null) QuestCarrier.PlaceOnMap(old, here, unit);
         if (oldItem != null && !ItemDrop.SpawnItem(oldItem, here, unit)) inv.TryAddItem(oldItem);   // nigdzie wolnego pola
+
+        if (unit.TryGetComponent<GridMoverAnimatorDriver>(out var visuals))
+        {
+            if (Kind == QuestItem.MapPiece)
+                visuals.PlayMapPiecePickup();
+            else if (Kind == QuestItem.SecretCode)
+                visuals.PlayEnvelopePickup(Icon);
+        }
+
         return true;
     }
 }

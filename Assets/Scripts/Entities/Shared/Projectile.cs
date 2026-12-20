@@ -216,7 +216,7 @@ public static class Projectile
         var victim = FindVictimAt(shooter, tile);
         if (victim == null) return;   // pudło
 
-        victim.TakeDamage(damage, attacker);
+        victim.TakeDamage(damage, attacker, isRanged: true);
         if (victim != null && victim.CurrentHP > 0)
             HitReaction(victim, ab.hitStopSeconds, ab.hitReactionPrefab);
     }

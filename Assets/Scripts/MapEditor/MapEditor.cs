@@ -153,6 +153,7 @@ public sealed partial class MapEditor : MonoBehaviour
         if (MapEditorSession.HasView) SetView(MapEditorSession.ViewPosition, MapEditorSession.ViewZoom);
         else FrameStage();
         ready = true;
+        alive = true;
         RefreshAll();
 
         if (view.MissingCount > 0) ToastMissing();
@@ -202,6 +203,8 @@ public sealed partial class MapEditor : MonoBehaviour
     private void Update()
     {
         if (fatal) { UpdateFatal(); return; }
+        // Start (Init) zawsze poprzedza Update: brak „alive” bez błędu startu = skrypty przeładowane w trakcie Play
+        if (!alive) { RecoverAfterReload(); return; }
         if (!ready || leaving) return;
 
         ApplyCameraRect();
@@ -238,7 +241,7 @@ public sealed partial class MapEditor : MonoBehaviour
 
     private void LateUpdate()
     {
-        if (!ready || leaving) return;
+        if (!ready || leaving || !alive) return;
         ApplyCameraRect();   // panel gry (jeśli istnieje) co klatkę oddaje kamerze cały ekran – edytor ma ostatnie słowo
         view.UpdateBorder();
         view.UpdateMarks();
