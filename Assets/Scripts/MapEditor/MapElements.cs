@@ -16,6 +16,7 @@ public sealed class MapElement
     public string group;      // obiekt: rodzaj – dwa obiekty tego samego rodzaju nie stoją na jednym polu
     public string parent;     // obiekt: miejsce w hierarchii sceny
     public bool compact;      // w palecie sama ikona (zestawy kafelków bez osobnych nazw)
+    public int section;       // część kategorii w palecie (między częściami kreska), np. w „Podłożu”: 0 = teren automatyczny, 1 = reszta
     public int order;
     public MapTerrain terrain; // teren automatyczny: kafelek z zestawu dobiera się sam do sąsiednich pól (MapTerrains.cs)
 
@@ -23,6 +24,7 @@ public sealed class MapElement
     public string Id { get { return customId ?? (terrain != null ? terrain.id : key); } }
     public string customId;    // własny klucz elementu w palecie (np. schody na klifie)
     public bool stairs;        // schody na klifie: klik na skarpie stawia środek schodów, zakończenia dobierają się same
+    public int sculpt;         // klif: 1 = „Podnieś teren”, -1 = „Obniż teren” (kliknięte pole zostaje podłożem, skarpy dostają sąsiedzi)
 }
 
 /// <summary>
@@ -61,7 +63,8 @@ public static class MapElements
 
     // ---------- kategorie (kolejność na liście w palecie) ----------
     public const string CatGround = "Podłoże";
-    public const string CatAuto = "Teren automatyczny";
+    public const string CatAuto = "Teren automatyczny";   // od 20.12.2026 część „Podłoża” (section 0), nie osobna kategoria
+    public const string CatOther = "Inne";                // drogi, brzegi wody i przepaści, skarpy i schody (pojedyncze kafelki)
     public const string CatRoads = "Drogi";
     public const string CatShores = "Brzegi wody i przepaści";
     public const string CatCliffs = "Skarpy i schody";
@@ -79,8 +82,8 @@ public static class MapElements
 
     private static readonly string[] CategoryOrder =
     {
-        CatGround, CatAuto, CatRoads, CatShores, CatCliffs, CatObstacles, CatHazards, CatButtons, CatBlocks, CatArrows,
-        CatTeleports, CatUnits, CatWeapons, CatItems, CatDecor, CatTest
+        CatGround, CatObstacles, CatHazards, CatButtons, CatBlocks, CatArrows,
+        CatTeleports, CatUnits, CatWeapons, CatItems, CatDecor, CatTest, CatOther
     };
 
     // ---------- nazwy ----------
@@ -132,7 +135,7 @@ public static class MapElements
         { "ThievesSet", "Zestaw złodziejski" }, { "Tube", "Dętka" }, { "WaterBalloons", "Balony z wodą" },
         { "WaterRifle", "Karabin na wodę" },
         // przedmioty
-        { "Chocolate", "Czekolada" }, { "GreenPaint", "Zielona farba" }, { "Solvent", "Rozpuszczalnik" },
+        { "Chocolate", "Czekolada" }, { "GreenPaint", "Pomarańczowa farba" }, { "OrangePaint", "Pomarańczowa farba" }, { "Solvent", "Rozpuszczalnik" },
         { "SpeedElixir", "Eliksir szybkości" }, { "Box", "Pudełko" }, { "MapPiece", "Kawałek mapy" }, { "Star", "Gwiazdka" },
         { "SecretCode", "Tajemny kod" }, { "Milk", "Mleko" }, { "Remains", "Resztki" }, { "Chest", "Skrzynia" },
         // pułapki
@@ -187,7 +190,13 @@ public static class MapElements
     {
         var list = new List<MapElement>();
         foreach (var e in all) if (e.category == category) list.Add(e);
-        return list;
+        // części kategorii po kolei (kolejność w części – jak w całej palecie: order, potem nazwa)
+        var sorted = new List<MapElement>(list.Count);
+        var sections = new SortedSet<int>();
+        foreach (var e in list) sections.Add(e.section);
+        foreach (int s in sections)
+            foreach (var e in list) if (e.section == s) sorted.Add(e);
+        return sorted;
     }
 
     /// <summary>Nazwa warstwy kafelków po polsku (do opisu wybranego elementu).</summary>
@@ -225,7 +234,7 @@ public static class MapElements
         foreach (var e in all)
             if (e.isTile && e.layer == Ground && Last(Norm(e.key)) == "Forest_Ground") return e.key;
         foreach (var e in all)
-            if (e.isTile && e.category == CatGround && e.layer == Ground) return e.key;
+            if (e.isTile && e.category == CatGround && e.layer == Ground && e.terrain == null && !e.stairs) return e.key;
         return null;
     }
 
@@ -253,9 +262,10 @@ public static class MapElements
             byKey[e.key] = e;
         }
 
-        // tereny automatyczne: zestawy kafelków, które edytor sam dobiera do sąsiednich pól
-        foreach (var e in MapTerrains.Build(all, CatAuto))
+        // tereny automatyczne: zestawy kafelków, które edytor sam dobiera do sąsiednich pól – na początku „Podłoża”
+        foreach (var e in MapTerrains.Build(all, CatGround))
         {
+            e.section = 0;
             all.Add(e);
             byKey[e.Id] = e;
         }
@@ -289,7 +299,7 @@ public static class MapElements
         else if (k.StartsWith("Tiles/Bridge/", StringComparison.Ordinal)) { e.layer = Bridges; e.category = CatBlocks; e.order = 60; }
         else if (k.StartsWith("Tiles/Slippery/", StringComparison.Ordinal))
         {
-            e.layer = Slippery; e.category = CatGround; e.order = 30; e.clears = new[] { Ground, Deadly, BuildFields };
+            e.layer = Slippery; e.category = CatGround; e.section = 1; e.order = 30; e.clears = new[] { Ground, Deadly, BuildFields };
         }
         else if (k.StartsWith("Tiles/Props/", StringComparison.Ordinal)) { e.layer = Other; e.category = CatHazards; e.order = 20; }
         else if (last.EndsWith("_Editor", StringComparison.Ordinal) || last.StartsWith("ChatGPT", StringComparison.Ordinal))
@@ -313,11 +323,19 @@ public static class MapElements
         }
         else if (last == "ConstructionField")
         {
-            e.layer = BuildFields; e.category = CatGround; e.order = 40; e.clears = new[] { Deadly, Slippery };
+            e.layer = BuildFields; e.category = CatGround; e.section = 1; e.order = 40; e.clears = new[] { Deadly, Slippery };
+        }
+        else if (k.StartsWith("Resources/", StringComparison.Ordinal))
+        {
+            // zasoby pomocnicze gry (np. Forest_Stone_Small – leśny wygląd małej skały z „Przeszkód”): bez miejsca w palecie,
+            // ale znane edytorowi, żeby etapy, w których leżą, otwierały się i dawały się edytować
+            e.layer = last.Contains("Stone") ? Soft : Ground;
+            e.clears = last.Contains("Stone") ? new[] { Hard } : new[] { Deadly, Slippery, BuildFields };
+            e.category = null;
         }
         else if (last.Contains("_Cliff_") || last == "AAA SKarpa")
         {
-            e.layer = Soft; e.category = CatCliffs; e.order = 10; e.compact = true; e.clears = new[] { Hard };
+            e.layer = Soft; e.category = CatOther; e.section = 2; e.order = 10; e.compact = true; e.clears = new[] { Hard };
         }
         else if (last.Contains("_Stairs"))
         {
@@ -327,27 +345,28 @@ public static class MapElements
             bool side = part.Length >= 2 && (part[1] == 'A' || part[1] == 'C');
             if (side) { e.layer = Soft; e.clears = new[] { Hard }; }
             else { e.layer = Ground; e.clears = new[] { Deadly, Slippery, BuildFields }; }
-            e.category = CatCliffs; e.order = 20; e.compact = true;
+            e.category = CatOther; e.section = 2; e.order = 20; e.compact = true;
         }
         else if (last.Contains("_ChasmWater_") || last.Contains("_Chasm_"))
         {
             // brzeg: rysuje się nad wodą albo przepaścią, więc ich nie zdejmuje
-            e.layer = Ground; e.category = CatShores; e.order = last.Contains("_ChasmWater_") ? 10 : 20; e.compact = true;
+            e.layer = Ground; e.category = CatOther; e.section = 1; e.order = last.Contains("_ChasmWater_") ? 10 : 20; e.compact = true;
             e.clears = new[] { Slippery, BuildFields };
         }
         else if (last.Contains("_Road"))
         {
-            e.layer = Ground; e.category = CatRoads; e.order = 10; e.compact = true; e.clears = new[] { Deadly, Slippery, BuildFields };
+            e.layer = Ground; e.category = CatOther; e.section = 0; e.order = 10; e.compact = true; e.clears = new[] { Deadly, Slippery, BuildFields };
         }
         else
         {
-            e.layer = Ground; e.category = CatGround; e.order = last == "Forest_Ground" ? 10 : 20;
+            e.layer = Ground; e.category = CatGround; e.section = 1; e.order = last == "Forest_Ground" ? 10 : 20;
             e.clears = new[] { Deadly, Slippery, BuildFields };
         }
 
-        if (test && e.category != CatCliffs)
+        if (test && !(e.category == CatOther && e.section == 2))   // próbna skarpa „AAA SKarpa” zostaje przy skarpach
         {
             e.category = CatTest;
+            e.section = 0;
             e.compact = false;
         }
         return e;

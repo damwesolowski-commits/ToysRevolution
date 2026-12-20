@@ -1245,6 +1245,18 @@ MonoBehaviour:
     guid: 7a496f6e37180614fb921ba6c2cf3656
     localId: 11400000
     asset: {fileID: 11400000, guid: 7a496f6e37180614fb921ba6c2cf3656, type: 2}
+  - key: Tiles/Ground/Forest_Stairs_1B4
+    guid: b90ad0be7dab443cbab9e876c503e83c
+    localId: 11400000
+    asset: {fileID: 11400000, guid: b90ad0be7dab443cbab9e876c503e83c, type: 2}
+  - key: Tiles/Ground/Forest_Stairs_1B5
+    guid: 301e83471adf84626bcf90524abe7a42
+    localId: 11400000
+    asset: {fileID: 11400000, guid: 301e83471adf84626bcf90524abe7a42, type: 2}
+  - key: Tiles/Ground/Forest_Stairs_1B6
+    guid: 5723a84041ebc4e12b1855c832cf8c7d
+    localId: 11400000
+    asset: {fileID: 11400000, guid: 5723a84041ebc4e12b1855c832cf8c7d, type: 2}
   - key: Tiles/Ground/Forest_Stairs_1C1
     guid: 775b87d70aae5f94bba96d79897d0011
     localId: 11400000
@@ -1269,10 +1281,86 @@ MonoBehaviour:
     guid: 53bd4b860bdb8ba47a813b0570a55d79
     localId: 11400000
     asset: {fileID: 11400000, guid: 53bd4b860bdb8ba47a813b0570a55d79, type: 2}
+  - key: Tiles/Ground/Forest_Stairs_2B4
+    guid: 18412d8269a4148819990f221a5d7937
+    localId: 11400000
+    asset: {fileID: 11400000, guid: 18412d8269a4148819990f221a5d7937, type: 2}
+  - key: Tiles/Ground/Forest_Stairs_2B5
+    guid: ac30bc77d27fc4a268fb7baf43d9d81b
+    localId: 11400000
+    asset: {fileID: 11400000, guid: ac30bc77d27fc4a268fb7baf43d9d81b, type: 2}
+  - key: Tiles/Ground/Forest_Stairs_2B6
+    guid: a5c3575f62e6247ed9b6a3535a3b2113
+    localId: 11400000
+    asset: {fileID: 11400000, guid: a5c3575f62e6247ed9b6a3535a3b2113, type: 2}
   - key: Tiles/Ground/Forest_Stairs_2C1
     guid: c3a48b21d48ce194c82d33ff142d46c7
     localId: 11400000
     asset: {fileID: 11400000, guid: c3a48b21d48ce194c82d33ff142d46c7, type: 2}
+  - key: Tiles/Ground/Forest_Stairs_3A1
+    guid: 054770d5396a940a188fff34eb9dbe5d
+    localId: 11400000
+    asset: {fileID: 11400000, guid: 054770d5396a940a188fff34eb9dbe5d, type: 2}
+  - key: Tiles/Ground/Forest_Stairs_3B1
+    guid: 1b15a7af151ef4e95b4df723c454854e
+    localId: 11400000
+    asset: {fileID: 11400000, guid: 1b15a7af151ef4e95b4df723c454854e, type: 2}
+  - key: Tiles/Ground/Forest_Stairs_3B2
+    guid: c4be32a6252da4b4eafee044d75b590f
+    localId: 11400000
+    asset: {fileID: 11400000, guid: c4be32a6252da4b4eafee044d75b590f, type: 2}
+  - key: Tiles/Ground/Forest_Stairs_3B3
+    guid: 0acc61880b95a4e71a41a0c20f421367
+    localId: 11400000
+    asset: {fileID: 11400000, guid: 0acc61880b95a4e71a41a0c20f421367, type: 2}
+  - key: Tiles/Ground/Forest_Stairs_3B4
+    guid: f4e3abaee1f9042a786267ae866f713a
+    localId: 11400000
+    asset: {fileID: 11400000, guid: f4e3abaee1f9042a786267ae866f713a, type: 2}
+  - key: Tiles/Ground/Forest_Stairs_3B5
+    guid: 83b3c4a822efb41a9967fd250639537a
+    localId: 11400000
+    asset: {fileID: 11400000, guid: 83b3c4a822efb41a9967fd250639537a, type: 2}
+  - key: Tiles/Ground/Forest_Stairs_3B6
+    guid: 29a2e3752da1a4e2c98804b33a359631
+    localId: 11400000
+    asset: {fileID: 11400000, guid: 29a2e3752da1a4e2c98804b33a359631, type: 2}
+  - key: Tiles/Ground/Forest_Stairs_3C1
+    guid: 20c54d5064bb142fca92a6bbf45afe99
+    localId: 11400000
+    asset: {fileID: 11400000, guid: 20c54d5064bb142fca92a6bbf45afe99, type: 2}
+  - key: Tiles/Ground/Forest_Stairs_4A1
+    guid: 25fd3ee95a5fa450f925f248ce83c11b
+    localId: 11400000
+    asset: {fileID: 11400000, guid: 25fd3ee95a5fa450f925f248ce83c11b, type: 2}
+  - key: Tiles/Ground/Forest_Stairs_4B1
+    guid: 62257b2f5fd834b5f90cf823377578bf
+    localId: 11400000
+    asset: {fileID: 11400000, guid: 62257b2f5fd834b5f90cf823377578bf, type: 2}
+  - key: Tiles/Ground/Forest_Stairs_4B2
+    guid: 9f38a6261ce6c492aa4e27d619fe2179
+    localId: 11400000
+    asset: {fileID: 11400000, guid: 9f38a6261ce6c492aa4e27d619fe2179, type: 2}
+  - key: Tiles/Ground/Forest_Stairs_4B3
+    guid: fe99bec42f4d2413585872d9fa2cb55e
+    localId: 11400000
+    asset: {fileID: 11400000, guid: fe99bec42f4d2413585872d9fa2cb55e, type: 2}
+  - key: Tiles/Ground/Forest_Stairs_4B4
+    guid: cf382c7b7959f49fea15e3890089c393
+    localId: 11400000
+    asset: {fileID: 11400000, guid: cf382c7b7959f49fea15e3890089c393, type: 2}
+  - key: Tiles/Ground/Forest_Stairs_4B5
+    guid: b1b11a008d709492ca9dfad6b3b4a7e1
+    localId: 11400000
+    asset: {fileID: 11400000, guid: b1b11a008d709492ca9dfad6b3b4a7e1, type: 2}
+  - key: Tiles/Ground/Forest_Stairs_4B6
+    guid: 515b134a3a6ce443296eee498fc75063
+    localId: 11400000
+    asset: {fileID: 11400000, guid: 515b134a3a6ce443296eee498fc75063, type: 2}
+  - key: Tiles/Ground/Forest_Stairs_4C1
+    guid: e9713c1fdb36f4eaab8652fa970f9306
+    localId: 11400000
+    asset: {fileID: 11400000, guid: e9713c1fdb36f4eaab8652fa970f9306, type: 2}
   - key: Tiles/Ground/Grass_2
     guid: f9d1b52817cf58743ae2d5ba7556fbdc
     localId: 11400000

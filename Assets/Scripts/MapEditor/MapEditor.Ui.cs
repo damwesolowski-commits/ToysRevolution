@@ -294,18 +294,11 @@ public sealed partial class MapEditor
         var fill = HudUi.Img("Fill", barRt, null, HudUi.Panel);
         HudUi.Stretch(fill.rectTransform, 0f, 0f, 0f, 5f);
 
-        bool narrow = barW < 1290f;   // wąski ekran: narzędzia bez podpisów
-        bool tiny = barW < 1010f;     // bardzo wąski: bez tytułu i podpisów Cofnij / Ponów
+        // bez tytułu „Edytor map” (prośba Damiana z 20.12.2026) – podpisy mieszczą się na węższym ekranie
+        bool narrow = barW < 1150f;   // wąski ekran: narzędzia i podgląd bez podpisów
+        bool tiny = barW < 880f;      // bardzo wąski: bez podpisów Cofnij / Ponów
         float x = 14f;
         const float by = 8f, bh = 44f;
-
-        if (!tiny)
-        {
-            float tw = TextWidth("Edytor map", 24);
-            var title = HudUi.Label("Title", barRt, "Edytor map", 24, HudUi.Ink);
-            HudUi.Place(title.rectTransform, x, 0f, tw + 4f, BarH - 5f);
-            x += tw + 18f;
-        }
 
         float w = TextWidth("Plik", 16) + 14f + 6f + 16f + 14f;
         fileX = x;
@@ -354,6 +347,21 @@ public sealed partial class MapEditor
             tx += widths[i] + 6f;
         }
         x += total + 14f;
+
+        // podświetlenie pól (MapEditor.Highlight.cs)
+        w = narrow ? 52f : Mathf.Max(ButtonWidth("Nie wejdzie", 16, false), Mathf.Max(ButtonWidth("Zabijające", 16, false), ButtonWidth("Podgląd (2)", 16, false))) + 22f;
+        highlightX = x;
+        highlightHot = Button("Highlight", barRt, x, by, w, bh, narrow ? null : "Podgląd", 16, HudUi.Cream, HudUi.Ink, ToggleHighlightMenu,
+                              narrow ? "map" : null, 12, "Podświetl pola na mapie (V)");
+        if (!narrow)
+        {
+            HudUi.Stretch(highlightHot.label.rectTransform, 4f, 0f, 24f, 0f);
+            var hchev = HudUi.Img("Chevron", highlightHot.rt, HudUi.Icon("down", 3f), HudUi.Ink);
+            HudUi.Place(hchev, w - 14f - 16f, (bh - 16f) / 2f, 16f, 16f);
+            highlightHot.icon = hchev;
+        }
+        RefreshHighlightButton();
+        x += w + 14f;
 
         // prawa strona: Test, a na lewo od niego nazwa i rozmiar etapu
         float testW = ButtonWidth("Test", 20, true) + 14f;
@@ -508,23 +516,39 @@ public sealed partial class MapEditor
         cells.Clear();
         if (categoryHot != null && categoryHot.label != null) categoryHot.label.text = category;
 
-        var items = MapElements.InCategory(category);
+        var all = MapElements.InCategory(category);
+        float gridW = ContentW - 28f - ScrollW - 6f;
+        float top = 0f;   // górna krawędź bieżącej części kategorii
+
+        var before = buildList;
+        buildList = paletteHots;
+        int from = 0;
+        while (from < all.Count)
+        {
+        // część kategorii: kolejne elementy o tym samym numerze części; między częściami kreska
+        int to = from;
+        while (to < all.Count && all[to].section == all[from].section) to++;
+        var items = all.GetRange(from, to - from);
+        if (from > 0)
+        {
+            var line = HudUi.Img("Divider", gridContentRt, null, HudUi.InkA(0.35f));
+            HudUi.Place(line, 4f, top + 6f, gridW - 8f, 3f);
+            top += 15f;
+        }
+        from = to;
+
         bool compact = items.Count > 0;
         foreach (var e in items) if (!e.compact) { compact = false; break; }
-
-        float gridW = ContentW - 28f - ScrollW - 6f;
         int cols = compact ? 4 : 3;
         float gap = compact ? 6f : 8f;
         float cw = Mathf.Floor((gridW - (cols - 1) * gap) / cols);
         float ch = compact ? cw : 106f;
         float iconSize = compact ? cw - 18f : 46f;
 
-        var before = buildList;
-        buildList = paletteHots;
         for (int i = 0; i < items.Count; i++)
         {
             var e = items[i];
-            float x = (i % cols) * (cw + gap), y = (i / cols) * (ch + gap);
+            float x = (i % cols) * (cw + gap), y = top + (i / cols) * (ch + gap);
             var border = HudUi.RoundBox("Item", gridContentRt, HudUi.Ink, 12);
             HudUi.Place(border, x, y, cw, ch);
             var fill = HudUi.RoundBox("Fill", border.transform, HudUi.Cream, 10);
@@ -558,10 +582,12 @@ public sealed partial class MapEditor
             hot.clip = gridViewRt;
             cells.Add(new PaletteCell { element = e, border = border, fill = fill, hot = hot });
         }
+        int rows = (items.Count + cols - 1) / cols;
+        top += rows > 0 ? rows * (ch + gap) - gap : 0f;
+        }
         buildList = before;
 
-        int rows = (items.Count + cols - 1) / cols;
-        contentH = rows > 0 ? rows * (ch + gap) - gap : 0f;
+        contentH = top;
         HudUi.Place(gridContentRt, 0f, 0f, gridW, Mathf.Max(1f, contentH));
         ApplyScroll();
         RefreshPaletteSelection();

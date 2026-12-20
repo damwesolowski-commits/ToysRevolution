@@ -21,6 +21,9 @@ public class StarPickup : GridPickupBase
         var inv = unit.GetComponent<UnitInventory>();
         if (inv == null || !inv.CanPickupItems) return false;
 
+        if (unit.TryGetComponent<GridMoverAnimatorDriver>(out var visuals))
+            visuals.PlayStarPickup();
+
         StageGoals.Instance.StarFound();
         ProtoFx.Burst(transform.position, new Color(1f, 0.85f, 0.3f), Color.white, 10, 1.4f, 0.12f, 0.45f, 2004);
         GameHud.Toast("Gwiazdka " + StageGoals.Instance.StarsFound + "/" + StageGoals.Instance.StarsTotal);

@@ -928,6 +928,7 @@ public sealed partial class GameHistory
             string id = r.ReadString();
             bool remains = r.ReadBoolean();
             string prefabName = r.ReadString();
+            if (prefabName == "GreenPaint") prefabName = "OrangePaint";
             Vector3 pos = RV3(r);
 
             GameObject go = null;

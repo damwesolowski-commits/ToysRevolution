@@ -21,6 +21,8 @@ public sealed partial class MapEditor
     {
         public string text, hint;
         public Action action;
+        public int check;        // pole wyboru przed napisem: 0 = brak, 1 = puste, 2 = zaznaczone
+        public bool keepOpen;    // klik nie zamyka listy (wybór kilku pozycji)
     }
 
     private GameObject popupRoot;
@@ -52,14 +54,26 @@ public sealed partial class MapEditor
             var row = HudUi.RoundBox("Row", box.transform, on ? HudUi.Ink : Color.clear, 8);
             HudUi.Place(row, 6f, 6f + i * rowH, w - 12f, rowH - 2f);
             var t = HudUi.Label("Text", row.transform, it.text, 16, on ? HudUi.Cream : HudUi.Ink);
-            HudUi.Stretch(t.rectTransform, 12f, 0f, 12f, 0f);
+            HudUi.Stretch(t.rectTransform, it.check != 0 ? 44f : 12f, 0f, 12f, 0f);
+            if (it.check != 0)
+            {
+                Image boxFill;
+                var cb = HudUi.BorderBox("Check", row.transform, it.check == 2 ? HudUi.Ink : HudUi.Cream, HudUi.Ink, 2, 5, out boxFill);
+                HudUi.Place(cb, 12f, (rowH - 2f - 22f) / 2f, 22f, 22f);
+                if (it.check == 2)
+                {
+                    var mark = HudUi.Img("Mark", cb.transform, HudUi.Icon("check", 3f), HudUi.Cream);
+                    HudUi.Center(mark.rectTransform, 16f, 16f);
+                }
+            }
             if (!string.IsNullOrEmpty(it.hint))
             {
                 var hint = HudUi.Label("Hint", row.transform, it.hint, 13, on ? HudUi.Panel : HudUi.LabelBrown, TextAnchor.MiddleRight, false);
                 HudUi.Stretch(hint.rectTransform, 12f, 0f, 12f, 0f);
             }
             var action = it.action;
-            var hot = AddHot(row.rectTransform, () => { ClosePopup(); if (action != null) action(); }, row, on ? HudUi.Ink : Color.clear);
+            bool keep = it.keepOpen;
+            var hot = AddHot(row.rectTransform, () => { if (!keep) ClosePopup(); if (action != null) action(); }, row, on ? HudUi.Ink : Color.clear);
             hot.hover = on ? HudUi.LabelBrown : HudUi.Hex(0xc2a077, 0.6f);
         }
         buildList = before;

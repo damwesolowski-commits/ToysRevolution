@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 8258489180612380544}
   - component: {fileID: 4386516029584076920}
   - component: {fileID: 145711088183709297}
+  - component: {fileID: -8215793363848054320}
   m_Layer: 0
   m_Name: Flamethrower
   m_TagString: Untagged
@@ -226,3 +227,16 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2f5bf341ec57444ba8078e22348cb8ee, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PickupMarkerPulse
+--- !u!114 &-8215793363848054320
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5324802454426468870}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 606770d1442f48fcbea6bb5226c32910, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::InventoryPickupSparkles
+  sparkle: {fileID: 21300000, guid: 9ce973deca6143cd8e676e406de83de6, type: 3}

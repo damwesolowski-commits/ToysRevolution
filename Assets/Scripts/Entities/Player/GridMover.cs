@@ -222,7 +222,7 @@ public class GridMover : MonoBehaviour, IUndoAware
 
         // Trwające animacje na polu opóźniają następny krok, zachowując wybraną trasę.
         if (nextTile == null && !isSliding && !isOnArrowChain &&
-            (IsPaused || (TryGetComponent<GridMoverAnimatorDriver>(out var visuals) && visuals.IsPickingUpWeapon)))
+            (IsPaused || (TryGetComponent<GridMoverAnimatorDriver>(out var visuals) && visuals.IsPlayingPickup)))
             return;
 
         // 1) Rezerwacja następnego kafla

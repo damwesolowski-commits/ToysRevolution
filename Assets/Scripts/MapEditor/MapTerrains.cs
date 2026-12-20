@@ -59,11 +59,22 @@ public sealed class MapTerrain
         return key != null && stairPart.TryGetValue(key, out part) ? part : null;
     }
 
-    /// <summary>Środek schodów (kafelek „B”, po którym się chodzi): 1 = schody na dolnej skarpie, 2 = na prawej, 0 = to nie środek.</summary>
+    /// <summary>
+    /// Środek schodów (kafelek „B”, po którym się chodzi): rodzaj schodów 1 = na dolnej skarpie, 2 = na prawej,
+    /// 3 = na lewej, 4 = na górnej; 0 = to nie środek. Rodzaj to pierwsza cyfra części nazwy („3B3”).
+    /// </summary>
     public int StairMiddle(string key)
     {
         string part = StairPart(key);
-        return part != null && part.Length >= 2 && part[1] == 'B' ? (part[0] == '2' ? 2 : 1) : 0;
+        if (part == null || part.Length < 2 || part[1] != 'B') return 0;
+        int type = part[0] - '0';
+        return type >= 1 && type <= 4 ? type : 0;
+    }
+
+    /// <summary>Rodzaj schodów dla skarpy o podanym kształcie (1–4) albo 0, gdy to nie prosta skarpa.</summary>
+    public static int StairType(int shape)
+    {
+        return shape == Down ? 1 : shape == Right ? 2 : shape == Left ? 3 : shape == Up ? 4 : 0;
     }
 
     private bool IsStairEnd(string key)
@@ -78,22 +89,71 @@ public sealed class MapTerrain
         return stairs.TryGetValue(part, out key) ? key : null;
     }
 
-    /// <summary>Klif: czy na polu o takim kształcie skarpy mogą stać schody (są grafiki tylko dla dolnej i prawej skarpy).</summary>
-    public static bool StairsFit(int shape) { return shape == Down || shape == Right; }
+    /// <summary>Klif: czy na polu o takim kształcie skarpy mogą stać schody (prosta skarpa z jednej strony).</summary>
+    public static bool StairsFit(int shape) { return StairType(shape) != 0; }
+
+    /// <summary>Czy kraina ma grafiki schodów dla skarpy o tym kształcie.</summary>
+    public bool HasStairsFor(int shape) { return StairsFit(shape) && StairMiddleTile(shape, false) != null; }
 
     /// <summary>Klif: kształt skarpy, jaki powinno mieć pole przy podanych wysokościach (0 = pole bez skarpy).</summary>
     public int ShapeAt(MapHeights map, Vector2Int c)
     {
         heights = map;
-        return map.At(c) > 0 ? NeededByHeight(c) : 0;
+        return NeededByHeight(c);
     }
 
     /// <summary>Kafelek środka schodów dla skarpy o podanym kształcie; road = wariant z drogą.</summary>
     public string StairMiddleTile(int shape, bool road)
     {
-        if (shape == Down) return (road ? Stair("1B1") : null) ?? Stair("1B3") ?? Stair("1B2") ?? Stair("1B1");
-        if (shape == Right) return (road ? Stair("2B2") : null) ?? Stair("2B3") ?? Stair("2B1") ?? Stair("2B2");
-        return null;
+        int type = StairType(shape);
+        if (type == 0) return null;
+        string t = type.ToString();
+        string cross = t + (type == 1 ? "B1" : "B2"), lower = t + (type == 1 ? "B2" : "B1");
+        return (road ? Stair(cross) : null) ?? Stair(t + "B3") ?? Stair(lower) ?? Stair(cross);
+    }
+
+    /// <summary>
+    /// Środek schodów dopasowany do drogi, która do nich dochodzi. Schody na prawej i lewej skarpie przechodzi się
+    /// w poziomie, więc liczą się pola z lewej i z prawej; na dolnej i górnej – pola nad i pod. Bez drogi: zwykły
+    /// środek. Z drogą: kafelek z drogą w tle – cały w drodze, z trawą po jednej stronie albo po obu (droga szeroka
+    /// na jedno pole), zależnie od tego, gdzie trawę mają kafelki drogi obok. Części (X = rodzaj schodów 1–4):
+    /// XB4 cała droga; XB5 trawa u góry (schody pionowe 2, 3) albo z lewej (poziome 1, 4); XB6 – u dołu / z prawej;
+    /// trawa po obu stronach: 1B1, 2B2, 3B2, 4B2; droga tylko po niższej stronie schodów: 1B2, 2B1, 3B1, 4B1.
+    /// </summary>
+    public string StairMiddleFor(MapModel m, Vector2Int c, int shape)
+    {
+        int type = StairType(shape);
+        if (type == 0) return null;
+        bool vertical = type == 2 || type == 3;   // skarpa pionowa (prawa, lewa) – schody przechodzi się w poziomie
+        int a, b;   // kształty kafelków drogi po obu stronach schodów (-1 = nie ma drogi): z lewej i z prawej / nad i pod
+        a = RoadShapeAt(m, vertical ? new Vector2Int(c.x - 1, c.y) : new Vector2Int(c.x, c.y + 1));
+        b = RoadShapeAt(m, vertical ? new Vector2Int(c.x + 1, c.y) : new Vector2Int(c.x, c.y - 1));
+        if (a < 0 && b < 0) return StairMiddleTile(shape, false);
+        int high = type == 1 || type == 2 ? a : b;   // pole po stronie wzniesienia
+        int first = vertical ? Up : Left, second = vertical ? Down : Right;
+        bool g1 = (a >= 0 && (a & first) != 0) || (b >= 0 && (b & first) != 0);
+        bool g2 = (a >= 0 && (a & second) != 0) || (b >= 0 && (b & second) != 0);
+        string t = type.ToString(), part;
+        if (high < 0 && g1 && g2) part = t + (type == 1 ? "B2" : "B1");   // wąska droga tylko po niższej stronie schodów
+        else if (g1 && g2) part = t + (type == 1 ? "B1" : "B2");
+        else if (g1) part = t + "B5";
+        else if (g2) part = t + "B6";
+        else part = t + "B4";
+        return Stair(part) ?? StairMiddleTile(shape, true);
+    }
+
+    private static int RoadShapeAt(MapModel m, Vector2Int c)
+    {
+        if (!m.InBounds(c)) return -1;
+        string key = m.GetTile(MapElements.Ground, c);
+        if (key == null) return -1;
+        foreach (var t in MapTerrains.All)
+        {
+            int shape;
+            if (!t.overlay && !t.height && t.TryShape(key, out shape)) return shape;
+            if (!t.overlay && !t.height && t.Contains(key)) return 0;
+        }
+        return -1;
     }
 
     // Zakończenie schodów na polu c (o kształcie shape), gdy obok – wzdłuż skarpy – leży środek schodów. Null = to nie zakończenie.
@@ -107,18 +167,25 @@ public sealed class MapTerrain
             if (IsMiddleAt(m, new Vector2Int(c.x - 1, c.y), 1, Down) && (shape & Left) == 0)
                 return shape == Down ? Stair("1C1") : shape == (Right | Down) ? Stair("1C2") : null;
         }
-        if (shape == Right)
+        if (shape == Right || shape == Left)
         {
-            // schody na prawej skarpie: dolne zakończenie ma środek nad sobą, górne – pod sobą
-            if (IsMiddleAt(m, new Vector2Int(c.x, c.y + 1), 2, Right)) return Stair("2A1");
-            if (IsMiddleAt(m, new Vector2Int(c.x, c.y - 1), 2, Right)) return Stair("2C1");
+            // schody na prawej (2) i lewej (3) skarpie: dolne zakończenie ma środek nad sobą, górne – pod sobą
+            int type = StairType(shape);
+            if (IsMiddleAt(m, new Vector2Int(c.x, c.y + 1), type, shape)) return Stair(type + "A1");
+            if (IsMiddleAt(m, new Vector2Int(c.x, c.y - 1), type, shape)) return Stair(type + "C1");
+        }
+        if (shape == Up)
+        {
+            // schody na górnej skarpie: lewe zakończenie ma środek po prawej, prawe – po lewej
+            if (IsMiddleAt(m, new Vector2Int(c.x + 1, c.y), 4, Up)) return Stair("4A1");
+            if (IsMiddleAt(m, new Vector2Int(c.x - 1, c.y), 4, Up)) return Stair("4C1");
         }
         return null;
     }
 
     private bool IsMiddleAt(MapModel m, Vector2Int c, int type, int shape)
     {
-        return m.InBounds(c) && StairMiddle(m.GetTile(MapElements.Ground, c)) == type && heights.At(c) > 0 && NeededByHeight(c) == shape;
+        return m.InBounds(c) && StairMiddle(m.GetTile(MapElements.Ground, c)) == type && NeededByHeight(c) == shape;
     }
 
     public void Add(string key)
@@ -157,6 +224,39 @@ public sealed class MapTerrain
 
     /// <summary>Kafelek o dokładnie takim kształcie (null = nie ma).</summary>
     public string Exact(int shape) { return exact[Normalize(shape)]; }
+
+    /// <summary>
+    /// Klif: ta sama linia skarpy z wzniesieniem po drugiej stronie – bok lewy ↔ prawy, górny ↔ dolny, róg zewnętrzny ↔
+    /// wewnętrzny o tej samej nazwie (ExLeftUp ↔ InLeftUp). 0 = kształt nie ma odpowiednika.
+    /// </summary>
+    public static int Opposite(int shape)
+    {
+        switch (shape)
+        {
+            case Left: return Right;
+            case Right: return Left;
+            case Up: return Down;
+            case Down: return Up;
+            case Left | Up: return CornerRD;
+            case CornerRD: return Left | Up;
+            case Right | Up: return CornerLD;
+            case CornerLD: return Right | Up;
+            case Left | Down: return CornerRU;
+            case CornerRU: return Left | Down;
+            case Right | Down: return CornerLU;
+            case CornerLU: return Right | Down;
+        }
+        return 0;
+    }
+
+    /// <summary>Klif: kafelek skarpy odwróconej na drugą stronę (null = to nie skarpa albo brak odpowiednika).</summary>
+    public string OppositeTile(string key)
+    {
+        int shape;
+        if (!height || !Contains(key) || !TryShape(key, out shape)) return null;
+        int o = Opposite(shape);
+        return o != 0 ? Exact(o) : null;
+    }
 
     /// <summary>Czy zestaw ma kafelek o tym kształcie (brzeg: „bez brzegu” nie potrzebuje kafelka).</summary>
     public bool Has(int shape)
@@ -311,7 +411,7 @@ public sealed class MapTerrain
         foreach (var kv in stored.tiles)
         {
             int level;
-            if (m.InBounds(kv.Key) && int.TryParse(kv.Value, out level) && level > 0) map.Set(kv.Key, level);
+            if (m.InBounds(kv.Key) && int.TryParse(kv.Value, out level) && level != 0) map.Set(kv.Key, level);
         }
         heights = map;
         return map;
@@ -415,16 +515,19 @@ public sealed class MapTerrain
         bool changed = false;
         string current = m.GetTile(layer, c);
         string ground = m.GetTile(MapElements.Ground, c);
-        int shape = map.At(c) > 0 ? NeededByHeight(c) : 0;
+        int shape = NeededByHeight(c);   // także na polu na poziomie 0 i niżej – brzeg dołka
         bool mine = current == null || Contains(current) || IsStairEnd(current);   // kafelek, którym zarządza edytor
+        // skarpa odwrócona ręcznie (klif, który się nie zamyka): zostaje taka, jaką ustawił autor, dopóki pole jest wzniesieniem
+        if (shape != 0 && Contains(current) && MapTerrains.IsFlipped(m, c)) return false;
 
-        // środek schodów: zostaje, dopóki pod nim jest prosta dolna albo prawa skarpa; inaczej wraca zwykła podłoga
+        // środek schodów: zostaje, dopóki pod nim jest prosta skarpa, dla której są grafiki; inaczej wraca zwykła podłoga
         int middle = StairMiddle(ground);
         if (middle != 0)
         {
-            if (StairsFit(shape))
+            if (HasStairsFor(shape))
             {
-                if ((shape == Down ? 1 : 2) != middle && m.SetTile(MapElements.Ground, c, StairMiddleTile(shape, false))) changed = true;
+                string fit = StairMiddleFor(m, c, shape);
+                if (fit != null && m.SetTile(MapElements.Ground, c, fit)) changed = true;
                 if (mine && current != null && m.SetTile(layer, c, null)) changed = true;
                 return changed;
             }
@@ -461,19 +564,36 @@ public sealed class MapTerrain
         return shape;
     }
 
+    /// <summary>
+    /// Czy sąsiednie pole łączy się z tym terenem bez brzegu: pole terenu, a dla drogi także środek schodów
+    /// (droga dochodzi do schodów bez paska trawy – brzegi drogi rysuje sam kafelek schodów).
+    /// </summary>
+    private bool Joins(MapModel m, Vector2Int c)
+    {
+        if (Member(m, c)) return true;
+        return !overlay && !height && m.InBounds(c) && MapTerrains.IsStairMiddle(m.GetTile(layer, c));
+    }
+
+    /// <summary>Kształt kafelka z tego zestawu (false, gdy kafelek do zestawu nie należy albo nie został rozpoznany).</summary>
+    public bool TryShape(string key, out int shape)
+    {
+        shape = 0;
+        return key != null && shapeOf.TryGetValue(key, out shape);
+    }
+
     /// <summary>Kształt, jakiego potrzebuje pole terenu: brzeg od strony pól, które terenem nie są.</summary>
     public int Needed(MapModel m, Vector2Int c)
     {
         if (height) return NeededByHeight(c);   // klif: z wysokości policzonych wcześniej (ComputeHeights)
-        bool l = !Member(m, new Vector2Int(c.x - 1, c.y));
-        bool u = !Member(m, new Vector2Int(c.x, c.y + 1));
-        bool r = !Member(m, new Vector2Int(c.x + 1, c.y));
-        bool d = !Member(m, new Vector2Int(c.x, c.y - 1));
+        bool l = !Joins(m, new Vector2Int(c.x - 1, c.y));
+        bool u = !Joins(m, new Vector2Int(c.x, c.y + 1));
+        bool r = !Joins(m, new Vector2Int(c.x + 1, c.y));
+        bool d = !Joins(m, new Vector2Int(c.x, c.y - 1));
         int shape = (l ? Left : 0) | (u ? Up : 0) | (r ? Right : 0) | (d ? Down : 0);
-        if (!l && !u && !Member(m, new Vector2Int(c.x - 1, c.y + 1))) shape |= CornerLU;
-        if (!r && !u && !Member(m, new Vector2Int(c.x + 1, c.y + 1))) shape |= CornerRU;
-        if (!l && !d && !Member(m, new Vector2Int(c.x - 1, c.y - 1))) shape |= CornerLD;
-        if (!r && !d && !Member(m, new Vector2Int(c.x + 1, c.y - 1))) shape |= CornerRD;
+        if (!l && !u && !Joins(m, new Vector2Int(c.x - 1, c.y + 1))) shape |= CornerLU;
+        if (!r && !u && !Joins(m, new Vector2Int(c.x + 1, c.y + 1))) shape |= CornerRU;
+        if (!l && !d && !Joins(m, new Vector2Int(c.x - 1, c.y - 1))) shape |= CornerLD;
+        if (!r && !d && !Joins(m, new Vector2Int(c.x + 1, c.y - 1))) shape |= CornerRD;
         return shape;
     }
 
@@ -525,6 +645,7 @@ public sealed class MapTerrain
             {
                 if (overlay ? kv.Value != baseKey : !Contains(kv.Value)) continue;
                 if (!m.InBounds(kv.Key)) continue;
+                if (height && MapTerrains.IsFlipped(m, kv.Key)) continue;   // skarpa ustawiona ręcznie – autor wie, co robi
                 int shape = Needed(m, kv.Key);
                 if (Has(shape)) continue;
                 // pierwsze = najwyżej, potem najbardziej z lewej (kolejność w słowniku jest przypadkowa)
@@ -599,6 +720,14 @@ public static class MapTerrains
     /// <summary>Warstwa z wysokościami pól wzniesień (klif): klucz kafelka to numer poziomu, pola na poziomie 0 są puste.</summary>
     public const string HeightLayer = "Editor/Heights";
 
+    /// <summary>
+    /// Warstwa z polami, na których autor ręcznie odwrócił skarpę klifu (kliknięciem): edytor jej tam nie przestawia,
+    /// dopóki wysokość pola się nie zmieni. Klucz kafelka „1”.
+    /// </summary>
+    public const string FlipLayer = "Editor/CliffFlip";
+
+    public static bool IsFlipped(MapModel m, Vector2Int c) { return m.GetTile(FlipLayer, c) != null; }
+
     public static bool IsEditorLayer(string path)
     {
         return path != null && path.StartsWith(EditorLayerPrefix, StringComparison.Ordinal);
@@ -628,6 +757,15 @@ public static class MapTerrains
         new Rule { marker = "_Chasm_", name = "Przepaść z brzegiem", overlay = true, baseName = "Chasm" },
         new Rule { marker = "_Cliff_", name = "Klif", height = true },
     };
+
+    /// <summary>Czy kafelek to środek schodów któregoś klifu (kafelek „B”, po którym się chodzi).</summary>
+    public static bool IsStairMiddle(string key)
+    {
+        if (key == null) return false;
+        foreach (var t in all)
+            if (t.height && t.StairMiddle(key) != 0) return true;
+        return false;
+    }
 
     /// <summary>Czy kafelek to część schodów (schody w miejscu skarpy zamykają brzeg wzniesienia).</summary>
     public static bool IsStairs(string key)
@@ -778,6 +916,26 @@ public static class MapTerrains
                     key = middle, name = "Schody", category = category, isTile = true, layer = MapElements.Ground,
                     order = order++, terrain = t, stairs = true, customId = t.id + "_Stairs",
                 });
+            // „Podnieś teren” i „Obniż teren” – druga, równoległa metoda budowania klifu
+            if (t.height)
+            {
+                // ikony z nazw kafelków (kształty klifu są rozpoznawane dopiero po zbudowaniu palety)
+                string first = t.keys.Count > 0 ? t.keys[0] : null;
+                string upIcon = t.keys.Find(k => k.EndsWith("_ExLeftUp", StringComparison.Ordinal)) ?? first;
+                string downIcon = t.keys.Find(k => k.EndsWith("_InLeftUp", StringComparison.Ordinal)) ?? first;
+                if (upIcon != null)
+                    made.Add(new MapElement
+                    {
+                        key = upIcon, name = "Podnieś teren", category = category, isTile = true, layer = t.layer,
+                        order = order++, terrain = t, sculpt = 1, customId = t.id + "_Up",
+                    });
+                if (downIcon != null)
+                    made.Add(new MapElement
+                    {
+                        key = downIcon, name = "Obniż teren", category = category, isTile = true, layer = t.layer,
+                        order = order++, terrain = t, sculpt = -1, customId = t.id + "_Down",
+                    });
+            }
         }
         return made;
     }
@@ -1040,6 +1198,8 @@ public sealed class MapTerrainPass
     private readonly List<bool> didRaise = new List<bool>();                      // klif: od ostatniego Fit coś podniesiono
     private readonly List<int> raiseTo = new List<int>();                         // klif: poziom, do którego podnosi to pociągnięcie (-1 = jeszcze nie wiadomo)
     private readonly List<int> lowerFrom = new List<int>();                       // klif: poziom, który obniża to pociągnięcie
+    private readonly List<int> sculptTo = new List<int>();                        // klif: poziom, do którego „Podnieś / Obniż teren” wyrównuje pola
+    private const int Unset = int.MinValue;                                       // poziom jeszcze nieustalony (poziomy bywają ujemne)
     private readonly List<HashSet<Vector2Int>> raised = new List<HashSet<Vector2Int>>();   // klif: pola o zmienionej wysokości, jeszcze bez skarp
     private bool pending;
 
@@ -1049,7 +1209,7 @@ public sealed class MapTerrainPass
         manual.Clear();
         foreach (var s in refit) s.Clear();
         foreach (var s in orphans) s.Clear();
-        for (int i = 0; i < target.Count; i++) { target[i] = null; start[i] = null; didRaise[i] = false; raiseTo[i] = -1; lowerFrom[i] = -1; raised[i].Clear(); }
+        for (int i = 0; i < target.Count; i++) { target[i] = null; start[i] = null; didRaise[i] = false; raiseTo[i] = Unset; lowerFrom[i] = Unset; sculptTo[i] = Unset; raised[i].Clear(); }
         pending = false;
     }
 
@@ -1062,8 +1222,9 @@ public sealed class MapTerrainPass
             target.Add(null);
             start.Add(null);
             didRaise.Add(false);
-            raiseTo.Add(-1);
-            lowerFrom.Add(-1);
+            raiseTo.Add(Unset);
+            lowerFrom.Add(Unset);
+            sculptTo.Add(Unset);
             raised.Add(new HashSet<Vector2Int>());
         }
     }
@@ -1101,6 +1262,8 @@ public sealed class MapTerrainPass
                     refit[i].Add(new Vector2Int(c.x + dx, c.y + dy));
             if (!now && t.overlay) orphans[i].Add(c);
         }
+        // zmiana podłoża (np. drogi) obok schodów: klif sprawdza swoje pola dookoła – środek schodów dobiera tło do drogi
+        TouchHeights(m, c);
     }
 
     private int IndexOf(MapTerrain t)
@@ -1140,7 +1303,7 @@ public sealed class MapTerrainPass
     public void BeginLevel(MapModel m, MapTerrain t, Vector2Int start)
     {
         int i = IndexOf(t);
-        if (i < 0 || raiseTo[i] >= 0) return;
+        if (i < 0 || raiseTo[i] != Unset) return;
         int k = Target(m, i).At(start);
         raiseTo[i] = k + 1;
         if (k > 0) lowerFrom[i] = k;
@@ -1278,9 +1441,9 @@ public sealed class MapTerrainPass
         if (i < 0 || !m.InBounds(c)) return false;
         var map = Target(m, i);
         int k = map.At(c);
-        if (k <= 0) return false;
-        if (raiseTo[i] < 0) raiseTo[i] = k + 1;
-        if (lowerFrom[i] < 0) lowerFrom[i] = k;
+        if (k <= 0 && !HasLowerNeighbour(map, c, k)) return false;   // na płaskim terenie gumka nie kopie; brzeg dołka – tak
+        if (raiseTo[i] == Unset) raiseTo[i] = k + 1;
+        if (lowerFrom[i] == Unset) lowerFrom[i] = k;
         if (k != lowerFrom[i]) return false;
         for (int dy = -1; dy <= 1; dy++)
             for (int dx = -1; dx <= 1; dx++)
@@ -1291,6 +1454,101 @@ public sealed class MapTerrainPass
         return true;
     }
 
+    /// <summary>
+    /// Klif: odwraca skarpę na polu c na drugą stronę (ta sama linia, wzniesienie po przeciwnej stronie) i zapamiętuje to,
+    /// żeby edytor jej nie przestawiał. Gdy po odwróceniu skarpa jest taka, jaką i tak wyliczyłby edytor, znacznik znika.
+    /// </summary>
+    public bool Flip(MapModel m, MapTerrain t, Vector2Int c)
+    {
+        int i = IndexOf(t);
+        if (i < 0 || !m.InBounds(c)) return false;
+        string other = t.OppositeTile(m.GetTile(t.layer, c));
+        if (other == null) return false;
+        var map = Target(m, i);
+        m.SetTile(t.layer, c, other);
+        int shape = t.ShapeAt(map, c);
+        bool natural = shape != 0 && t.TileFor(shape) == other;
+        m.SetTile(MapTerrains.FlipLayer, c, natural ? null : "1");
+        return true;
+    }
+
+    private static bool HasLowerNeighbour(MapHeights map, Vector2Int c, int k)
+    {
+        for (int dy = -1; dy <= 1; dy++)
+            for (int dx = -1; dx <= 1; dx++)
+                if ((dx != 0 || dy != 0) && map.Lower(c.x + dx, c.y + dy, k)) return true;
+        return false;
+    }
+
+    /// <summary>
+    /// „Podnieś / Obniż teren”: poziom pociągnięcia ustala pole, od którego się zaczęło. Nowy poziom (o jeden wyżej albo
+    /// niżej) powstaje tylko wtedy, gdy ani to pole, ani żadne z 8 pól dookoła nie ma skarpy. Przy skarpie kliknięcie
+    /// poszerza to, co już jest (prośba Damiana z 19.12.2026 – wcześniej klik na brzegu wzniesienia robił drugi stopień):
+    /// podnoszenie wyrównuje do najwyższego pola w tym kwadracie 3×3, obniżanie – do najniższego.
+    /// </summary>
+    public void BeginSculpt(MapModel m, MapTerrain t, Vector2Int start, bool up)
+    {
+        int i = IndexOf(t);
+        if (i < 0 || sculptTo[i] != Unset) return;
+        var map = Target(m, i);
+        bool cliffNear = false;
+        int hi = int.MinValue, lo = int.MaxValue;
+        for (int dy = -1; dy <= 1; dy++)
+            for (int dx = -1; dx <= 1; dx++)
+            {
+                var p = new Vector2Int(start.x + dx, start.y + dy);
+                if (!m.InBounds(p)) continue;
+                int h = map.At(p);
+                hi = Math.Max(hi, h);
+                lo = Math.Min(lo, h);
+                if (HasLowerNeighbour(map, p, h)) cliffNear = true;
+            }
+        int k = map.At(start);
+        sculptTo[i] = !cliffNear ? k + (up ? 1 : -1) : up ? hi : lo;
+    }
+
+    /// <summary>
+    /// „Podnieś teren” / „Obniż teren” (pomysł Damiana z 19.12.2026): kliknięte pole zostaje zwykłym podłożem, a skarpy
+    /// dostają pola, które się z nim stykają. Podniesienie: pole i 8 pól dookoła idą na poziom L, więc skarpy stają na
+    /// tych ośmiu (wzniesienie widać od połowy sąsiednich pól). Obniżenie: samo pole schodzi na poziom L, a skarpy
+    /// stają na sąsiadach, które zostały wyżej (dołek). Teren dookoła dopasowuje się tak, żeby sąsiednie pola różniły
+    /// się najwyżej o poziom: przy podnoszeniu dalsze pola dostają niższe stopnie, przy obniżaniu – odwrotnie.
+    /// Przeciągnięcie wyrównuje kolejne pola do tego samego poziomu (z pierwszego pola) – nie rośnie w nieskończoność.
+    /// </summary>
+    public bool Sculpt(MapModel m, MapTerrain t, Vector2Int c, bool up)
+    {
+        int i = IndexOf(t);
+        if (i < 0 || !m.InBounds(c)) return false;
+        var map = Target(m, i);
+        BeginSculpt(m, t, c, up);
+        int level = sculptTo[i];
+        if (up ? map.At(c) > level : map.At(c) < level) return false;   // pole już wyżej (niżej) niż ten poziom
+        bool changed = false;
+        int limit = Math.Max(m.Size.x, m.Size.y) + 2;
+        for (int r = 0; r <= limit; r++)
+        {
+            // podnoszenie: pierścień r musi mieć co najmniej level − max(0, r − 1); obniżanie: najwyżej level + r
+            int need = up ? level - Math.Max(0, r - 1) : level + r;
+            bool any = false;
+            for (int dy = -r; dy <= r; dy++)
+                for (int dx = -r; dx <= r; dx++)
+                {
+                    if (Math.Max(Math.Abs(dx), Math.Abs(dy)) != r) continue;
+                    var p = new Vector2Int(c.x + dx, c.y + dy);
+                    if (!m.InBounds(p)) continue;
+                    int h = map.At(p);
+                    if (up ? h >= need : h <= need) continue;
+                    map.Set(p, need);
+                    raised[i].Add(p);
+                    any = true;
+                }
+            if (any) changed = true;
+            else if (r >= 1) break;   // dalej teren już pasuje (sąsiednie pola różnią się najwyżej o poziom)
+        }
+        if (changed) pending = true;
+        return changed;
+    }
+
     /// <summary>Klif: pole zmieniło się inaczej niż wysokością (np. doszły albo zniknęły schody) – skarpy na nim i obok trzeba ustawić od nowa.</summary>
     public void Touch(MapModel m, MapTerrain t, Vector2Int c)
     {
@@ -1298,6 +1556,35 @@ public sealed class MapTerrainPass
         if (i < 0) return;
         Target(m, i);
         raised[i].Add(c);
+        pending = true;
+    }
+
+    private void TouchHeights(MapModel m, Vector2Int c)
+    {
+        var terrains = MapTerrains.All;
+        for (int i = 0; i < terrains.Count; i++)
+        {
+            if (!terrains[i].height || terrains[i].stairs.Count == 0) continue;
+            bool near = false;
+            for (int dy = -1; dy <= 1 && !near; dy++)
+                for (int dx = -1; dx <= 1 && !near; dx++)
+                    near = terrains[i].StairMiddle(m.GetTile(MapElements.Ground, new Vector2Int(c.x + dx, c.y + dy))) != 0;
+            if (near) Touch(m, terrains[i], c);
+        }
+    }
+
+    /// <summary>Schody doszły albo zniknęły na polu c: tereny obok (droga) dopasowują się od nowa.</summary>
+    public void RefitAround(Vector2Int c)
+    {
+        Ensure();
+        var terrains = MapTerrains.All;
+        for (int i = 0; i < terrains.Count; i++)
+        {
+            if (terrains[i].height) continue;
+            for (int dy = -1; dy <= 1; dy++)
+                for (int dx = -1; dx <= 1; dx++)
+                    refit[i].Add(new Vector2Int(c.x + dx, c.y + dy));
+        }
         pending = true;
     }
 
@@ -1317,6 +1604,9 @@ public sealed class MapTerrainPass
                 orphans[i].Clear();
                 if (raised[i].Count == 0 || target[i] == null) continue;
                 if (didRaise[i]) { didRaise[i] = false; FillEnclosed(i); }
+                // zmiana wysokości pola kasuje jego ręcznie odwróconą skarpę – edytor ustawi ją od nowa
+                foreach (var c in raised[i])
+                    if (start[i] != null && start[i].At(c) != target[i].At(c)) m.SetTile(MapTerrains.FlipLayer, c, null);
                 // skarpy na polach o zmienionej wysokości i dookoła nich
                 var cells = new HashSet<Vector2Int>();
                 foreach (var c in raised[i])
@@ -1330,13 +1620,13 @@ public sealed class MapTerrainPass
                 {
                     var map = target[i];
                     for (int k = 0; k < map.h.Length; k++)
-                        if (map.h[k] > 0)
+                        if (map.h[k] != 0)
                             m.SetTile(MapTerrains.HeightLayer, new Vector2Int(map.origin.x + k % map.width, map.origin.y + k / map.width), map.h[k].ToString());
                 }
                 foreach (var c in raised[i])
                 {
                     int level = target[i].At(c);
-                    if (m.SetTile(MapTerrains.HeightLayer, c, level > 0 ? level.ToString() : null)) changed = true;
+                    if (m.SetTile(MapTerrains.HeightLayer, c, level != 0 ? level.ToString() : null)) changed = true;
                 }
                 raised[i].Clear();
                 continue;

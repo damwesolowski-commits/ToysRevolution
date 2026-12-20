@@ -7,7 +7,7 @@ using UnityEngine;
 using UnityEngine.Tilemaps;
 
 /// <summary>
-/// Kafelki dla nowych obrazków terenu automatycznego (droga, brzegi wody – zestawy z MapTerrains.cs).
+/// Kafelki dla nowych obrazków terenu automatycznego (droga, brzegi wody – zestawy z MapTerrains.cs) i schodów.
 /// Menu: Toys Revolution → Teren automatyczny → Utwórz kafelki z nowych obrazków. To samo robi się samo przy
 /// „Edytor map (uruchom)”.
 ///
@@ -58,7 +58,7 @@ public static class TerrainTileBuilder
                 if (!path.StartsWith(TileFolder + "/", StringComparison.Ordinal)) continue;
                 string name = Path.GetFileNameWithoutExtension(path);
                 tileNames.Add(name);
-                string set = MapTerrains.SetOf(name);
+                string set = SetOf(name);
                 if (set != null && sprite != null && !template.ContainsKey(set)) template[set] = path;
             }
 
@@ -71,7 +71,7 @@ public static class TerrainTileBuilder
             foreach (string png in pngs)
             {
                 string name = Path.GetFileNameWithoutExtension(png);
-                string set = MapTerrains.SetOf(name);
+                string set = SetOf(name);
                 if (set == null || used.Contains(png) || tileNames.Contains(name)) continue;
                 string from;
                 if (!template.TryGetValue(set, out from)) continue;   // zestaw bez żadnego kafelka – nie ma z czego skopiować
@@ -110,6 +110,18 @@ public static class TerrainTileBuilder
             Debug.LogWarning("[Edytor] Tworzenie kafelków terenu przerwane: " + ex.Message);
         }
         return made;
+    }
+
+    // Zestaw obrazka: tereny automatyczne (MapTerrains) oraz schody („Forest_Stairs_2B4” → „Forest_Stairs”;
+    // wzorcem jest wtedy inny kafelek schodów tej krainy, a która to część, mówi sama nazwa).
+    private static string SetOf(string name)
+    {
+        string set = MapTerrains.SetOf(name);
+        if (set != null) return set;
+        int at = name.IndexOf("_Stairs", StringComparison.Ordinal);
+        if (at <= 0) return null;
+        int end = at + "_Stairs".Length;
+        return end == name.Length || name[end] == '_' ? name.Substring(0, end) : null;
     }
 
     // Obrazek kafelka: zwykły Tile ma pole m_Sprite, RuleTile (używany tu jako zwykły kafelek) – m_DefaultSprite.

@@ -1,10 +1,7 @@
 fileFormatVersion: 2
-guid: 5b6783b7d43c43a4c934e0c6292b9ab1
+guid: 1be306b131cfe40ec9c567d46f0400b6
 TextureImporter:
-  internalIDToNameTable:
-  - first:
-      213: 1127669676638730439
-    second: GreenPaint_Sprite_0
+  internalIDToNameTable: []
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -100,13 +97,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: GreenPaint_Sprite_0
+      name: Forest_Cliff_LeftUp_0
       rect:
         serializedVersion: 2
-        x: 173
-        y: 89
-        width: 674
-        height: 868
+        x: 0
+        y: 0
+        width: 1024
+        height: 1024
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -115,8 +112,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 7c8f704a89946af00800000000000000
-      internalID: 1127669676638730439
+      spriteID: 90cb79f14b2b70740800000000000000
+      internalID: 5118255988223753225
       vertices: []
       indices: 
       edges: []
@@ -135,7 +132,7 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      GreenPaint_Sprite_0: 1127669676638730439
+      Forest_Cliff_LeftUp_0: 5118255988223753225
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

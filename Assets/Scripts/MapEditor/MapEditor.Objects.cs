@@ -213,10 +213,14 @@ public sealed partial class MapEditor
         PanelHeader(held.name, held.terrain != null ? "teren · dobiera się sam" : held.isTile ? "kafelek · " + MapElements.LayerName(held.layer) : "obiekt",
                     sprite, color);
         string info = tool == Tool.Rect ? "Przeciągnij po mapie, żeby wypełnić prostokąt." : "Klikaj albo przeciągaj po mapie, żeby stawiać.";
-        if (held.stairs)
-            info = "Kliknij prostą dolną albo prawą skarpę klifu. Przeciągnij wzdłuż skarpy, żeby schody były szersze – zakończenia staną same. Gumka zdejmuje po jednym polu.";
+        if (held.sculpt > 0)
+            info = "Kliknij pole, żeby je podnieść: zostanie trawą, a pola dookoła dostaną skarpę. Przeciągnij, żeby podnieść więcej pól na ten sam poziom. Kliknięcie na wzniesieniu buduje piętro.";
+        else if (held.sculpt < 0)
+            info = "Kliknij pole, żeby je obniżyć: zostanie trawą, a pola dookoła dostaną skarpę (dołek). Przeciągnij, żeby obniżyć więcej pól na ten sam poziom.";
+        else if (held.stairs)
+            info = "Kliknij prostą skarpę klifu (nie róg). Przeciągnij wzdłuż skarpy, żeby schody były szersze – zakończenia staną same. Gumka zdejmuje po jednym polu.";
         else if (held.terrain != null)
-            info += held.terrain.height ? " Zamaluj pola wzniesienia albo obrysuj je zamkniętą linią – środek wypełni się sam. Zacznij na wzniesieniu, żeby zbudować piętro. Gumka obniża." : " Kafelki same dopasowują się do sąsiednich pól.";
+            info += held.terrain.height ? " Zamaluj pola wzniesienia albo obrysuj je zamkniętą linią – środek wypełni się sam. Zacznij na wzniesieniu, żeby zbudować piętro. Gumka obniża. Kliknięcie w skarpę odwraca ją na drugą stronę (klif, który się nie zamyka) – przeciągnij, żeby odwrócić kilka." : " Kafelki same dopasowują się do sąsiednich pól.";
         if (!held.isTile && MapObjects.Of(held.key).pickup) info += " Na kopcu albo skale przedmiot zostanie w nich ukryty.";
         float y = Mathf.Max(PanelInfo(84f, info) + 8f, BottomH - 12f - 40f);
         PanelButton(14f, y, PanelCw, "Odłóż element (Esc)", 0, () => Hold(null));

@@ -498,6 +498,24 @@ public sealed partial class MapEditorView
         return IconOf(e, out color, out scale);
     }
 
+    private static Sprite raiseIcon, lowerIcon;
+
+    /// <summary>
+    /// Ikona „Podnieś teren” / „Obniż teren”: kawałek podłoża ze strzałką (Assets/Resources/MapEditor/TerrainRaise.png,
+    /// TerrainLower.png). Obrazek ma rozmiar jednego pola niezależnie od ustawień importu. Brak pliku = zwykła skarpa.
+    /// </summary>
+    private Sprite SculptIcon(bool up)
+    {
+        Sprite cached = up ? raiseIcon : lowerIcon;
+        if (cached != null) return cached;
+        var tex = Resources.Load<Texture2D>(up ? "MapEditor/TerrainRaise" : "MapEditor/TerrainLower");
+        if (tex == null) return null;
+        var sprite = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), tex.width);
+        sprite.name = up ? "TerrainRaise" : "TerrainLower";
+        if (up) raiseIcon = sprite; else lowerIcon = sprite;
+        return sprite;
+    }
+
     /// <summary>Obrazek elementu, jego kolor i skala, w jakiej rysuje go gra (do podglądu przy kursorze).</summary>
     public Sprite IconOf(MapElement e, out Color color, out Vector3 scale)
     {
@@ -505,6 +523,11 @@ public sealed partial class MapEditorView
         scale = Vector3.one;
         if (e == null) return null;
         Sprite s;
+        if (e.sculpt != 0)
+        {
+            var icon = SculptIcon(e.sculpt > 0);
+            if (icon != null) return icon;
+        }
         if (iconCache.TryGetValue(e.key, out s))
         {
             iconColor.TryGetValue(e.key, out color);

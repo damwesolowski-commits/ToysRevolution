@@ -129,7 +129,6 @@ internal static class UnitMotion55
     }
 
     public const int PickaxePickupFrameCount = 36;
-    public const float PickaxePickupDuration = 2.925f;
 
     public static Sprite[] PickaxePickupFrames(Vector2Int facing)
     {
@@ -400,6 +399,33 @@ internal static class UnitMotion55
 
     private static int DirectionIndex(Vector2Int facing) =>
         Mathf.RoundToInt(Mathf.Atan2(facing.x, -facing.y) * (4f / Mathf.PI)) & 7;
+
+    public static Sprite[] CollectiblePickupFrames(string clip, int count)
+    {
+        string path = clip + "Pickup";
+        var key = (path, Idle);
+        if (!Sheets.TryGetValue(key, out var frames))
+        {
+            frames = LoadFrames("UnitMotion55/" + path, count, optional: true);
+            Sheets[key] = frames;
+        }
+        return frames;
+    }
+
+    public static Sprite[] CollectibleReturnFrames(string clip, Vector2Int facing, int count)
+    {
+        int direction = DirectionIndex(facing);
+        if (direction == 0) return Array.Empty<Sprite>();
+
+        string path = clip + "Return";
+        var key = (path, direction);
+        if (!Sheets.TryGetValue(key, out var frames))
+        {
+            frames = LoadFrames("UnitMotion55/" + path + "/" + Directions[direction], count);
+            Sheets[key] = frames;
+        }
+        return frames;
+    }
 
     private static Sprite[] LoadFrames(string path, int expected, bool optional = false)
     {

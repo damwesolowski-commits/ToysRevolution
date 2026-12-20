@@ -5,7 +5,7 @@ using UnityEngine;
 /// Efekty przedmiotów (przybór) na jednostce. Każda jednostka z GridMover dostaje ten komponent automatycznie
 /// (UnitInventory.Awake), dzięki czemu „Cofnij” może przywrócić stan efektów.
 ///  - Czekolada (Chocolate): wróg zasypia na durationSeconds (EnemyAI wyłączone, nad głową „Zzz”),
-///  - Zielona farba (GreenPaint): wróg zmienia kolor i staje się pełnoprawnym żołnierzem gracza,
+///  - Pomarańczowa farba (GreenPaint): wróg zmienia kolor i staje się pełnoprawnym żołnierzem gracza,
 ///  - Rozpuszczalnik (Solvent): wróg się rozpuszcza i ginie (bez szczątków),
 ///  - Eliksir szybkości (SpeedElixir): użytkownik porusza się i atakuje 2x szybciej przez durationSeconds.
 /// Prototypowe efekty (kolory, bąbelki, „Zzz”) rysuje kod; docelowe grafiki wystarczy dodać w tym miejscu.
@@ -252,7 +252,7 @@ public class UnitEffects : MonoBehaviour, IUndoAware
     }
 
     // ==================================================================
-    //  Zielona farba: przejście na stronę żołnierzy
+    //  Pomarańczowa farba: przejście na stronę żołnierzy
     // ==================================================================
 
     /// <param name="template">Żołnierz, który użył farby – z niego kopiujemy ustawienia sterowania.</param>
@@ -269,7 +269,7 @@ public class UnitEffects : MonoBehaviour, IUndoAware
         ApplyConvertedState(true);
         StopActivity();
         RefreshTint();
-        ProtoFx.Burst(transform.position, new Color(0.2f, 0.85f, 0.25f), new Color(0.75f, 1f, 0.6f), 16, 1.6f, 0.11f, 0.6f, 2004);
+        ProtoFx.Burst(transform.position, new Color(1f, 0.50f, 0.10f), new Color(1f, 0.79f, 0.38f), 16, 1.6f, 0.11f, 0.6f, 2004);
     }
 
     /// <summary>Dodaje wrogowi komponenty żołnierza (zaznaczanie, rozkazy, walka). Ustawienia kopiujemy od żołnierza z farbą.</summary>
@@ -375,7 +375,7 @@ public class UnitEffects : MonoBehaviour, IUndoAware
             if (b is EnemyAI) b.enabled = on;
     }
 
-    /// <summary>Barwa postaci: zielona po farbie, niebieskawa podczas snu, żółtawa po eliksirze.</summary>
+    /// <summary>Barwa postaci: pomarańczowa po farbie, niebieskawa podczas snu, żółtawa po eliksirze.</summary>
     private void RefreshTint()
     {
         if (body == null) body = DeathAnimations.FindBodyRenderer(gameObject);
@@ -383,7 +383,7 @@ public class UnitEffects : MonoBehaviour, IUndoAware
         if (!baseColorKnown) { baseColor = body.color; baseColorKnown = true; }
 
         Color t = Color.white;
-        if (converted) t *= new Color(0.55f, 1f, 0.55f);
+        if (converted) t *= new Color(1f, 0.69f, 0.40f);
         if (sleepRemaining > 0f) t *= new Color(0.65f, 0.75f, 1f);
         if (speedRemaining > 0f) t *= new Color(1f, 0.9f, 0.45f);
 

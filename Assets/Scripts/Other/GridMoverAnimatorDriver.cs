@@ -23,12 +23,48 @@ public class GridMoverAnimatorDriver : MonoBehaviour, IUndoAware
     [UndoIgnore] private bool priorityHeadReaction;
     [UndoIgnore] private Sprite[] pickupFrames;
     [UndoIgnore] private WeaponConfig pickupWeapon;
+    [UndoIgnore] private bool pickupIsCollectible;
+    [UndoIgnore] private SpriteRenderer pickupRecovery;
+    [UndoIgnore] private Vector2Int pickupReturnFacing;
+    [UndoIgnore] private Sprite[] pickupReturnFrames;
     [UndoIgnore] private float pickupStart;
     [UndoIgnore] private Vector3 pickupAnchor;
     [UndoIgnore] private float pickupDuration;
     [UndoIgnore] private SpriteRenderer pickupOnGround;
 
-    public bool IsPickingUpWeapon => pickupFrames != null && Time.time - pickupStart < pickupDuration;
+    public bool IsPickingUpWeapon => IsPlayingPickup && !pickupIsCollectible;
+    public bool IsPlayingPickup => pickupFrames != null && Time.time - pickupStart < pickupDuration;
+
+    public void PlayStarPickup() => PlayCollectiblePickup("Star", 54, 7);
+
+    public void PlayChocolatePickup() => PlayCollectiblePickup("Chocolate", 40, 6);
+
+    public void PlaySolventPickup() => PlayCollectiblePickup("Solvent", 40, 6);
+
+    private void PlayCollectiblePickup(string clip, int frameCount, int returnFrameCount)
+    {
+        if (!CompareTag("Player") || body == null || !body.enabled || body.forceRenderingOff ||
+            !isActiveAndEnabled || mover == null || mover.IsInForcedMotion ||
+            (jetpack != null && jetpack.IsFlying) || (death != null && death.IsDead))
+            return;
+
+        var frames = UnitMotion55.CollectiblePickupFrames(clip, frameCount);
+        if (frames.Length == 0) return;
+
+        ClearWeaponPickup();
+        pickupFrames = frames;
+        pickupIsCollectible = true;
+        pickupReturnFacing = mover.GetLastDirection();
+        if (pickupReturnFacing == Vector2Int.zero) pickupReturnFacing = lastNonZeroDir;
+        FaceDirection(pickupReturnFacing);
+        pickupReturnFrames = UnitMotion55.CollectibleReturnFrames(clip, pickupReturnFacing, returnFrameCount);
+        pickupDuration = UnitMotion55.WeaponPickupDuration;
+        pickupStart = Time.time;
+        pickupAnchor = transform.position;
+        pickupWeapon = inventory != null ? inventory.EquippedWeapon : null;
+        strikeFrames = null;
+        idleGestures?.Reset();
+    }
 
     public void PlayWeaponPickup(WeaponConfig equipped, SpriteRenderer floorSprite)
     {
@@ -44,7 +80,7 @@ public class GridMoverAnimatorDriver : MonoBehaviour, IUndoAware
 
         ClearWeaponPickup();
         bool isPickaxe = equipped.HasAbility<PickaxeAbility>();
-        pickupDuration = isPickaxe ? UnitMotion55.PickaxePickupDuration : UnitMotion55.WeaponPickupDuration;
+        pickupDuration = UnitMotion55.WeaponPickupDuration;
         if (!isPickaxe && floorSprite != null && floorSprite.sprite != null)
         {
             // The prefab retires as soon as the inventory changes. Keep its image
@@ -77,7 +113,37 @@ public class GridMoverAnimatorDriver : MonoBehaviour, IUndoAware
     {
         pickupFrames = null;
         pickupWeapon = null;
+        pickupIsCollectible = false;
+        pickupReturnFrames = null;
         RemovePickupOnGround();
+        if (pickupRecovery != null)
+        {
+            pickupRecovery.enabled = false;
+            Destroy(pickupRecovery.gameObject);
+            pickupRecovery = null;
+        }
+    }
+
+    private void BlendPickupRecovery(Sprite normal, float remainingSeconds)
+    {
+        float blendSeconds = 2f * pickupDuration / pickupFrames.Length;
+        if (normal == null || remainingSeconds > blendSeconds ||
+            !body.enabled || body.forceRenderingOff) return;
+
+        if (pickupRecovery == null)
+        {
+            pickupRecovery = ProtoFx.Make("CollectiblePickupRecovery", normal, Vector3.zero, Vector3.one,
+                Color.clear, body.sortingOrder + 1, body.sortingLayerName, body.transform);
+            pickupRecovery.gameObject.layer = body.gameObject.layer;
+            pickupRecovery.sharedMaterial = body.sharedMaterial;
+        }
+
+        Color tint = body.color;
+        tint.a *= Mathf.SmoothStep(0f, 1f, 1f - remainingSeconds / blendSeconds);
+        pickupRecovery.sprite = normal;
+        pickupRecovery.flipX = body.flipX;
+        pickupRecovery.flipY = body.flipY;
+        pickupRecovery.color = tint;
     }
 
     public void PlayHitReaction(HitReactionKind reaction, Vector2 push)
@@ -376,8 +442,12 @@ public class GridMoverAnimatorDriver : MonoBehaviour, IUndoAware
         if (invalidStrike) strikeFrames = null;
         Sprite swing = StrikeFrame(out int swingFrame);
         if (pickupFrames != null &&
-            (!IsPickingUpWeapon || weapon != pickupWeapon || swing != null || transform.position != pickupAnchor))
+            (!IsPlayingPickup || weapon != pickupWeapon || swing != null || transform.position != pickupAnchor))
+        {
+            if (pickupIsCollectible && !IsPlayingPickup && transform.position == pickupAnchor && swing == null)
+                FaceDirection(pickupReturnFacing);
             ClearWeaponPickup();
+        }
 
         bool reacting = priorityHeadReaction && hitReaction != null && hitReaction.IsPlaying;
         bool overhead = swing != null && fistStrike && overheadFist && !reacting;
@@ -389,7 +459,8 @@ public class GridMoverAnimatorDriver : MonoBehaviour, IUndoAware
         else if (!GameHistory.IsPaused)
             idleSeconds += Time.deltaTime;
         bool playerFlying = appearance == null && jetpack != null && jetpack.IsFlying;
-        var frame = UnitMotion55.Frame(appearance, weapon, lastNonZeroDir,
+        Vector2Int spriteFacing = pickupIsCollectible ? pickupReturnFacing : lastNonZeroDir;
+        var frame = UnitMotion55.Frame(appearance, weapon, spriteFacing,
             swing == null && pickupFrames == null && walking && hasMoved && !playerFlying,
             phase, out var shadowFrame, idleSeconds, canStandArmed || playerFlying);
         if (swing != null) frame = swing;
@@ -399,7 +470,12 @@ public class GridMoverAnimatorDriver : MonoBehaviour, IUndoAware
             int pickupFrame = Mathf.Clamp((int)(elapsed * pickupFrames.Length), 0, pickupFrames.Length - 1);
             if (pickupFrame >= UnitMotion55.WeaponPickupContactFrame)
                 RemovePickupOnGround();
-            frame = pickupFrames[pickupFrame];
+            if (pickupIsCollectible) BlendPickupRecovery(frame, pickupDuration - (Time.time - pickupStart));
+            int returnIndex = pickupFrame - (pickupFrames.Length - (pickupReturnFrames?.Length ?? 0));
+            frame = pickupIsCollectible && pickupReturnFrames != null && returnIndex >= 0 &&
+                returnIndex < pickupReturnFrames.Length
+                ? pickupReturnFrames[returnIndex]
+                : pickupFrames[pickupFrame];
         }
         if (idleGestures != null)
         {

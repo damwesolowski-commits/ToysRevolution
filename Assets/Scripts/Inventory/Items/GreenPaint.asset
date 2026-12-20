@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: GreenPaint
   m_EditorClassIdentifier: Assembly-CSharp::ItemConfig
   id: Item_GreenPaint
-  displayName: Puszka z zieloną farbą
+  displayName: Puszka z pomarańczową farbą
   icon: {fileID: 21300000, guid: 5b6783b7d43c43a4c934e0c6292b9ab1, type: 3}
   itemType: 7
   stackable: 0

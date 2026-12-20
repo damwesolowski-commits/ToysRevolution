@@ -242,6 +242,7 @@ public sealed partial class MapEditor : MonoBehaviour
         ApplyCameraRect();   // panel gry (jeśli istnieje) co klatkę oddaje kamerze cały ekran – edytor ma ostatnie słowo
         view.UpdateBorder();
         view.UpdateMarks();
+        view.UpdateHighlight();
         view.SetSelection(selected != null, selected != null ? MapModel.CellOf(selected.position) : Vector2Int.zero);
         SaveSession();
     }
@@ -424,6 +425,7 @@ public sealed partial class MapEditor : MonoBehaviour
         if (Input.GetKeyDown(KeyCode.B)) SetTool(Tool.Brush);
         else if (Input.GetKeyDown(KeyCode.G)) SetTool(Tool.Eraser);
         else if (Input.GetKeyDown(KeyCode.R)) SetTool(Tool.Rect);
+        else if (Input.GetKeyDown(KeyCode.V)) NextHighlight();
     }
 
     private void Undo()

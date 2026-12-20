@@ -35,14 +35,14 @@ public class ItemWorldPickup : GridPickupBase
         if (qc != null && qc.Held != null)
         {
             if (inv.HasItem() || !inv.TryPickupItem(item)) return false;
-            GameHistory.Retire(gameObject);
+            FinishPickup(unit);
             QuestCarrier.PlaceOnMap(qc.Release(), here, unit);
             return true;
         }
 
         if (inv.TryPickupItem(item))
         {
-            GameHistory.Retire(gameObject);   // znika z gry, ale „Cofnij” może go przywrócić
+            FinishPickup(unit);   // znika z gry, ale „Cofnij” może go przywrócić
             return true;
         }
 
@@ -57,9 +57,20 @@ public class ItemWorldPickup : GridPickupBase
             inv.TryAddItem(old);   // na wszelki wypadek: nic się nie zmienia
             return false;
         }
-        GameHistory.Retire(gameObject);   // pole jest już wolne dla starego przyboru
+        FinishPickup(unit);   // pole jest już wolne dla starego przyboru
 
         ItemDrop.SpawnItem(old, here, unit);
         return true;
+    }
+
+    private void FinishPickup(GameObject unit)
+    {
+        if (unit.TryGetComponent<GridMoverAnimatorDriver>(out var visuals))
+        {
+            if (item.itemType == ItemType.Chocolate) visuals.PlayChocolatePickup();
+            else if (item.itemType == ItemType.Solvent) visuals.PlaySolventPickup();
+        }
+
+        GameHistory.Retire(gameObject);   // znika z gry, ale „Cofnij” może go przywrócić
     }
 }
