@@ -9,10 +9,19 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9d1514134bc4fbd41bb739b1b9a49231, type: 3}
+  m_Script: {fileID: 11500000, guid: fc4c7108090e4e398cf49890382e9bf3, type: 3}
   m_Name: Stone
-  m_EditorClassIdentifier: Unity.2D.Tilemap.Extras::UnityEngine.RuleTile
-  m_DefaultSprite: {fileID: 21300000, guid: 1dbeac722520b854ba0626f1d0b9fdb4, type: 3}
+  m_EditorClassIdentifier: Assembly-CSharp::ForestStoneTile
+  m_DefaultSprite: {fileID: 21300000, guid: 82475f3fd32e458391a04814165e4033, type: 3}
   m_DefaultGameObject: {fileID: 0}
   m_DefaultColliderType: 2
   m_TilingRules: []
+  variants:
+  - {fileID: 21300000, guid: 82475f3fd32e458391a04814165e4033, type: 3}
+  - {fileID: 21300000, guid: edbb81c3f7c34bc6922a2d150c61fbd2, type: 3}
+  - {fileID: 21300000, guid: 15970f0e4b7240fe8ae72a038ff0de08, type: 3}
+  - {fileID: 21300000, guid: 3a22357819284e8abf0dff92fa1e9974, type: 3}
+  - {fileID: 21300000, guid: 95c1460b3aae45568bd3e1d61d70bc0d, type: 3}
+  - {fileID: 21300000, guid: adc997327dc34e5f86d5a34954a1f1e6, type: 3}
+  - {fileID: 21300000, guid: bf6e7a4b5f12463ab235736af34455e2, type: 3}
+  - {fileID: 21300000, guid: 7d9bdc642cf9c864e9033b4bda8c9cbd, type: 3}

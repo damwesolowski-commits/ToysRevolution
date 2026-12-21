@@ -13,6 +13,7 @@ GameObject:
   - component: {fileID: -7404218174586187849}
   - component: {fileID: -2694598826366481913}
   - component: {fileID: -3226779196099849830}
+  - component: {fileID: -549183261004709}
   m_Layer: 0
   m_Name: TimeBlock
   m_TagString: Untagged
@@ -82,7 +83,7 @@ SpriteRenderer:
   m_SortingLayerID: 1528315061
   m_SortingLayer: 4
   m_SortingOrder: 0
-  m_Sprite: {fileID: 21300000, guid: 7b93384bb20fa4348ac908c3f42dd1f1, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 9d1545f406844621af8d2038d1e4b414, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
@@ -205,8 +206,8 @@ MonoBehaviour:
   groupId: 0
   blockType: 0
   isExtendedAtStart: 1
-  extendedSprite: {fileID: 21300000, guid: 7b93384bb20fa4348ac908c3f42dd1f1, type: 3}
-  hiddenSprite: {fileID: 21300000, guid: 35e21f31b8143af4c87ada1b5da84c8b, type: 3}
+  extendedSprite: {fileID: 21300000, guid: 9d1545f406844621af8d2038d1e4b414, type: 3}
+  hiddenSprite: {fileID: 21300000, guid: f18d36fbe9e74194b1445d5a6fc56d14, type: 3}
   extendedSound: {fileID: 0}
   hiddenSound: {fileID: 0}
   cycleSteps:
@@ -225,3 +226,38 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AutoSnapToGrid
   gridSize: 1
+--- !u!114 &-549183261004709
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8286585769731250279}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8841d6717bac4b52a13213687c17e2f3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TimeBlockMotion
+  frames:
+  - {fileID: 21300000, guid: 55da0620651f4379aee61a36da373776, type: 3}
+  - {fileID: 21300000, guid: a5e6ed88ec614090aecc61a0b9734167, type: 3}
+  - {fileID: 21300000, guid: ab313d55a0834790b699c4488f37a125, type: 3}
+  - {fileID: 21300000, guid: 405e877ec7a54ffeb637bd729b5aeced, type: 3}
+  - {fileID: 21300000, guid: 762c819f54ab499e851d39730bb38746, type: 3}
+  - {fileID: 21300000, guid: 9d9e3cc9f8634e7c83f857c2eeb1400f, type: 3}
+  - {fileID: 21300000, guid: e7e14f16ff0b4f3582a1af6981ae67ba, type: 3}
+  - {fileID: 21300000, guid: 03395c9604b4421e8fed53dc56fc9211, type: 3}
+  - {fileID: 21300000, guid: e2965b11f6b24a15912a6f6ae3e6fd16, type: 3}
+  - {fileID: 21300000, guid: 3186259da62246f9ae764b5c463b2be9, type: 3}
+  - {fileID: 21300000, guid: d29e43117e4c4940a0c0a591e4c56e91, type: 3}
+  - {fileID: 21300000, guid: 262e6252353d4d11bae144a47c2aefdf, type: 3}
+  - {fileID: 21300000, guid: 283c2c622106484b9b03b8f64a120aa2, type: 3}
+  - {fileID: 21300000, guid: e4637352e9124dd2b86dc430d131ed33, type: 3}
+  - {fileID: 21300000, guid: 0352d9bffab54d6c8695ec7bb5f60070, type: 3}
+  - {fileID: 21300000, guid: 8d1c4f7a29f8496482e35c3a7a61dd84, type: 3}
+  - {fileID: 21300000, guid: 4fcaf7a7254346ab9d5a5a12fa7a2851, type: 3}
+  - {fileID: 21300000, guid: 2a45e0317a634782941107a5cdc1d26a, type: 3}
+  - {fileID: 21300000, guid: 0d03ff975a0e48c68ac2fe408010ed5d, type: 3}
+  - {fileID: 21300000, guid: aa1f18f6964341cfb97c4432d1b595dc, type: 3}
+  - {fileID: 21300000, guid: 8a662c69aa13460e9454628b8650f723, type: 3}
+  duration: 0.3

@@ -246,7 +246,10 @@ public sealed partial class MapEditor : MonoBehaviour
         view.UpdateBorder();
         view.UpdateMarks();
         view.UpdateHighlight();
-        view.SetSelection(selected != null, selected != null ? MapModel.CellOf(selected.position) : Vector2Int.zero);
+        CheckTileSelection();
+        UpdateTeleChain();
+        view.SetSelection(selected != null || tileSelected,
+                          selected != null ? MapModel.CellOf(selected.position) : tileSelected ? tileCell : Vector2Int.zero);
         SaveSession();
     }
 

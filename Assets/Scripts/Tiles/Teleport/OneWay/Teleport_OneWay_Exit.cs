@@ -17,7 +17,13 @@ public class Teleport_OneWay_Exit : TeleportBase
     // Ten teleport NIE może być aktywowany wejściem, tylko jako wyjście
     protected override bool CanTeleportFromThis() => false;
 
-    // Wyjście NIE znika po użyciu
+    protected override void PrepareArrivalVisual(float secondsUntilArrival)
+    {
+        if (TryGetComponent<GreenTeleportVisual>(out var visual))
+            visual.PrepareArrival(secondsUntilArrival);
+    }
+
+    // Obiekt wyjścia pozostaje dostępny po użyciu
     protected override bool IsOneTime() => false;
 
 #if UNITY_EDITOR

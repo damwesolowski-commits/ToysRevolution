@@ -175,6 +175,17 @@ public sealed class MapModel
         }
     }
 
+    private sealed class PrefabChange : Change
+    {
+        public StageObject obj; public string beforeKey, beforeName, afterKey, afterName;
+        public override void Apply(MapModel m, bool undo)
+        {
+            obj.prefab = undo ? beforeKey : afterKey;
+            obj.name = undo ? beforeName : afterName;
+            if (m.ObjectChanged != null) m.ObjectChanged(obj);
+        }
+    }
+
     private sealed class ChildrenChange : Change
     {
         public StageObject obj; public List<StageChild> before, after;
@@ -399,6 +410,19 @@ public sealed class MapModel
             hadBefore = p != null, before = p != null ? p.value : null, hasAfter = true, after = value
         });
         WriteProp(o, path, component, field, true, value);
+        return true;
+    }
+
+    /// <summary>
+    /// Podmienia prefab obiektu (ten sam numer, miejsce i ustawienia), np. strzałka zmienna góra-dół ↔ prawo-lewo.
+    /// Ustawienia komponentów, których nowy prefab nie ma, trzeba usunąć osobno (ClearProp).
+    /// </summary>
+    public bool SetPrefab(StageObject o, string prefabKey, string name)
+    {
+        if (o == null || string.IsNullOrEmpty(prefabKey) || o.prefab == prefabKey) return false;
+        var c = new PrefabChange { obj = o, beforeKey = o.prefab, beforeName = o.name, afterKey = prefabKey, afterName = name ?? o.name };
+        Record(c);
+        c.Apply(this, false);
         return true;
     }
 

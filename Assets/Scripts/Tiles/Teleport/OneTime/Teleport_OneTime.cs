@@ -14,6 +14,7 @@ public class Teleport_OneTime : TeleportBase
         }
     }
 
-    protected override bool CanTeleportFromThis() => true;
+    protected override bool CanTeleportFromThis() => !HasPendingTeleport;
+    protected override float ArrivalPreviewSeconds => 0.35f;
     protected override bool IsOneTime() => true;
 }

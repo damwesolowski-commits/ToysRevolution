@@ -178,12 +178,17 @@ public static class HudUi
         { "down", new[] { new float[] { 6,9, 12,15, 18,9 } } },
         { "left", new[] { new float[] { 15,6, 9,12, 15,18 } } },
         { "right", new[] { new float[] { 9,6, 15,12, 9,18 } } },
+        // strzałki kierunku (kula, strzałka zmienna w edytorze map)
+        { "arrowR", new[] { new float[] { 4,12, 19,12 }, new float[] { 13,6, 19,12, 13,18 } } },
+        { "arrowL", new[] { new float[] { 20,12, 5,12 }, new float[] { 11,6, 5,12, 11,18 } } },
+        { "arrowU", new[] { new float[] { 12,20, 12,5 }, new float[] { 6,11, 12,5, 18,11 } } },
+        { "arrowD", new[] { new float[] { 12,4, 12,19 }, new float[] { 6,13, 12,19, 18,13 } } },
         { "star", new[] { new float[] {
             12,3.5f, 14.6f,8.9f, 20.5f,9.7f, 16.2f,13.8f, 17.2f,19.7f, 12,16.9f, 6.8f,19.7f, 7.8f,13.8f, 3.5f,9.7f, 9.4f,8.9f, 12,3.5f } } },
     };
 
     /// <summary>Ikona liniowa (biała – kolor nadaje Image.color). Nazwy: map, flag, arrow, bag, doc, undo, redo, check, star,
-    /// brush, eraser, rect, play, down, left, right.</summary>
+    /// brush, eraser, rect, play, down, left, right, arrowR, arrowL, arrowU, arrowD.</summary>
     public static Sprite Icon(string name, float stroke = 2.2f)
     {
         string key = name + "|" + stroke;

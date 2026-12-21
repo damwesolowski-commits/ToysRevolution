@@ -15,5 +15,6 @@ public class Teleport_OneWay : TeleportBase
     }
 
     protected override bool CanTeleportFromThis() => true; // wejść można
+    protected override float ArrivalPreviewSeconds => 0.35f;
     protected override bool IsOneTime() => false;
 }

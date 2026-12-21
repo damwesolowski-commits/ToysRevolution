@@ -129,7 +129,7 @@ public static class StageBuilder
                 TileBase tile;
                 if (!cache.TryGetValue(kv.Value, out tile))
                 {
-                    tile = ForestStoneTile.Resolve(b.data.world, kv.Value, catalog.Find<TileBase>(kv.Value));
+                    tile = catalog.Find<TileBase>(kv.Value);
                     cache[kv.Value] = tile;
                     if (tile == null) b.Warn("Brak kafelka „" + kv.Value + "” w katalogu zasobów.");
                 }

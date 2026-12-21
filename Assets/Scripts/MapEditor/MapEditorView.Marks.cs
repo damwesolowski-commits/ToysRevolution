@@ -350,7 +350,7 @@ public sealed partial class MapEditorView
             frame.go.SetActive(true);
             Place(frame, m.cell.x + 0.06f, m.cell.y + 0.06f, 0.88f, 0.88f, 3f);
 
-            PutLabel(notes, i, new Vector2(m.cell.x + 0.24f, m.cell.y + 0.8f), 0.28f, m.number.ToString(),
+            PutLabel(notes, i, new Vector2(m.cell.x + 0.76f, m.cell.y + 0.8f), 0.28f, m.number.ToString(),   // prawy górny róg (Damian, 21.12.2026)
                      m.remove ? HudUi.Hex(0xf6b6ae) : GroupYellow, HudUi.Ink, true);
         }
         for (int i = n; i < tileGhosts.Count; i++)

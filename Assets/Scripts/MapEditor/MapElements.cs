@@ -443,6 +443,9 @@ public static class MapElements
             bool trigger = last.EndsWith("Trigger", StringComparison.Ordinal);
             Set(e, CatTeleports, trigger ? "teleport-trigger" : exit ? "teleport-exit" : "teleport", Other,
                 last.StartsWith("Mystery", StringComparison.Ordinal) ? 40 : 10);
+            // w palecie tylko części, od których zaczyna się stawianie (wyjście i wyzwalacz edytor podaje sam –
+            // MapEditor.TeleportChain.cs); schowane elementy edytor dalej zna (otwieranie etapów, „Dodaj wyjście”)
+            if (exit || trigger) e.category = null;
         }
         else if (prefab.GetComponent<EnemyAI>() != null)
         {
@@ -455,9 +458,10 @@ public static class MapElements
             {
                 e.name = baseName + " (" + weaponName.ToLowerInvariant() + ")";
                 e.order = 25;
+                e.category = null;   // schowany z palety (Damian, 21.12.2026) – broń ustawia się w panelu; etapy z nim się otwierają
             }
         }
-        else if (prefab.GetComponent<KillerCreature>() != null) { Set(e, CatUnits, "unit", "Entities/Enemies", 30); }
+        else if (prefab.GetComponent<KillerCreature>() != null) { Set(e, CatObstacles, "unit", "Entities/Enemies", 70); }   // duch, karaluch, pająk – w „Przeszkodach” (Damian, 21.12.2026)
         else if (prefab.GetComponent<GeneralTit>() != null) { Set(e, CatUnits, "unit", "Entities/Interactive", 15); }
         else if (prefab.GetComponent<UnitInventory>() != null) { Set(e, CatUnits, "unit", PlayersParent, 10); }
         else if (prefab.GetComponent<WeaponWorldPickup>() != null) { Set(e, CatWeapons, "pickup", "Entities/Interactive", 10); }

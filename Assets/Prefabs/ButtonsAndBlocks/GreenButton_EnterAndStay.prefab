@@ -13,6 +13,7 @@ GameObject:
   - component: {fileID: -4319835479669577716}
   - component: {fileID: -5186967825234282987}
   - component: {fileID: -951596068705761899}
+  - component: {fileID: 2026155201}
   m_Layer: 0
   m_Name: GreenButton_EnterAndStay
   m_TagString: Untagged
@@ -135,3 +136,17 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8d7c1dbd6836c5649841f23e00de4f75, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ButtonRegister
+--- !u!114 &2026155201
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 998825758220757234}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: f4f09d7eaa614baebe900a1fb27da6ef, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::GreenButtonMotion
+  transitionMaterial: {fileID: 2100000, guid: 30df90b4102445aeaef318a2469e7e17, type: 2}
+  pressSeconds: 0.14
+  releaseSeconds: 0.22

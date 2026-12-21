@@ -15,16 +15,9 @@ public class TeleportRegister : MonoBehaviour
             yield break;
         }
 
-        // kafelek
-        Vector3Int cell = manager.groundTilemap.WorldToCell(transform.position);
-        Vector2Int gridPos = new Vector2Int(cell.x, cell.y);
-
-        var cellData = manager.gridData.GetCell(gridPos);
-        if (cellData == null)
-        {
-            cellData = new GridData.CellData();
-            manager.gridData.SetCell(gridPos, cellData);
-        }
+        // Resolve terrain before registering a teleport outside the baked grid.
+        var cellData = manager.GetCellDataAt(transform.position);
+        if (cellData == null) yield break;
 
         cellData.hasTeleport = true;
         cellData.teleport = GetComponent<TeleportBase>();

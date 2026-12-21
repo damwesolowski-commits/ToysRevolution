@@ -53,6 +53,8 @@ public class GridMoverAnimatorDriver : MonoBehaviour, IUndoAware
     [UndoIgnore] private Vector3 pickupAnchor;
     [UndoIgnore] private float pickupDuration;
     [UndoIgnore] private SpriteRenderer pickupOnGround;
+    [UndoIgnore] private AudioClip pickupBurp;
+    [UndoIgnore] private bool pickupBurped;
 
     public bool IsPickingUpWeapon => IsPlayingPickup && !pickupIsCollectible;
     public bool IsPlayingPickup => pickupFrames != null && Time.time - pickupStart < pickupDuration;
@@ -66,6 +68,8 @@ public class GridMoverAnimatorDriver : MonoBehaviour, IUndoAware
     public void PlayOrangePaintPickup() => PlayCollectiblePickup("OrangePaint", 40, 6, Vector2Int.down);
 
     public void PlaySpeedElixirPickup() => PlayCollectiblePickup("SpeedElixir", 40, 0, Vector2Int.down);
+
+    public void PlayMilkPickup() => PlayCollectiblePickup("Milk", 40, 0, Vector2Int.down);
 
     public void PlayMapPiecePickup() => PlayCollectiblePickup("MapPiece", 40, 0, Vector2Int.down);
 
@@ -97,6 +101,7 @@ public class GridMoverAnimatorDriver : MonoBehaviour, IUndoAware
         ClearWeaponPickup();
         pickupFrames = frames;
         pickupIsCollectible = true;
+        pickupBurp = clip == "Milk" ? Resources.Load<AudioClip>("UnitMotion55/MilkBurp") : null;
         pickupReturnFacing = returnFacing ?? mover.GetLastDirection();
         if (pickupReturnFacing == Vector2Int.zero) pickupReturnFacing = lastNonZeroDir;
         FaceDirection(pickupReturnFacing);
@@ -174,6 +179,8 @@ public class GridMoverAnimatorDriver : MonoBehaviour, IUndoAware
         pickupFrames = null;
         pickupWeapon = null;
         pickupIsCollectible = false;
+        pickupBurp = null;
+        pickupBurped = false;
         pickupReturnFrames = null;
         RemovePickupOnGround();
         if (pickupRecovery != null)
@@ -624,6 +631,12 @@ public class GridMoverAnimatorDriver : MonoBehaviour, IUndoAware
         {
             float elapsed = (Time.time - pickupStart) / pickupDuration;
             int pickupFrame = Mathf.Clamp((int)(elapsed * pickupFrames.Length), 0, pickupFrames.Length - 1);
+            // Frame 32 of the authored 40-frame / two-second milk sequence.
+            if (pickupBurp != null && !pickupBurped && elapsed >= 31f / 40f)
+            {
+                pickupBurped = true;
+                AudioSource.PlayClipAtPoint(pickupBurp, transform.position, .6f);
+            }
             if (pickupFrame >= UnitMotion55.WeaponPickupContactFrame)
                 RemovePickupOnGround();
             BlendPickupRecovery(frame, pickupDuration - (Time.time - pickupStart));

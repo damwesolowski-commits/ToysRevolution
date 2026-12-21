@@ -37,7 +37,8 @@ public abstract class TeleportBase : MonoBehaviour, IUndoAware
     public void HandleTeleport(GameObject unit)
     {
         if (!isActiveAndEnabled) return;   // zużyty teleport jednorazowy jest odłożony (nieaktywny)
-        if (!CanTeleportFromThis()) return;
+        if (unit == null || !CanTeleportFromThis()) return;
+        if (pending.Exists(transfer => transfer.unit == unit)) return;
 
         StartCoroutine(TeleportRoutine(unit));
     }
@@ -102,12 +103,23 @@ public abstract class TeleportBase : MonoBehaviour, IUndoAware
     }
 
     // Teleportacje w toku trzymamy w polach (a nie w korutynie), żeby „Cofnij” mogło je dokończyć.
+    private const float TransitSeconds = 2f;
+    private const float IngressSeconds = 0.42f;
+    private const float EmergenceSeconds = 0.36f;
+
     protected class PendingTeleport
     {
         public GameObject unit;
         public SpriteRenderer[] renders;
         public bool[] wasEnabled;
         public bool playerWasSelected;
+        public TeleportBase preparedTarget;
+        public bool animatePlayer;
+        public bool arrived;
+        public float emergenceRemaining;
+        public Vector3 entranceBodyPosition;
+        public Vector3 arrivalCenter;
+        [UndoIgnore] internal TeleportPlayerVisual visual;
         public float remaining;          // ile zostało do pojawienia się jednostki na wyjściu
     }
     private readonly List<PendingTeleport> pending = new List<PendingTeleport>();
@@ -119,6 +131,9 @@ public abstract class TeleportBase : MonoBehaviour, IUndoAware
         SelectableHighlight highlight = unit.GetComponent<SelectableHighlight>();
         if (unit.CompareTag("Player") && highlight != null && highlight.IsSelected)
             playerWasSelected = true;
+
+        var body = unit.GetComponent<SpriteRenderer>();
+        bool animatePlayer = unit.CompareTag("Player") && body != null && body.enabled && body.sprite != null;
 
         // 2) Zmień sprite na aktywny
         if (spriteRenderer != null && activeSprite != null)
@@ -145,40 +160,99 @@ public abstract class TeleportBase : MonoBehaviour, IUndoAware
         var p = new PendingTeleport
         {
             unit = unit, renders = renders, wasEnabled = wasEnabled,
-            playerWasSelected = playerWasSelected, remaining = 2f
+            playerWasSelected = playerWasSelected, remaining = TransitSeconds,
+            animatePlayer = animatePlayer,
+            entranceBodyPosition = body != null ? body.transform.position : unit.transform.position
         };
         pending.Add(p);
         yield return FinishTeleport(p);
     }
 
+    protected bool HasPendingTeleport => pending.Count != 0;
+
+    protected virtual float ArrivalPreviewSeconds => 0f;
+    protected virtual void PrepareArrivalVisual(float secondsUntilArrival) { }
+
     private IEnumerator FinishTeleport(PendingTeleport p)
     {
-        while (p.remaining > 0f)
+        if (!p.arrived)
         {
+            yield return Travel(p);
+            if (!p.arrived) yield break;
+        }
+
+        if (p.animatePlayer)
+        {
+            while (p.emergenceRemaining > 0f && p.unit != null)
+            {
+                DrawPassenger(p, p.arrivalCenter, p.unit.transform.position,
+                    1f - p.emergenceRemaining / EmergenceSeconds, emerging: true);
+                p.emergenceRemaining -= Time.deltaTime;
+                yield return null;
+            }
+        }
+
+        DisposeVisual(p);
+        pending.Remove(p);
+        if (p.unit == null) yield break;
+        RestorePassenger(p);
+        PlaySound(exitSound);
+        AfterTeleport(p.unit);
+
+        if (IsOneTime())
+            GameHistory.Retire(gameObject);
+        else if (spriteRenderer != null && idleSprite != null)
+            spriteRenderer.sprite = idleSprite;
+    }
+
+    private IEnumerator Travel(PendingTeleport p)
+    {
+        while (p.remaining > 0f && p.unit != null)
+        {
+            float elapsed = TransitSeconds - p.remaining;
+            if (p.animatePlayer && elapsed < IngressSeconds)
+                DrawPassenger(p, GetExitCenter(), p.entranceBodyPosition, elapsed / IngressSeconds, emerging: false);
+            else
+                DisposeVisual(p);
+
             p.remaining -= Time.deltaTime;
+            if (ArrivalPreviewSeconds > 0f && p.remaining <= ArrivalPreviewSeconds
+                && p.preparedTarget == null && p.unit != null)
+            {
+                p.preparedTarget = Registry?.GetRandomTargetTeleport(this);
+                if (p.preparedTarget != null)
+                    p.preparedTarget.PrepareArrivalVisual(Mathf.Max(0f, p.remaining));
+            }
             yield return null;
         }
-        pending.Remove(p);
+        DisposeVisual(p);
 
         GameObject unit = p.unit;
-        if (unit == null) yield break;
-        GridMover mover = unit.GetComponent<GridMover>();
-        if (mover == null) yield break;
+        GridMover mover = unit != null ? unit.GetComponent<GridMover>() : null;
+        if (mover == null)
+        {
+            CancelTransfer(p);
+            yield break;
+        }
 
         // 6) Pobierz rejestr odpowiedni dla TEGO typu teleportu
         var registry = Registry;
         if (registry == null)
         {
             Debug.LogWarning($"[{GetType().Name}] Brak rejestru teleportów w scenie.");
+            CancelTransfer(p);
             yield break;
         }
 
         // 7) Wybierz inny teleport z tej samej grupy (ale tylko tego samego typu)
-        TeleportBase target = registry.GetRandomTargetTeleport(this);
+        TeleportBase target = p.preparedTarget != null && p.preparedTarget.isActiveAndEnabled
+            ? p.preparedTarget
+            : registry.GetRandomTargetTeleport(this);
 
         if (target == null)
         {
             Debug.LogWarning($"Teleport group {groupId} has no other teleports!");
+            CancelTransfer(p);
             yield break;
         }
 
@@ -198,40 +272,62 @@ public abstract class TeleportBase : MonoBehaviour, IUndoAware
         if (p.playerWasSelected && unit.CompareTag("Player"))
             FocusCamera(exitPos);
 
-        // 10) Przywróć poprzedni stan rendererów
+        p.arrivalCenter = exitPos;
+        p.arrived = true;
+        p.emergenceRemaining = EmergenceSeconds;
+    }
+
+    private static void DrawPassenger(PendingTeleport p, Vector3 center, Vector3 position, float progress, bool emerging)
+    {
+        if (p.visual == null)
+        {
+            var body = p.unit.GetComponent<SpriteRenderer>();
+            if (body == null || body.sprite == null) return;
+            p.visual = new TeleportPlayerVisual(body);
+        }
+        p.visual.Draw(center, position, progress, emerging);
+    }
+
+    private static void DisposeVisual(PendingTeleport p)
+    {
+        p.visual?.Dispose();
+        p.visual = null;
+    }
+
+    private static void RestorePassenger(PendingTeleport p)
+    {
         for (int i = 0; i < p.renders.Length; i++)
+            if (p.renders[i] != null) p.renders[i].enabled = p.wasEnabled[i];
+
+        if (p.unit.TryGetComponent<GridMover>(out var mover))
+            mover.enabled = true;
+    }
+
+    private void CancelTransfer(PendingTeleport p)
+    {
+        pending.Remove(p);
+        if (p.unit != null)
         {
-            if (p.renders[i] != null)
-                p.renders[i].enabled = p.wasEnabled[i];
+            RestorePassenger(p);
+            HandleUnitStepOff(p.unit);
         }
-
-        // 11) Włącz ruch
-        mover.enabled = true;
-
-        // 12) Dźwięk wyjścia
-        PlaySound(exitSound);
-
-        // 13) To, co klasa pochodna robi po teleportacji (musi być przed zniknięciem teleportu jednorazowego)
-        AfterTeleport(unit);
-
-        // 14) Jednorazowy teleport znika po użyciu (odkładany, żeby „Cofnij” mogło go przywrócić)
-        if (IsOneTime())
-        {
-            GameHistory.Retire(gameObject);
-        }
-        else
-        {
-            // powrót do idle
-            if (spriteRenderer != null && idleSprite != null)
-                spriteRenderer.sprite = idleSprite;
-        }
+        if (spriteRenderer != null && idleSprite != null)
+            spriteRenderer.sprite = idleSprite;
     }
 
     /// <summary>Wołane tuż po przeniesieniu jednostki na wyjście (dla klas pochodnych).</summary>
     protected virtual void AfterTeleport(GameObject unit) { }
 
     // --- Cofnij / Ponów: teleportacje trwające w chwili zapisu kończą się po pozostałym czasie ---
-    public virtual void OnUndoBeforeRestore() { }
+    public virtual void OnUndoBeforeRestore()
+    {
+        foreach (var p in pending) DisposeVisual(p);
+    }
+
+    private void OnDisable()
+    {
+        foreach (var p in pending) DisposeVisual(p);
+    }
 
     public virtual void OnUndoRestored()
     {

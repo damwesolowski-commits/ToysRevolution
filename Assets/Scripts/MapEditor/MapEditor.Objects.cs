@@ -28,6 +28,15 @@ public sealed partial class MapEditor
     private int dragPoint = -1;
     private bool hiddenToastShown;
     private readonly List<MapEditorView.Badge> badgeList = new List<MapEditorView.Badge>();
+    private readonly List<MapEditorView.BallMark> ballList = new List<MapEditorView.BallMark>();
+    private readonly List<MapEditorView.TimerMark> timerList = new List<MapEditorView.TimerMark>();
+
+    /// <summary>Sekundy krótko, po polsku: 2, 0,5, 1,25.</summary>
+    private static string Seconds(float v)
+    {
+        v = Mathf.Round(v * 100f) / 100f;
+        return v.ToString("0.##", CultureInfo.InvariantCulture).Replace('.', ',');
+    }
 
     // wpisywanie liczby w polu ustawień
     private string typeId, typeText = "";
@@ -63,7 +72,7 @@ public sealed partial class MapEditor
         var before = buildList;
         buildList = bottomHots;
         float y;
-        try { y = selected != null ? BuildSelected() : BuildIdle(); }
+        try { y = selected != null ? BuildSelected() : tileSelected ? BuildTileSelected() : BuildIdle(); }
         finally { buildList = before; }
         LayoutBottom(Mathf.Clamp(y + 12f, BottomH, MaxBottomH));
     }
@@ -117,13 +126,24 @@ public sealed partial class MapEditor
         return y + h;
     }
 
-    /// <summary>Przycisk w panelu: style 0 – zwykły, 1 – niebieski (wejście w tryb), 2 – żółty (tryb trwa).</summary>
+    /// <summary>
+    /// Przycisk w panelu: style 0 – zwykły, 1 – niebieski (wejście w tryb), 2 – żółty (tryb trwa),
+    /// 3 – trzeciorzędny: sam napis bez tła i ramki (tło pojawia się dopiero pod kursorem), np. „Usuń obiekt”.
+    /// </summary>
     private void PanelButton(float x, float y, float w, string text, int style, Action click, string tip = null)
     {
-        Color fill = style == 1 ? SelectBlue : style == 2 ? MapEditorView.GroupYellow : HudUi.Cream;
+        Color fill = style == 1 ? SelectBlue : style == 2 ? MapEditorView.GroupYellow : style == 3 ? Color.clear : HudUi.Cream;
         Color ink = style == 1 ? Color.white : HudUi.Ink;
         int size = TextWidth(text, 16) > w - 16f ? 14 : 16;
-        Button("Action", bottomBody, x, y, w, 40f, text, size, fill, ink, click, null, 12, tip);
+        var hot = Button("Action", bottomBody, x, y, w, 40f, text, size, fill, ink, click, null, 12, tip);
+        if (style == 3)
+        {
+            hot.normal = Color.clear;
+            hot.hover = HudUi.InkA(0.1f);
+            if (hot.bg != null) hot.bg.color = Color.clear;
+            if (hot.outer != null) hot.outer.color = Color.clear;
+            if (hot.label != null) hot.label.color = HudUi.InkA(0.8f);
+        }
     }
 
     /// <summary>Wiersz z liczbą: nazwa, minus, wartość (klik = wpisywanie z klawiatury), plus. Zwraca y następnego wiersza.</summary>
@@ -155,10 +175,21 @@ public sealed partial class MapEditor
     private float PanelSetting(float y, MapSetting s)
     {
         var o = selected;
-        if (s.type == MapSetting.Choice) return PanelChoice(y, s);
-        float v = MapObjects.NumberOf(o, s);
-        string plain = s.type == MapSetting.Fraction ? MapObjects.Fraction(v) : Mathf.RoundToInt(v).ToString(CultureInfo.InvariantCulture);
-        return PanelNumber(y, s.label, s.id, MapObjects.Text(v, s), plain, s, d => ApplyNumber(o, s, v + d * s.step));
+        if (s.type == MapSetting.Choice) y = PanelChoice(y, s);
+        else
+        {
+            float v = MapObjects.NumberOf(o, s);
+            string plain = s.type == MapSetting.Fraction ? MapObjects.Fraction(v) : Mathf.RoundToInt(v).ToString(CultureInfo.InvariantCulture);
+            y = PanelNumber(y, s.label, s.id, MapObjects.Text(v, s), plain, s, d => ApplyNumber(o, s, v + d * s.step));
+        }
+        if (!string.IsNullOrEmpty(s.note))
+        {
+            // uwaga pod wierszem, wyrównana do pola z wartością
+            var t = HudUi.Label("Note", bottomBody, s.note, 14, HudUi.InkA(0.7f));
+            HudUi.Place(t.rectTransform, 124f, y - 6f, ContentW - 14f - 124f, 22f);
+            y += 18f;
+        }
+        return y;
     }
 
     /// <summary>Wiersz z wyborem: dwie możliwości przełącza klik, więcej – lista.</summary>
@@ -179,7 +210,15 @@ public sealed partial class MapEditor
         var hot = Button("Choice", b, x, y, w, 44f, null, 16, HudUi.Cream, HudUi.Ink, click, null, 12, toggle ? "Kliknij, żeby zmienić" : null);
         var lt = HudUi.Label("Text", hot.rt, "", 16, HudUi.Ink);
         HudUi.Stretch(lt.rectTransform, 12f, 0f, 36f, 0f);
-        FitText(lt, cur >= 0 ? s.options[cur].name : "inne", w - 50f);
+        string curIcon = cur >= 0 ? s.options[cur].icon : null;
+        if (curIcon != null)
+        {
+            // kierunek: sama strzałka (opis słowny w podpowiedzi)
+            var arrow = HudUi.Img("Arrow", hot.rt, HudUi.Icon(curIcon, 2.8f), HudUi.Ink);
+            HudUi.Place(arrow, 12f, 8f, 28f, 28f);
+            hot.tip = s.options[cur].name;
+        }
+        else FitText(lt, cur >= 0 ? s.options[cur].name : "inne", w - 50f);
         var icon = HudUi.Img("Chevron", hot.rt, HudUi.Icon(toggle ? "redo" : "down", toggle ? 2.6f : 3f), HudUi.Ink);
         HudUi.Place(icon, w - 14f - 18f, 13f, 18f, 18f);
         return y + 50f;
@@ -193,7 +232,7 @@ public sealed partial class MapEditor
         for (int i = 0; i < s.options.Count; i++)
         {
             int k = i;
-            list.Add(new PopupItem { text = s.options[i].name, action = () => ApplyOption(o, s, k) });
+            list.Add(new PopupItem { text = s.options[i].icon != null ? "" : s.options[i].name, icon = s.options[i].icon, action = () => ApplyOption(o, s, k) });
         }
         OpenPopup(canvasW - ContentW + x, RefHeight - bottomH + y, w, 34f, list, MapObjects.OptionIndex(o, s));
     }
@@ -222,6 +261,12 @@ public sealed partial class MapEditor
         else if (held.terrain != null)
             info += held.terrain.height ? " Zamaluj pola wzniesienia albo obrysuj je zamkniętą linią – środek wypełni się sam. Zacznij na wzniesieniu, żeby zbudować piętro. Gumka obniża. Kliknięcie w skarpę odwraca ją na drugą stronę (klif, który się nie zamyka) – przeciągnij, żeby odwrócić kilka." : " Kafelki same dopasowują się do sąsiednich pól.";
         if (!held.isTile && MapObjects.Of(held.key).pickup) info += " Na kopcu albo skale przedmiot zostanie w nich ukryty.";
+        string chainInfo = TeleChainInfo();
+        if (chainInfo != null) info = chainInfo;
+        if (autoLink != null && held.Id == autoLink.elementId)
+            info = "Klikaj na mapie, żeby stawiać. Każdy postawiony element dostaje numer grupy " + autoLink.group +
+                   (autoLink.family.StartsWith("tp", StringComparison.Ordinal) ? " – jest połączony z tym teleportem."
+                    : " – jest połączony z przyciskiem" + (autoLink.family == "yellow" ? "." : " i na początku wysunięty.")) + " Esc kończy.";
         float y = Mathf.Max(PanelInfo(84f, info) + 8f, BottomH - 12f - 40f);
         PanelButton(14f, y, PanelCw, "Odłóż element (Esc)", 0, () => Hold(null));
         return y + 40f;
@@ -247,6 +292,8 @@ public sealed partial class MapEditor
             string gs = g.ToString(CultureInfo.InvariantCulture);
             y = PanelNumber(y, "Numer grupy", "group", gs, gs, null, d => SetGroup(o, g + d));
         }
+        y = PanelArrowType(y, o, k);
+        y = PanelDisarmType(y, o);
         foreach (var s in k.settings) y = PanelSetting(y, s);
         if (k.hasRoute && k.routeMode != null) y = PanelSetting(y, k.routeMode);
 
@@ -258,8 +305,25 @@ public sealed partial class MapEditor
 
         if (k.family != null)
         {
+            // „Dodaj klocek / most / przełącznik / wyjście / wejście / wyzwalacz”: stawianie elementów od razu
+            // połączonych z tym obiektem – na górze (jeden przycisk na całą szerokość, dwa obok siebie)
+            var adds = mode == Mode.None ? LinkedAdds(k) : new List<KeyValuePair<string, MapElement>>();
+            if (adds.Count > 0)
+            {
+                var src = o;
+                float bw = adds.Count == 1 ? PanelCw : (PanelCw - 8f) / 2f;
+                for (int i = 0; i < adds.Count && i < 2; i++)
+                {
+                    var target = adds[i].Value;
+                    PanelButton(14f + i * (bw + 8f), y, bw, adds[i].Key, 1, () => StartAddLinked(src, target),
+                                "Klikaj na mapie, żeby stawiać – każdy dostaje numer grupy tego elementu");
+                }
+                y += 46f;
+            }
+
+            // łączenie z istniejącymi elementami – zwykły przycisk (kremowy)
             if (mode == Mode.Link) PanelButton(14f, y, PanelCw, "Zakończ łączenie (Esc)", 2, ExitMode);
-            else PanelButton(14f, y, PanelCw, k.linkLabel, 1, () => EnterMode(Mode.Link),
+            else PanelButton(14f, y, PanelCw, k.linkLabel, 0, () => EnterMode(Mode.Link),
                              "Klikaj na mapie elementy, które mają mieć ten sam numer grupy");
             y += 46f;
         }
@@ -299,7 +363,9 @@ public sealed partial class MapEditor
             y += 46f;
         }
 
-        PanelButton(14f, y, PanelCw, "Usuń obiekt (Delete)", 0, DeleteSelected);
+        y = PanelMound(y, o, k);   // kopiec: „Dodaj przedmiot” (MapEditor.Hidden.cs)
+
+        PanelButton(14f, y, PanelCw, "Usuń obiekt (Delete)", 3, DeleteSelected);
         return y + 40f;
     }
 
@@ -345,7 +411,7 @@ public sealed partial class MapEditor
             lines.Add("Pole pilnowania: " + (max.x - min.x + 1) + "×" + (max.y - min.y + 1) + "." + (inside ? "" : " Strażnik stoi poza nim."));
         }
 
-        if (k.timedComponent != null) lines.Add("Cykl: " + CycleSummary(ReadCycle(o, k)) + ".");
+        if (k.timedComponent != null) lines.Add("Cykl: " + CycleSummary(CycleOf(o, k)) + ".");
         if (k.secretComponent != null)
             lines.Add("Zmiany kafelków po naciśnięciu: " + ReadSecret(o, k).Count + ".");
 
@@ -353,7 +419,7 @@ public sealed partial class MapEditor
         {
             string hidden = model.HiddenAt(MapModel.CellOf(o.position));
             lines.Add(hidden != null ? "W kopcu ukryte: " + MapElements.NameOf(hidden) + "."
-                                     : "Postaw na kopcu przedmiot z palety, żeby go w nim schować.");
+                                     : "Kopiec jest pusty – „Dodaj przedmiot” albo postaw na nim przedmiot z palety.");
         }
         return string.Join("\n", lines.ToArray());
     }
@@ -432,7 +498,8 @@ public sealed partial class MapEditor
             bool separator = fraction && (ch == ',' || ch == '.');
             if (!char.IsDigit(ch) && !separator) continue;
             if (typeFresh) { typeText = ""; typeFresh = false; }
-            if (separator && (typeText.IndexOf(',') >= 0 || typeText.Length == 0)) continue;
+            if (separator && typeText.IndexOf(',') >= 0) continue;
+            if (separator && typeText.Length == 0) typeText = "0";   // „,5” = „0,5”
             if (typeText.Length < 6) typeText += separator ? ',' : ch;
         }
         if (wasFresh != typeFresh) RefreshBottom();
@@ -468,6 +535,7 @@ public sealed partial class MapEditor
         OpenStep(s.label + ": " + MapElements.NameOf(o.prefab));
         model.SetProp(o, s.path, s.component, s.field, opt.value);
         if (s.field2 != null) model.SetProp(o, s.path, s.component, s.field2, opt.value2);
+        if (s.field == "isExtendedAtStart") FitCycle(o, MapObjects.Of(o));   // kroki cyklu zaczynają od przeciwnego stanu
         CloseStep();
         RefreshBottom();
     }
@@ -529,14 +597,234 @@ public sealed partial class MapEditor
     private void InitPlaced(StageObject o)
     {
         var k = MapObjects.Of(o);
+        // nowa jednostka zawsze bez broni (Damian, 21.12.2026) – broń wybiera się w panelu
+        foreach (var s in k.settings)
+            if (s.field == "equippedWeapon" && MapObjects.Get(o, s) != null) model.SetProp(o, s.path, s.component, s.field, null);
         if (k.family != null)
             model.SetProp(o, "", k.groupComponent, "groupId", (double)(k.role == LinkRole.Controller ? FreshGroup(k.family, o) : 0));
+        if (autoLink != null && held != null && held.Id == autoLink.elementId && k.family == autoLink.family)
+        {
+            // stawiany z przycisku „Dodaj …”: grupa przycisku i na początku wysunięty (klocki, mosty)
+            model.SetProp(o, "", k.groupComponent, "groupId", (double)autoLink.group);
+            foreach (var s in k.settings)
+                if (s.field == "isExtendedAtStart") model.SetProp(o, s.path, s.component, s.field, true);
+            FitCycle(o, k);
+        }
         if (k.creature)
             for (int i = 1; i < k.routeFixed.Count; i++)
                 model.SetProp(o, k.routeFixed[i], "Transform", "localPosition", Vec(0f, 0f));
     }
 
     private static List<object> Vec(float x, float y) { return StageJson.Arr((double)x, (double)y, 0d); }
+
+    // ------------------------------------------------------------------
+    //  Strzałka zmienna: typ góra-dół ↔ prawo-lewo (prośba Damiana z 20.12.2026)
+    // ------------------------------------------------------------------
+
+    /// <summary>Druga strzałka zmienna (inny typ, ta sama rodzina) z palety albo null.</summary>
+    private static MapElement OtherArrowType(MapObjectKind k)
+    {
+        if (k == null || k.family != "yellow" || k.role != LinkRole.Target) return null;
+        foreach (var e in MapElements.All)
+        {
+            if (e.isTile || e.category == null) continue;
+            var tk = MapObjects.Of(e.key);
+            if (tk.family == "yellow" && tk.role == LinkRole.Target && tk.groupComponent != k.groupComponent) return e;
+        }
+        return null;
+    }
+
+    private static string ArrowTypeName(MapObjectKind k)
+    {
+        return k.groupComponent != null && k.groupComponent.Contains("UpDown") ? "góra i dół" : "prawo i lewo";
+    }
+
+    /// <summary>Wiersz „Typ” przy strzałce zmiennej – klik przełącza (jak „Na początku” przy klocku).</summary>
+    private float PanelArrowType(float y, StageObject o, MapObjectKind k)
+    {
+        var other = OtherArrowType(k);
+        if (other == null) return y;
+        var t = HudUi.Label("Label", bottomBody, "Typ", 16, HudUi.Ink);
+        HudUi.Place(t.rectTransform, 14f, y, 108f, 44f);
+        const float x = 124f;
+        float w = ContentW - 14f - x;
+        var hot = Button("ArrowType", bottomBody, x, y, w, 44f, null, 16, HudUi.Cream, HudUi.Ink, () => SwapArrowType(o, other), null, 12,
+                         "Kliknij, żeby zmienić na „" + ArrowTypeName(MapObjects.Of(other.key)) + "”");
+        hot.rightClick = () => SwapArrowType(o, other);   // dwa typy – PPM robi to samo co LPM
+        var lt = HudUi.Label("Text", hot.rt, "", 16, HudUi.Ink);
+        HudUi.Stretch(lt.rectTransform, 12f, 0f, 36f, 0f);
+        FitText(lt, ArrowTypeName(k), w - 50f);
+        var icon = HudUi.Img("Chevron", hot.rt, HudUi.Icon("redo", 2.6f), HudUi.Ink);
+        HudUi.Place(icon, w - 14f - 18f, 13f, 18f, 18f);
+        return y + 50f;
+    }
+
+    /// <summary>
+    /// Zamienia strzałkę na drugi typ: ten sam numer obiektu, miejsce i numer grupy; kierunek na początku wraca do
+    /// domyślnego nowego typu (góra-dół: w górę, prawo-lewo: w prawo).
+    /// </summary>
+    private void SwapArrowType(StageObject o, MapElement other)
+    {
+        if (o == null || other == null || !model.Data.objects.Contains(o)) return;
+        var k = MapObjects.Of(o);
+        int g = MapObjects.GroupOf(o, k);
+        EndStroke(false);
+        OpenStep("Typ strzałki: " + MapElements.NameOf(o.prefab));
+        foreach (var p in new List<StageProp>(o.props))
+            if (p.component == k.groupComponent) model.ClearProp(o, p.path, p.component, p.field);
+        model.SetPrefab(o, other.key, MapElements.FileName(other.key));
+        var nk = MapObjects.Of(o);
+        if (nk.groupComponent != null && g != nk.groupDefault) model.SetProp(o, "", nk.groupComponent, "groupId", (double)g);
+        CloseStep();
+        RefreshAll();
+    }
+
+    // ------------------------------------------------------------------
+    //  Pole rozbrojenia: jednorazowe ↔ wielorazowe (prośba Damiana z 20.12.2026)
+    // ------------------------------------------------------------------
+
+    private const string DisarmSingle = "Disarm_Single", DisarmReusable = "Disarm_Reusable";
+
+    /// <summary>Wiersz „Rodzaj” przy polu rozbrojenia – klik (LPM albo PPM) zamienia na drugi rodzaj.</summary>
+    private float PanelDisarmType(float y, StageObject o)
+    {
+        string file = MapElements.FileName(o.prefab);
+        bool single = file == DisarmSingle;
+        if (!single && file != DisarmReusable) return y;
+        MapElement other = null;
+        string want = single ? DisarmReusable : DisarmSingle;
+        foreach (var e in MapElements.All)
+            if (!e.isTile && MapElements.FileName(e.key) == want) { other = e; break; }
+        if (other == null) return y;
+        var t = HudUi.Label("Label", bottomBody, "Rodzaj", 16, HudUi.Ink);
+        HudUi.Place(t.rectTransform, 14f, y, 108f, 44f);
+        const float x = 124f;
+        float w = ContentW - 14f - x;
+        System.Action swap = () => SwapDisarm(o, other);
+        var hot = Button("DisarmType", bottomBody, x, y, w, 44f, null, 16, HudUi.Cream, HudUi.Ink, swap, null, 12,
+                         "Kliknij, żeby zmienić na „" + (single ? "wielorazowe" : "jednorazowe") + "”");
+        hot.rightClick = swap;
+        var lt = HudUi.Label("Text", hot.rt, "", 16, HudUi.Ink);
+        HudUi.Stretch(lt.rectTransform, 12f, 0f, 36f, 0f);
+        FitText(lt, single ? "jednorazowe" : "wielorazowe", w - 50f);
+        var icon = HudUi.Img("Chevron", hot.rt, HudUi.Icon("redo", 2.6f), HudUi.Ink);
+        HudUi.Place(icon, w - 14f - 18f, 13f, 18f, 18f);
+        return y + 50f;
+    }
+
+    /// <summary>Podmiana prefabu pola rozbrojenia: ten sam numer obiektu, miejsce i ustawienia; z „Cofnij”.</summary>
+    private void SwapDisarm(StageObject o, MapElement other)
+    {
+        if (o == null || other == null || !model.Data.objects.Contains(o)) return;
+        EndStroke(false);
+        OpenStep("Rodzaj rozbrojenia: " + MapElements.NameOf(o.prefab));
+        model.SetPrefab(o, other.key, MapElements.FileName(other.key));
+        CloseStep();
+        RefreshAll();
+    }
+
+    // ------------------------------------------------------------------
+    //  „Dodaj klocek / most / przełącznik” przy przycisku (prośba Damiana z 20.12.2026)
+    // ------------------------------------------------------------------
+
+    private sealed class AutoLink
+    {
+        public string family, elementId;
+        public int group;
+    }
+
+    private AutoLink autoLink;   // stawianie elementów połączonych z przyciskiem; kończy się przy odłożeniu elementu
+
+    /// <summary>
+    /// Przyciski „Dodaj …” dla zaznaczonego obiektu: przycisk – klocek / most / przełącznik; teleport jednokierunkowy
+    /// i jednorazowy (wejście) – wyjście; dwukierunkowy – drugi teleport („Dodaj wyjście”); tajne przejście – dwie
+    /// pozostałe części (wejście, wyjście, wyzwalacz). Prośba Damiana z 20.12.2026.
+    /// </summary>
+    private static List<KeyValuePair<string, MapElement>> LinkedAdds(MapObjectKind k)
+    {
+        var list = new List<KeyValuePair<string, MapElement>>();
+        if (k == null || k.family == null) return list;
+        switch (k.family)
+        {
+            case "tp1":
+            case "tp3":
+                if (k.role == LinkRole.Controller) AddPart(list, "Dodaj wyjście", k.family, k.groupComponent + "_Exit");
+                break;
+            case "tp2":
+                AddPart(list, "Dodaj wyjście", k.family, k.groupComponent);
+                break;
+            case "tpm":
+                if (k.groupComponent != "Teleport_MysteryEntrance") AddPart(list, "Dodaj wejście", k.family, "Teleport_MysteryEntrance");
+                if (k.groupComponent != "Teleport_MysteryExit") AddPart(list, "Dodaj wyjście", k.family, "Teleport_MysteryExit");
+                if (k.groupComponent != "Teleport_MysteryTrigger") AddPart(list, "Dodaj wyzwalacz", k.family, "Teleport_MysteryTrigger");
+                break;
+            default:
+                var target = LinkedTargetFor(k);
+                if (target != null) list.Add(new KeyValuePair<string, MapElement>(AddLinkedLabel(k.family), target));
+                break;
+        }
+        return list;
+    }
+
+    /// <summary>Element z palety z tej rodziny, którego skrypt grupy nazywa się component (np. Teleport_OneWay_Exit).</summary>
+    private static void AddPart(List<KeyValuePair<string, MapElement>> list, string label, string family, string component)
+    {
+        foreach (var e in MapElements.All)
+        {
+            if (e.isTile) continue;   // także elementy schowane z palety (wyjścia i wyzwalacz teleportów)
+            var tk = MapObjects.Of(e.key);
+            if (tk.family == family && tk.groupComponent == component)
+            {
+                list.Add(new KeyValuePair<string, MapElement>(label, e));
+                return;
+            }
+        }
+    }
+
+    private static string AddLinkedLabel(string family)
+    {
+        return family == "blue" ? "Dodaj most" : family == "yellow" ? "Dodaj przełącznik" : "Dodaj klocek";
+    }
+
+    /// <summary>
+    /// Element z palety, który przycisk steruje (ta sama rodzina, rola „klocek”), albo null. Przy kilku wariantach:
+    /// strzałka zmienna góra-dół, a dla klocków – wariant z ustawieniem „Na początku” (wysunięty / schowany).
+    /// </summary>
+    private static MapElement LinkedTargetFor(MapObjectKind k)
+    {
+        if (k == null || k.role != LinkRole.Controller || k.family == null || k.family.StartsWith("tp", StringComparison.Ordinal)) return null;
+        MapElement best = null;
+        int bestScore = int.MinValue;
+        foreach (var e in MapElements.All)
+        {
+            if (e.isTile || e.category == null) continue;
+            var tk = MapObjects.Of(e.key);
+            if (tk.family != k.family || tk.role != LinkRole.Target) continue;
+            int score = 0;
+            if (tk.groupComponent != null && tk.groupComponent.Contains("UpDown")) score += 10;
+            foreach (var s in tk.settings) if (s.field == "isExtendedAtStart") score += 5;
+            if (e.key.Contains("Hidden")) score -= 3;
+            if (score > bestScore) { best = e; bestScore = score; }
+        }
+        return best;
+    }
+
+    private void StartAddLinked(StageObject button, MapElement target)
+    {
+        var k = MapObjects.Of(button);
+        if (k.family == null || target == null || !model.Data.objects.Contains(button)) return;
+        int g = MapObjects.GroupOf(button, k);
+        if (g == 0)
+        {
+            g = FreshGroup(k.family, button);
+            SetGroup(button, g);
+        }
+        Hold(target);
+        if (tool != Tool.Brush) SetTool(Tool.Brush);
+        autoLink = new AutoLink { family = k.family, group = g, elementId = target.Id };
+        RefreshBottom();
+        Toast("Klikaj na mapie, żeby stawiać: " + target.name.ToLower() + " – grupa " + g + ". Esc kończy.");
+    }
 
     /// <summary>Tryb łączenia: klik w element tej samej rodziny dołącza go do grupy zaznaczonego obiektu albo odłącza.</summary>
     private void LinkClick(Vector2Int cell, bool detachOnly)
@@ -891,6 +1179,20 @@ public sealed partial class MapEditor
         public float duration;
     }
 
+    /// <summary>Kroki cyklu w postaci, w jakiej je widać (na przemian od stanu początkowego).</summary>
+    private static List<CycleStep> CycleOf(StageObject o, MapObjectKind k)
+    {
+        var steps = ReadCycle(o, k);
+        Alternate(steps, StartsExtended(o, k));
+        return steps;
+    }
+
+    /// <summary>Opis pola pod kursorem: wszystkie kroki klocka czasowego (do 10).</summary>
+    private static string CycleHover(StageObject o, MapObjectKind k)
+    {
+        return k.timedComponent == null ? null : CycleSummary(CycleOf(o, k), MaxCycleSteps);
+    }
+
     private static List<CycleStep> ReadCycle(StageObject o, MapObjectKind k)
     {
         var list = new List<CycleStep>();
@@ -908,8 +1210,76 @@ public sealed partial class MapEditor
         return list;
     }
 
+    /// <summary>Czy klocek jest na początku etapu wysunięty (ustawienie „Na początku”).</summary>
+    private static bool StartsExtended(StageObject o, MapObjectKind k)
+    {
+        foreach (var s in k.settings)
+            if (s.field == "isExtendedAtStart")
+            {
+                object v = MapObjects.Get(o, s);
+                return v is bool ? (bool)v : StageJson.ToInt(v) == 1;
+            }
+        return false;
+    }
+
+    /// <summary>
+    /// Kroki cyklu na przemian, zaczynając od stanu przeciwnego do początkowego (prośba Damiana z 20.12.2026):
+    /// wysunięty na początku → schowaj, wysuń, schowaj…; schowany → wysuń, schowaj, wysuń…
+    /// </summary>
+    private static void Alternate(List<CycleStep> steps, bool extendedAtStart)
+    {
+        for (int i = 0; i < steps.Count; i++) steps[i].show = (i % 2 == 0) != extendedAtStart;
+    }
+
+    private static List<object> CycleValue(List<CycleStep> steps)
+    {
+        var value = new List<object>();
+        foreach (var s in steps)
+            value.Add(StageJson.Obj("action", s.show ? "Show" : "Hide", "duration", Math.Round((double)Mathf.Clamp(s.duration, 0f, 600f), 2)));
+        return value;
+    }
+
+    /// <summary>Poprawia zapisane kroki do zasady naprzemienności (w otwartym kroku „Cofnij”); bez zmian nic nie zapisuje.</summary>
+    private void FitCycle(StageObject o, MapObjectKind k)
+    {
+        if (o == null || k == null || k.timedComponent == null) return;
+        var steps = ReadCycle(o, k);
+        bool changed = false;
+        bool ext = StartsExtended(o, k);
+        for (int i = 0; i < steps.Count; i++)
+        {
+            bool want = (i % 2 == 0) != ext;
+            if (steps[i].show != want) { steps[i].show = want; changed = true; }
+        }
+        if (changed) model.SetProp(o, "", k.timedComponent, "cycleSteps", CycleValue(steps));
+    }
+
+    /// <summary>
+    /// Kroki klocka czasowego na mapie: czas każdego kroku, czerwony = wysuń (zamyka pole), zielony = schowaj.
+    /// Więcej niż 3 kroki: dwa pierwsze i ciemny znaczek „+N”; całość w opisie pola pod kursorem i w panelu.
+    /// </summary>
+    private static MapEditorView.TimerMark CycleMark(StageObject o, MapObjectKind k)
+    {
+        var steps = CycleOf(o, k);
+        int shown = steps.Count <= 3 ? steps.Count : 2;
+        var t = new MapEditorView.TimerMark { cell = MapModel.CellOf(o.position), values = new string[Mathf.Min(3, steps.Count)] };
+        t.tones = new int[t.values.Length];
+        for (int i = 0; i < shown; i++)
+        {
+            t.values[i] = Seconds(steps[i].duration);
+            t.tones[i] = steps[i].show ? 1 : 2;
+        }
+        if (steps.Count > 3)
+        {
+            t.values[2] = "+" + (steps.Count - 2);
+            t.tones[2] = 3;
+        }
+        return t;
+    }
+
     private void WriteCycle(StageObject o, MapObjectKind k, List<CycleStep> steps, string label)
     {
+        Alternate(steps, StartsExtended(o, k));
         var value = new List<object>();
         foreach (var s in steps)
             value.Add(StageJson.Obj("action", s.show ? "Show" : "Hide", "duration", Math.Round((double)Mathf.Clamp(s.duration, 0f, 600f), 2)));
@@ -921,17 +1291,27 @@ public sealed partial class MapEditor
 
     private static string CycleSummary(List<CycleStep> steps)
     {
+        return CycleSummary(steps, 4);
+    }
+
+    private static string CycleSummary(List<CycleStep> steps, int max)
+    {
         if (steps.Count == 0) return "brak kroków";
         var parts = new List<string>();
-        for (int i = 0; i < steps.Count && i < 4; i++)
+        for (int i = 0; i < steps.Count && i < max; i++)
             parts.Add((steps[i].show ? "wysuń " : "schowaj ") + MapObjects.Fraction(steps[i].duration) + " s");
-        if (steps.Count > 4) parts.Add("…");
+        if (steps.Count > max) parts.Add("…");
         return string.Join(" → ", parts.ToArray());
     }
 
     private void OpenCycleDialog()
     {
         if (selected == null || MapObjects.Of(selected).timedComponent == null) return;
+        // starsze etapy mogły mieć kroki nie na przemian – poprawka jako osobny krok „Cofnij”
+        EndStroke(false);
+        OpenStep("Cykl klocka: wysuń / schowaj na przemian");
+        FitCycle(selected, MapObjects.Of(selected));
+        CloseStep();
         ShowDialog(BuildCycleDialog);
     }
 
@@ -941,15 +1321,18 @@ public sealed partial class MapEditor
         var k = MapObjects.Of(o);
         bool ok = o != null && k.timedComponent != null;
         var steps = ok ? ReadCycle(o, k) : new List<CycleStep>();
+        if (ok) Alternate(steps, StartsExtended(o, k));   // wysuń / schowaj wynikają ze stanu początkowego
 
         const float W = 640f;
-        float H = 88f + 62f + steps.Count * 52f + 60f + 86f;
+        float H = 88f + 62f + 24f + steps.Count * 52f + 60f + 86f;
         var c = DialogBox("Cykl klocka czasowego", W, H);
         dialogEnter = CloseDialog;
-        Paragraph(c, "Po naciśnięciu przycisku czasowego klocek wykonuje kroki po kolei, a na końcu wraca do stanu z początku etapu.",
-                  28f, 78f, W - 66f, 50f, 15, HudUi.LabelBrown);
+        Paragraph(c, "Po naciśnięciu przycisku czasowego klocek wykonuje kroki po kolei, a na końcu wraca do stanu z początku etapu. " +
+                     "Wysuń i schowaj idą na przemian – pierwszy krok jest przeciwny do stanu „Na początku” (" +
+                     (ok && StartsExtended(o, k) ? "wysunięty" : "schowany") + ").",
+                  28f, 78f, W - 66f, 74f, 15, HudUi.LabelBrown);
 
-        float y = 88f + 62f - 12f;
+        float y = 88f + 62f + 24f - 12f;
         float total = 0f;
         for (int i = 0; i < steps.Count; i++)
         {
@@ -957,8 +1340,9 @@ public sealed partial class MapEditor
             var st = steps[i];
             total += st.duration;
             RowLabel(c, "Krok " + (i + 1), 28f, y, 80f);
-            Chip(c, 112f, y, 100f, 44f, "wysuń", st.show, () => { steps[n].show = true; WriteCycle(o, k, steps, "Cykl klocka"); });
-            Chip(c, 218f, y, 100f, 44f, "schowaj", !st.show, () => { steps[n].show = false; WriteCycle(o, k, steps, "Cykl klocka"); });
+            // bez wyboru: wysuń / schowaj ustawia edytor
+            var act = HudUi.Label("Action", c, st.show ? "wysuń" : "schowaj", 16, HudUi.Ink, TextAnchor.MiddleCenter);
+            HudUi.Place(act.rectTransform, 112f, y, 206f, 44f);
             Stepper(c, 338f, y, "cy" + i, MapObjects.Fraction(st.duration),
                 d => { steps[n].duration = Mathf.Clamp(steps[n].duration + d * 0.5f, 0f, 600f); WriteCycle(o, k, steps, "Cykl klocka"); },
                 v => { int whole; if (int.TryParse(v, out whole)) { steps[n].duration = whole; WriteCycle(o, k, steps, "Cykl klocka"); } });
@@ -971,8 +1355,7 @@ public sealed partial class MapEditor
         if (ok && steps.Count < MaxCycleSteps)
             Button("Add", c, 28f, y + 4f, 190f, 44f, "+ Dodaj krok", 16, HudUi.Cream, HudUi.Ink, () =>
             {
-                bool show = steps.Count == 0 || !steps[steps.Count - 1].show;
-                steps.Add(new CycleStep { show = show, duration = 2f });
+                steps.Add(new CycleStep { duration = 2f });
                 WriteCycle(o, k, steps, "Cykl klocka: nowy krok");
             });
         var sum = HudUi.Label("Total", c, "Razem: " + MapObjects.Fraction(total) + " s", 16, HudUi.LabelBrown, TextAnchor.MiddleRight);
@@ -1125,13 +1508,14 @@ public sealed partial class MapEditor
         int first = dlgPage * perPage, last = Mathf.Min(changes.Count, first + perPage);
 
         const float W = 930f;
-        float H = 88f + 62f + Mathf.Max(1, last - first) * 52f + 24f + 86f;
+        float H = 88f + 62f + 22f + Mathf.Max(1, last - first) * 52f + 24f + 86f;
         var c = DialogBox("Niespodzianka: zmiany kafelków", W, H);
         dialogEnter = CloseDialog;
-        Paragraph(c, "Każda zmiana zaczyna się po podanym czasie od naciśnięcia przycisku i trwa podany czas – potem pole wraca do poprzedniego wyglądu.",
-                  28f, 78f, W - 66f, 50f, 15, HudUi.LabelBrown);
+        Paragraph(c, "Każda zmiana zaczyna się po podanym czasie od naciśnięcia przycisku i trwa podany czas – potem pole wraca do poprzedniego wyglądu. " +
+                     "Na mapie przy każdej zmianie z lewej: po ilu sekundach (jasna) i na ile (ciemna); numer zmiany w prawym górnym rogu.",
+                  28f, 78f, W - 66f, 72f, 15, HudUi.LabelBrown);
 
-        float y = 88f + 62f - 12f;
+        float y = 88f + 62f + 22f - 12f;
         if (changes.Count == 0)
             Paragraph(c, "Ten przycisk nie ma jeszcze żadnych zmian. Zamknij okno, kliknij „Dodaj zmiany” i wskaż pola na mapie.",
                       28f, y + 6f, W - 66f, 44f, 16, HudUi.Ink);
@@ -1215,13 +1599,80 @@ public sealed partial class MapEditor
         }
         view.SetBadges(badgeList);
 
+        // kule: strzałka kierunku i prędkość na kuli (MapEditorView.Balls.cs)
+        ballList.Clear();
+        foreach (var o in model.Data.objects)
+        {
+            var k = MapObjects.Of(o);
+            if (k.ballDirection == null) continue;
+            int di = MapObjects.OptionIndex(o, k.ballDirection);
+            string icon = di >= 0 ? k.ballDirection.options[di].icon : null;
+            int speed = k.ballSpeed != null ? Mathf.RoundToInt(MapObjects.NumberOf(o, k.ballSpeed)) : 0;
+            ballList.Add(new MapEditorView.BallMark { cell = MapModel.CellOf(o.position), arrow = icon, speed = speed });
+        }
+        view.SetBallMarks(ballList);
+
+        // gejzery, mosty cykliczne i klocki czasowe: czasy w liczbach (MapEditorView.Balls.cs)
+        timerList.Clear();
+        foreach (var o in model.Data.objects)
+        {
+            var k = MapObjects.Of(o);
+            if (k.cycleTimes != null)
+            {
+                var t = new MapEditorView.TimerMark
+                {
+                    cell = MapModel.CellOf(o.position), values = new string[3],
+                    tones = k.cycleSafeFirst ? new[] { 0, 2, 1 } : new[] { 0, 1, 2 }   // zielona = bezpiecznie
+                };
+                for (int i = 0; i < 3; i++)
+                    t.values[i] = k.cycleTimes[i] != null ? Seconds(MapObjects.NumberOf(o, k.cycleTimes[i])) : null;
+                timerList.Add(t);
+            }
+            else if (k.timedComponent != null) timerList.Add(CycleMark(o, k));
+        }
+        // przyciski czasowe: długość całego cyklu = najdłuższy cykl klocków czasowych jego grupy (jak liczy TimeButton)
+        Dictionary<int, float> longest = null;
+        foreach (var o in model.Data.objects)
+        {
+            var k = MapObjects.Of(o);
+            if (k.timedComponent == null || k.family == null) continue;
+            float total = 0f;
+            foreach (var st in ReadCycle(o, k)) total += st.duration;
+            if (longest == null) longest = new Dictionary<int, float>();
+            int g = MapObjects.GroupOf(o, k);
+            float had;
+            if (!longest.TryGetValue(g, out had) || total > had) longest[g] = total;
+        }
+        if (longest != null)
+            foreach (var o in model.Data.objects)
+            {
+                var k = MapObjects.Of(o);
+                float cycle;
+                if (k.family != "time" || k.role != LinkRole.Controller || !longest.TryGetValue(MapObjects.GroupOf(o, k), out cycle)) continue;
+                timerList.Add(new MapEditorView.TimerMark
+                {
+                    cell = MapModel.CellOf(o.position), values = new[] { Seconds(cycle) + " s" }, tones = new[] { 0 }
+                });
+            }
+        view.SetTimerMarks(timerList);
+
         List<MapEditorView.TileMark> tiles = null;
         if (sk != null && sk.secretComponent != null)
         {
             tiles = new List<MapEditorView.TileMark>();
             var changes = ReadSecret(selected, sk);
             for (int i = 0; i < changes.Count; i++)
+            {
                 tiles.Add(new MapEditorView.TileMark { cell = changes[i].cell, tileKey = changes[i].tileKey, remove = changes[i].remove, number = i + 1 });
+                // z lewej (numer zmiany w prawym górnym rogu): po ilu sekundach (jasna) i na ile (ciemna) – prośba Damiana z 20.12.2026
+                timerList.Add(new MapEditorView.TimerMark
+                {
+                    cell = changes[i].cell,
+                    values = new[] { Seconds(changes[i].delay), Seconds(changes[i].duration) },
+                    tones = new[] { 0, 3 }
+                });
+            }
+            view.SetTimerMarks(timerList);
         }
         view.SetTileMarks(tiles);
 

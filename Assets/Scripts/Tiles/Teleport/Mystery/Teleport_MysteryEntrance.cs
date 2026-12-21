@@ -46,6 +46,7 @@ public class Teleport_MysteryEntrance : TeleportBase
 
     // Wejście jest jednorazowe – po użyciu zostanie zniszczone przez TeleportBase
     protected override bool IsOneTime() => true;
+    protected override float ArrivalPreviewSeconds => 0.35f;
 
     // Wejście nie może być celem teleportu, tylko punktem startowym
     public override bool CanBeExit() => false;
@@ -59,8 +60,7 @@ public class Teleport_MysteryEntrance : TeleportBase
         isActive = true;
         playMusicForThisEntrance = playMusic;
 
-        if (spriteRenderer != null)
-            spriteRenderer.enabled = true;
+        SetDiscoveryVisible(true);
 
         // Muzyka – rejestrujemy się w globalnym kontrolerze
         if (playMusicForThisEntrance && MysteryPassageAudio.Instance != null && !isRegisteredForMusic)
@@ -122,14 +122,21 @@ public class Teleport_MysteryEntrance : TeleportBase
 
         isActive = false;
 
-        if (hideSprite && spriteRenderer != null)
-            spriteRenderer.enabled = false;
+        if (hideSprite) SetDiscoveryVisible(false);
 
         if (isRegisteredForMusic && MysteryPassageAudio.Instance != null)
         {
             MysteryPassageAudio.Instance.RegisterEntranceDeactivation();
             isRegisteredForMusic = false;
         }
+    }
+
+    private void SetDiscoveryVisible(bool visible)
+    {
+        if (TryGetComponent<GreenTeleportVisual>(out var visual))
+            visual.SetDiscovered(visible);
+        else if (spriteRenderer != null)
+            spriteRenderer.enabled = visible;
     }
 
     protected override IEnumerator TeleportRoutine(GameObject unit)

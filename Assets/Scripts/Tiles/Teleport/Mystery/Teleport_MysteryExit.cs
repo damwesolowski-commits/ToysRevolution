@@ -20,6 +20,12 @@ public class Teleport_MysteryExit : TeleportBase
     // Wyjście nie jest jednorazowe – może być użyte wiele razy jako cel
     protected override bool IsOneTime() => false;
 
+    protected override void PrepareArrivalVisual(float secondsUntilArrival)
+    {
+        if (TryGetComponent<GreenTeleportVisual>(out var visual))
+            visual.PrepareArrival(secondsUntilArrival);
+    }
+
     // Może być celem teleportu
     public override bool CanBeExit() => true;
 

@@ -1,21 +1,29 @@
 using UnityEngine;
 using UnityEngine.Tilemaps;
 
-/// <summary>Wygląd małej skały w lesie. Wariant jest stały dla pola mapy.</summary>
+/// <summary>Wygląd małej skały. Wariant jest stały dla pola mapy.</summary>
 public sealed class ForestStoneTile : RuleTile
 {
     private const int ForestWorld = 0;
     private const string StoneKey = "Tiles/Objects/Stone";
-    private static ForestStoneTile forestTile;
+    private const string VariantPrefix = "Resources/Forest_Stone_Small_";
+    private const int PlacementVariantCount = 8;
+    private static readonly System.Random placementRandom = new();
 
     [SerializeField] private Sprite[] variants;
 
-    public static TileBase Resolve(int world, string key, TileBase original)
+    public static string PlacementKey(int world, string key, string current, StageCatalog catalog)
     {
-        if (world != ForestWorld || key != StoneKey || original == null) return original;
-        if (forestTile == null) forestTile = Resources.Load<ForestStoneTile>("Forest_Stone_Small");
-        return forestTile != null ? forestTile : original;
+        if (world != ForestWorld || key != StoneKey) return key;
+
+        // Dragging the same brush over an existing variant must not reroll it.
+        if (IsPlacementVariant(current)) return current;
+        string variantKey = VariantPrefix + placementRandom.Next(1, PlacementVariantCount + 1).ToString("D2");
+        return catalog.Find<TileBase>(variantKey) != null ? variantKey : key;
     }
+
+    private static bool IsPlacementVariant(string key) =>
+        key != null && key.StartsWith(VariantPrefix, System.StringComparison.Ordinal);
 
     public override void GetTileData(Vector3Int position, ITilemap tilemap, ref TileData tileData)
     {

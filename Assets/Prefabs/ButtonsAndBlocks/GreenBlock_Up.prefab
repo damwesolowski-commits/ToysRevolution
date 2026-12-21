@@ -13,6 +13,7 @@ GameObject:
   - component: {fileID: 5393789087662495651}
   - component: {fileID: 5546005162582435795}
   - component: {fileID: 2798282963555245908}
+  - component: {fileID: -672918004598201}
   m_Layer: 3
   m_Name: GreenBlock_Up
   m_TagString: Untagged
@@ -222,3 +223,38 @@ MonoBehaviour:
   hiddenSprite: {fileID: 21300000, guid: b6bb37cdc6dc5c545b29435cd414b146, type: 3}
   extendedSound: {fileID: 0}
   hiddenSound: {fileID: 0}
+--- !u!114 &-672918004598201
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4894915277718780152}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a8745e21262b4028bac86cbae54e3452, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GreenBlockMotion
+  frames:
+  - {fileID: 21300000, guid: 5bc239cbc18841b8a73128d0aa82fe49, type: 3}
+  - {fileID: 21300000, guid: 7d8140100351479e997fa5814e99aa4f, type: 3}
+  - {fileID: 21300000, guid: f47b07fc734c4bfeb86293c1f9885e58, type: 3}
+  - {fileID: 21300000, guid: ab88ca599326499fafc24b5618f875da, type: 3}
+  - {fileID: 21300000, guid: 7e8df1ec2c134060b3c4089b90def75b, type: 3}
+  - {fileID: 21300000, guid: 41277d4699624320bcc2772e8c0ec375, type: 3}
+  - {fileID: 21300000, guid: d1f6db722a784b6ba030794edbbad0f4, type: 3}
+  - {fileID: 21300000, guid: 3a4af7d060844ea9843158d5b4adf921, type: 3}
+  - {fileID: 21300000, guid: 27db910a9fc64ccd98ba6bc8be8ef334, type: 3}
+  - {fileID: 21300000, guid: d88d0fdac0fc47fa917a2fb6b13bb955, type: 3}
+  - {fileID: 21300000, guid: bbfcacc60aa14349b640004824a610e5, type: 3}
+  - {fileID: 21300000, guid: 824e6d8409b648d9af36da11b14da72a, type: 3}
+  - {fileID: 21300000, guid: 25fee742e48041fb9246558880494538, type: 3}
+  - {fileID: 21300000, guid: 704f0fd234fe4fb4a4a709db6b87dc38, type: 3}
+  - {fileID: 21300000, guid: 6da76f4c21084faa81d13614ce7a71bb, type: 3}
+  - {fileID: 21300000, guid: b543aa223ae14086aec89e136d194f9f, type: 3}
+  - {fileID: 21300000, guid: f4d714519b494baca8a6a8995b5ca1c2, type: 3}
+  - {fileID: 21300000, guid: e0c28d789aaf4c41958570a0fa7ef8e9, type: 3}
+  - {fileID: 21300000, guid: 9b26efbfe37042de8ad09d126b72375a, type: 3}
+  - {fileID: 21300000, guid: 0375795e09584f9e9d58478bedb45dbf, type: 3}
+  - {fileID: 21300000, guid: 8f21cc88ac094fe09373b1887b5dcd01, type: 3}
+  duration: 0.3

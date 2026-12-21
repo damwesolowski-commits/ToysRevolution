@@ -7,11 +7,11 @@
   "origin": [0, 0],
   "size": [40, 40],
   "camera": {"position": [11.5, 17.5], "zoom": 6, "auto": true},
-  "nextId": 3,
+  "nextId": 54,
   "layers": [
     {
       "path": "Grid/Ground",
-      "tiles": ["Tiles/Ground/Forest_Ground"],
+      "tiles": ["Tiles/Ground/Forest_Ground", "Tiles/Ground/Forest_ChasmWater_InLeftDown", "Tiles/Ground/Forest_ChasmWater_SideDown", "Tiles/Ground/Forest_ChasmWater_InRightDown", "Tiles/Ground/Forest_ChasmWater_SideLeft", "Tiles/Ground/Forest_ChasmWater_ExLeftUp", "Tiles/Ground/Forest_ChasmWater_ExRightUp", "Tiles/Ground/Forest_ChasmWater_SideRight", "Tiles/Ground/Forest_ChasmWater_SideUp", "Tiles/Ground/Forest_ChasmWater_ExRightDown", "Tiles/Ground/Forest_ChasmWater_ExLeftDown", "Tiles/Ground/Forest_ChasmWater_InRightUp", "Tiles/Ground/Forest_ChasmWater_InLeftUp"],
       "rows": [
         {"y": 0, "x": 0, "t": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]},
         {"y": 1, "x": 0, "t": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]},
@@ -30,16 +30,16 @@
         {"y": 14, "x": 0, "t": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]},
         {"y": 15, "x": 0, "t": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]},
         {"y": 16, "x": 0, "t": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]},
-        {"y": 17, "x": 0, "t": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]},
-        {"y": 18, "x": 0, "t": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]},
+        {"y": 17, "x": 0, "t": [1, 2, 3, 3, 3, 4, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]},
+        {"y": 18, "x": 0, "t": [1, 5, 0, 0, 0, 6, 4, 1, 1, 1, 1, 1, 1]},
         {"y": 18, "x": 22, "t": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]},
-        {"y": 19, "x": 0, "t": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]},
+        {"y": 19, "x": 0, "t": [3, 7, 0, 0, 0, 0, 8, 1, 1, 1, 1, 1, 1]},
         {"y": 19, "x": 22, "t": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]},
-        {"y": 20, "x": 0, "t": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]},
+        {"y": 20, "x": 0, "t": [9, 10, 0, 0, 0, 11, 12, 1, 1, 1, 1, 1, 1]},
         {"y": 20, "x": 22, "t": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]},
-        {"y": 21, "x": 0, "t": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]},
+        {"y": 21, "x": 0, "t": [1, 13, 10, 11, 9, 12, 1, 1, 1, 1, 1, 1, 1]},
         {"y": 21, "x": 22, "t": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]},
-        {"y": 22, "x": 0, "t": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]},
+        {"y": 22, "x": 0, "t": [1, 1, 13, 12, 1, 1, 1, 1, 1, 1, 1, 1, 1]},
         {"y": 22, "x": 22, "t": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]},
         {"y": 23, "x": 0, "t": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]},
         {"y": 23, "x": 22, "t": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]},
@@ -72,11 +72,470 @@
         {"y": 22, "x": 13, "t": [1, 1, 1, 1, 1, 1, 1, 1, 1]},
         {"y": 23, "x": 13, "t": [1, 1, 1, 1, 1, 1, 1, 1, 1]}
       ]
+    },
+    {
+      "path": "Grid/Arrows",
+      "tiles": ["Tiles/Arrows/Arrow_Down", "Tiles/Arrows/Arrow_Right"],
+      "rows": [
+        {"y": 11, "x": 11, "t": [1, 1]},
+        {"y": 11, "x": 32, "t": [2, 2]},
+        {"y": 12, "x": 32, "t": [2, 2]},
+        {"y": 13, "x": 32, "t": [2, 2]},
+        {"y": 15, "x": 15, "t": [1]}
+      ]
+    },
+    {
+      "path": "Grid/Deadly",
+      "tiles": ["Tiles/Ground/Water"],
+      "rows": [
+        {"y": 17, "x": 1, "t": [1, 1, 1, 1, 1]},
+        {"y": 18, "x": 1, "t": [1, 1, 1, 1, 1, 1]},
+        {"y": 19, "x": 0, "t": [1, 1, 1, 1, 1, 1, 1]},
+        {"y": 20, "x": 0, "t": [1, 1, 1, 1, 1, 1, 1]},
+        {"y": 21, "x": 1, "t": [1, 1, 1, 1, 1]},
+        {"y": 22, "x": 2, "t": [1, 1]}
+      ]
+    },
+    {"path": "Grid/Bridges", "tiles": ["Tiles/Bridge/Bridge_Standard_Tile"], "rows": [{"y": 17, "x": 4, "t": [1]}]},
+    {
+      "path": "Grid/Obstacles soft",
+      "tiles": ["Resources/Forest_Stone_Small_08", "Resources/Forest_Stone_Small_01"],
+      "rows": [{"y": 9, "x": 36, "t": [1]}, {"y": 13, "x": 8, "t": [1, 0, 2]}]
+    },
+    {
+      "path": "Grid/Obstacles hard",
+      "tiles": ["Tiles/Objects/Wall_Built", "Tiles/Objects/Concrate"],
+      "rows": [{"y": 13, "x": 20, "t": [1]}, {"y": 15, "x": 11, "t": [2]}]
     }
   ],
   "objects": [
     {"id": 1, "prefab": "Prefabs/Units/Enemies/Enemy_Attack", "name": "Enemy_Attack", "parent": "Entities/Enemies", "pos": [23.5, 25.5, 0]},
-    {"id": 2, "prefab": "Prefabs/Units/Player", "name": "Player", "parent": "Entities/Players", "pos": [11.5, 17.5, 0]}
+    {"id": 2, "prefab": "Prefabs/Units/Player", "name": "Player", "parent": "Entities/Players", "pos": [11.5, 17.5, 0]},
+    {
+      "id": 3,
+      "prefab": "Prefabs/ButtonsAndBlocks/GreenBlock_Up",
+      "name": "GreenBlock_Up",
+      "parent": "Grid/Switches",
+      "pos": [18.5, 15.5, 0],
+      "set": [{"c": "GreenBlock", "f": "groupId", "v": 0}]
+    },
+    {
+      "id": 4,
+      "prefab": "Prefabs/ButtonsAndBlocks/bridge_sprites_stone_intact",
+      "name": "bridge_sprites_stone_intact",
+      "parent": "Grid/Bridges",
+      "pos": [6.5, 19.5, 0],
+      "set": [{"c": "BlueBlock", "f": "groupId", "v": 0}, {"c": "BlueBlock", "f": "isExtendedAtStart", "v": true}]
+    },
+    {
+      "id": 5,
+      "prefab": "Prefabs/Bridge/Bridge_Cyclic",
+      "name": "Bridge_Cyclic",
+      "parent": "Grid/Bridges",
+      "pos": [4.5, 21.5, 0],
+      "set": [{"c": "BridgeCyclic", "f": "delayTime", "v": 0.2}]
+    },
+    {"id": 7, "prefab": "Prefabs/Bridge/Bridge_Falling", "name": "Bridge_Falling", "parent": "Grid/Bridges", "pos": [1.5, 18.5, 0]},
+    {
+      "id": 8,
+      "prefab": "Prefabs/Bridge/Bridge_Falling",
+      "name": "Bridge_Falling",
+      "parent": "Grid/Bridges",
+      "pos": [2.5, 18.5, 0],
+      "set": [{"c": "BridgeFalling", "f": "collapsedAtStart", "v": false}]
+    },
+    {"id": 9, "prefab": "Prefabs/Objects/Chest", "name": "Chest", "parent": "Entities/Interactive", "pos": [15.5, 12.5, 0]},
+    {"id": 10, "prefab": "Prefabs/ButtonsAndBlocks/Arrow_SwitchRight_0", "name": "Arrow_SwitchRight_0", "parent": "Grid/Arrows", "pos": [12.5, 10.5, 0]},
+    {
+      "id": 11,
+      "prefab": "Prefabs/Props/Teleport_OneTime_Exit",
+      "name": "Teleport_OneTime_Exit",
+      "parent": "Grid/Other",
+      "pos": [3.5, 12.5, 0],
+      "set": [{"c": "Teleport_OneTime_Exit", "f": "groupId", "v": 0}]
+    },
+    {
+      "id": 12,
+      "prefab": "Prefabs/Props/Teleport_OneTime",
+      "name": "Teleport_OneTime",
+      "parent": "Grid/Other",
+      "pos": [4.5, 15.5, 0],
+      "set": [{"c": "Teleport_OneTime", "f": "groupId", "v": 1}]
+    },
+    {
+      "id": 13,
+      "prefab": "Prefabs/ButtonsAndBlocks/GreenButton_EnterAndExit",
+      "name": "GreenButton_EnterAndExit",
+      "parent": "Grid/Switches",
+      "pos": [18.5, 11.5, 0],
+      "set": [{"c": "GreenButton_EnterAndExit", "f": "groupId", "v": 1}]
+    },
+    {
+      "id": 14,
+      "prefab": "Prefabs/Props/Teleport_BiDirectional",
+      "name": "Teleport_BiDirectional",
+      "parent": "Grid/Other",
+      "pos": [5.5, 9.5, 0],
+      "set": [{"c": "Teleport_BiDirectional", "f": "groupId", "v": 1}]
+    },
+    {
+      "id": 15,
+      "prefab": "Prefabs/Props/Teleport_BiDirectional",
+      "name": "Teleport_BiDirectional",
+      "parent": "Grid/Other",
+      "pos": [7.5, 9.5, 0],
+      "set": [{"c": "Teleport_BiDirectional", "f": "groupId", "v": 2}]
+    },
+    {
+      "id": 16,
+      "prefab": "Prefabs/Props/Teleport_OneWay",
+      "name": "Teleport_OneWay",
+      "parent": "Grid/Other",
+      "pos": [5.5, 8.5, 0],
+      "set": [{"c": "Teleport_OneWay", "f": "groupId", "v": 1}]
+    },
+    {
+      "id": 17,
+      "prefab": "Prefabs/Props/Teleport_OneWay",
+      "name": "Teleport_OneWay",
+      "parent": "Grid/Other",
+      "pos": [7.5, 8.5, 0],
+      "set": [{"c": "Teleport_OneWay", "f": "groupId", "v": 2}]
+    },
+    {
+      "id": 18,
+      "prefab": "Prefabs/Props/Teleport_OneWay_Exit",
+      "name": "Teleport_OneWay_Exit",
+      "parent": "Grid/Other",
+      "pos": [5.5, 6.5, 0],
+      "set": [{"c": "Teleport_OneWay_Exit", "f": "groupId", "v": 0}]
+    },
+    {
+      "id": 19,
+      "prefab": "Prefabs/Props/Teleport_OneWay_Exit",
+      "name": "Teleport_OneWay_Exit",
+      "parent": "Grid/Other",
+      "pos": [7.5, 6.5, 0],
+      "set": [{"c": "Teleport_OneWay_Exit", "f": "groupId", "v": 0}]
+    },
+    {
+      "id": 20,
+      "prefab": "Prefabs/Props/MysteryEntrance",
+      "name": "MysteryEntrance",
+      "parent": "Grid/Other",
+      "pos": [10.5, 8.5, 0],
+      "set": [{"c": "Teleport_MysteryEntrance", "f": "groupId", "v": 0}]
+    },
+    {
+      "id": 21,
+      "prefab": "Prefabs/Props/MysteryExit",
+      "name": "MysteryExit",
+      "parent": "Grid/Other",
+      "pos": [10.5, 7.5, 0],
+      "set": [{"c": "Teleport_MysteryExit", "f": "groupId", "v": 0}]
+    },
+    {
+      "id": 22,
+      "prefab": "Prefabs/Props/MysteryTrigger",
+      "name": "MysteryTrigger",
+      "parent": "Grid/Other",
+      "pos": [10.5, 6.5, 0],
+      "set": [{"c": "Teleport_MysteryTrigger", "f": "groupId", "v": 1}]
+    },
+    {
+      "id": 23,
+      "prefab": "Prefabs/ButtonsAndBlocks/TimeBlock",
+      "name": "TimeBlock",
+      "parent": "Grid/Switches",
+      "pos": [28.5, 11.5, 0],
+      "set": [{"c": "TimedColorBlock", "f": "groupId", "v": 0}]
+    },
+    {
+      "id": 24,
+      "prefab": "Prefabs/ButtonsAndBlocks/TimeBlock",
+      "name": "TimeBlock",
+      "parent": "Grid/Switches",
+      "pos": [30.5, 11.5, 0],
+      "set": [
+        {"c": "TimedColorBlock", "f": "groupId", "v": 0},
+        {
+          "c": "TimedColorBlock",
+          "f": "cycleSteps",
+          "v": [{"action": "Hide", "duration": 1}, {"action": "Show", "duration": 3}, {"action": "Hide", "duration": 2}]
+        }
+      ]
+    },
+    {
+      "id": 25,
+      "prefab": "Prefabs/ButtonsAndBlocks/TimeBlock",
+      "name": "TimeBlock",
+      "parent": "Grid/Switches",
+      "pos": [30.5, 10.5, 0],
+      "set": [{"c": "TimedColorBlock", "f": "groupId", "v": 0}]
+    },
+    {
+      "id": 26,
+      "prefab": "Prefabs/ButtonsAndBlocks/TimeBlock",
+      "name": "TimeBlock",
+      "parent": "Grid/Switches",
+      "pos": [29.5, 10.5, 0],
+      "set": [{"c": "TimedColorBlock", "f": "groupId", "v": 0}]
+    },
+    {
+      "id": 27,
+      "prefab": "Prefabs/ButtonsAndBlocks/TimeBlock",
+      "name": "TimeBlock",
+      "parent": "Grid/Switches",
+      "pos": [27.5, 10.5, 0],
+      "set": [{"c": "TimedColorBlock", "f": "groupId", "v": 0}]
+    },
+    {
+      "id": 28,
+      "prefab": "Prefabs/ButtonsAndBlocks/SecretButton_Brown",
+      "name": "SecretButton_Brown",
+      "parent": "Grid/Switches",
+      "pos": [29.5, 14.5, 0],
+      "set": [
+        {
+          "c": "SecretButton_RuleTile",
+          "f": "secretTiles",
+          "v": [
+            {
+              "targetTilemap": {"$scene": "Grid/Obstacles soft", "c": "Tilemap"},
+              "position": [33, 13, 0],
+              "tileToPlace": {"$asset": "Tiles/Ground/Forest_Cliff_ExLeftDown"},
+              "removeOnActivate": false,
+              "startDelay": 0,
+              "effectDuration": 5
+            },
+            {
+              "targetTilemap": {"$scene": "Grid/Obstacles soft", "c": "Tilemap"},
+              "position": [32, 15, 0],
+              "tileToPlace": {"$asset": "Tiles/Ground/Forest_Cliff_ExLeftDown"},
+              "removeOnActivate": false,
+              "startDelay": 0,
+              "effectDuration": 5
+            },
+            {
+              "targetTilemap": {"$scene": "Grid/Obstacles soft", "c": "Tilemap"},
+              "position": [33, 14, 0],
+              "tileToPlace": {"$asset": "Tiles/Ground/Forest_Cliff_ExLeftDown"},
+              "removeOnActivate": false,
+              "startDelay": 0,
+              "effectDuration": 5
+            },
+            {
+              "targetTilemap": {"$scene": "Grid/Obstacles soft", "c": "Tilemap"},
+              "position": [32, 14, 0],
+              "tileToPlace": {"$asset": "Tiles/Ground/Forest_Cliff_ExLeftDown"},
+              "removeOnActivate": false,
+              "startDelay": 0,
+              "effectDuration": 5
+            },
+            {
+              "targetTilemap": {"$scene": "Grid/Obstacles soft", "c": "Tilemap"},
+              "position": [31, 16, 0],
+              "tileToPlace": {"$asset": "Tiles/Ground/Forest_Cliff_ExLeftDown"},
+              "removeOnActivate": false,
+              "startDelay": 0,
+              "effectDuration": 5
+            }
+          ]
+        }
+      ]
+    },
+    {"id": 29, "prefab": "Prefabs/ButtonsAndBlocks/SecretButton_Brown", "name": "SecretButton_Brown", "parent": "Grid/Switches", "pos": [34.5, 9.5, 0]},
+    {
+      "id": 30,
+      "prefab": "Prefabs/ButtonsAndBlocks/TimeButton",
+      "name": "TimeButton",
+      "parent": "Grid/Switches",
+      "pos": [35.5, 12.5, 0],
+      "set": [{"c": "TimeButton", "f": "groupId", "v": 1}]
+    },
+    {
+      "id": 31,
+      "prefab": "Prefabs/ButtonsAndBlocks/TimeBlock",
+      "name": "TimeBlock",
+      "parent": "Grid/Switches",
+      "pos": [36.5, 13.5, 0],
+      "set": [
+        {"c": "TimedColorBlock", "f": "groupId", "v": 1},
+        {"c": "TimedColorBlock", "f": "isExtendedAtStart", "v": true},
+        {"c": "TimedColorBlock", "f": "cycleSteps", "v": [{"action": "Hide", "duration": 0}]}
+      ]
+    },
+    {
+      "id": 32,
+      "prefab": "Prefabs/ButtonsAndBlocks/TimeBlock",
+      "name": "TimeBlock",
+      "parent": "Grid/Switches",
+      "pos": [36.5, 12.5, 0],
+      "set": [
+        {"c": "TimedColorBlock", "f": "groupId", "v": 1},
+        {"c": "TimedColorBlock", "f": "isExtendedAtStart", "v": true},
+        {"c": "TimedColorBlock", "f": "cycleSteps", "v": [{"action": "Hide", "duration": 0}]}
+      ]
+    },
+    {
+      "id": 33,
+      "prefab": "Prefabs/ButtonsAndBlocks/TimeBlock",
+      "name": "TimeBlock",
+      "parent": "Grid/Switches",
+      "pos": [36.5, 11.5, 0],
+      "set": [
+        {"c": "TimedColorBlock", "f": "groupId", "v": 1},
+        {"c": "TimedColorBlock", "f": "isExtendedAtStart", "v": true},
+        {"c": "TimedColorBlock", "f": "cycleSteps", "v": [{"action": "Hide", "duration": 0}]}
+      ]
+    },
+    {
+      "id": 34,
+      "prefab": "Prefabs/ButtonsAndBlocks/EndingButton",
+      "name": "EndingButton",
+      "parent": "Grid/Switches",
+      "pos": [33.5, 16.5, 0],
+      "set": [{"c": "BrownButton", "f": "groupId", "v": 1}]
+    },
+    {
+      "id": 35,
+      "prefab": "Prefabs/ButtonsAndBlocks/EndingButton",
+      "name": "EndingButton",
+      "parent": "Grid/Switches",
+      "pos": [36.5, 16.5, 0],
+      "set": [{"c": "BrownButton", "f": "groupId", "v": 2}]
+    },
+    {
+      "id": 36,
+      "prefab": "Prefabs/ButtonsAndBlocks/YellowButton_EnterAndExit_Sprite",
+      "name": "YellowButton_EnterAndExit_Sprite",
+      "parent": "Grid/Switches",
+      "pos": [28.5, 17.5, 0],
+      "set": [{"c": "YellowButton_EnterAndExit", "f": "groupId", "v": 1}]
+    },
+    {
+      "id": 37,
+      "prefab": "Prefabs/ButtonsAndBlocks/YellowButton_EnterAndExit_Sprite",
+      "name": "YellowButton_EnterAndExit_Sprite",
+      "parent": "Grid/Switches",
+      "pos": [30.5, 17.5, 0],
+      "set": [{"c": "YellowButton_EnterAndExit", "f": "groupId", "v": 2}]
+    },
+    {
+      "id": 38,
+      "prefab": "Prefabs/ButtonsAndBlocks/RedButton_EnterAndStay",
+      "name": "RedButton_EnterAndStay",
+      "parent": "Grid/Switches",
+      "pos": [37.5, 17.5, 0],
+      "set": [{"c": "RedButton_EnterAndStay", "f": "groupId", "v": 1}]
+    },
+    {
+      "id": 39,
+      "prefab": "Prefabs/ButtonsAndBlocks/RedButton_EnterAndStay",
+      "name": "RedButton_EnterAndStay",
+      "parent": "Grid/Switches",
+      "pos": [38.5, 16.5, 0],
+      "set": [{"c": "RedButton_EnterAndStay", "f": "groupId", "v": 2}]
+    },
+    {
+      "id": 40,
+      "prefab": "Prefabs/ButtonsAndBlocks/RedBlock_Up 1",
+      "name": "RedBlock_Up 1",
+      "parent": "Grid/Switches",
+      "pos": [38.5, 13.5, 0],
+      "set": [{"c": "RedBlock", "f": "groupId", "v": 0}]
+    },
+    {
+      "id": 41,
+      "prefab": "Prefabs/ButtonsAndBlocks/RedBlock_Up 1",
+      "name": "RedBlock_Up 1",
+      "parent": "Grid/Switches",
+      "pos": [38.5, 12.5, 0],
+      "set": [{"c": "RedBlock", "f": "groupId", "v": 0}]
+    },
+    {
+      "id": 42,
+      "prefab": "Prefabs/ButtonsAndBlocks/RedBlock_Up 1",
+      "name": "RedBlock_Up 1",
+      "parent": "Grid/Switches",
+      "pos": [38.5, 11.5, 0],
+      "set": [{"c": "RedBlock", "f": "groupId", "v": 0}]
+    },
+    {
+      "id": 43,
+      "prefab": "Prefabs/ButtonsAndBlocks/ItemBlock",
+      "name": "ItemBlock",
+      "parent": "Grid/Switches",
+      "pos": [39.5, 14.5, 0],
+      "set": [{"c": "ItemBlock", "f": "groupId", "v": 0}]
+    },
+    {
+      "id": 44,
+      "prefab": "Prefabs/ButtonsAndBlocks/ItemBlock",
+      "name": "ItemBlock",
+      "parent": "Grid/Switches",
+      "pos": [37.5, 14.5, 0],
+      "set": [{"c": "ItemBlock", "f": "groupId", "v": 0}]
+    },
+    {
+      "id": 45,
+      "prefab": "Prefabs/ButtonsAndBlocks/ItemBlock",
+      "name": "ItemBlock",
+      "parent": "Grid/Switches",
+      "pos": [38.5, 14.5, 0],
+      "set": [{"c": "ItemBlock", "f": "groupId", "v": 0}]
+    },
+    {"id": 46, "prefab": "Prefabs/Units/Enemies/Enemy_Sly", "name": "Enemy_Sly", "parent": "Entities/Enemies", "pos": [31.5, 14.5, 0]},
+    {"id": 47, "prefab": "Prefabs/Units/Enemies/Enemy_Sly", "name": "Enemy_Sly", "parent": "Entities/Enemies", "pos": [32.5, 14.5, 0]},
+    {"id": 48, "prefab": "Prefabs/Units/Enemies/Enemy_Sly", "name": "Enemy_Sly", "parent": "Entities/Enemies", "pos": [33.5, 14.5, 0]},
+    {"id": 49, "prefab": "Prefabs/Inventory/Tube", "name": "Tube", "parent": "Entities/Interactive", "pos": [37.5, 8.5, 0]},
+    {
+      "id": 50,
+      "prefab": "Prefabs/Units/Player",
+      "name": "Player",
+      "parent": "Entities/Players",
+      "pos": [34.5, 6.5, 0],
+      "set": [{"c": "UnitInventory", "f": "equippedWeapon", "v": {"$asset": "Scripts/Inventory/Weapons/WaterRifle"}}]
+    },
+    {
+      "id": 52,
+      "prefab": "Prefabs/Units/Enemies/Enemy_AttackReturn",
+      "name": "Enemy_AttackReturn",
+      "parent": "Entities/Enemies",
+      "pos": [30.5, 30.5, 0],
+      "set": [
+        {"c": "EnemyAI", "f": "detectionRange", "v": 4},
+        {"c": "Health", "f": "<MaxHP>k__BackingField", "v": 100},
+        {"c": "UnitInventory", "f": "equippedWeapon", "v": {"$asset": "Scripts/Inventory/Weapons/Lightsaber"}},
+        {"c": "EnemyAI", "f": "patrolMode", "v": "Loop"}
+      ],
+      "children": [
+        {"in": "PatrolPoints", "name": "Point 1", "pos": [1, -2, 0], "order": 0},
+        {"in": "PatrolPoints", "name": "Point 2", "pos": [-2, -2, 0], "order": 1},
+        {"in": "PatrolPoints", "name": "Point 3", "pos": [-2, 1, 0], "order": 2},
+        {"in": "PatrolPoints", "name": "Point 4", "pos": [2, 1, 0], "order": 3},
+        {"in": "PatrolPoints", "name": "Point 5", "pos": [0, 0, 0], "order": 4}
+      ]
+    },
+    {
+      "id": 53,
+      "prefab": "Prefabs/Units/Enemies/Enemy_Guard",
+      "name": "Enemy_Guard",
+      "parent": "Entities/Enemies",
+      "pos": [32.5, 26.5, 0],
+      "set": [
+        {"c": "EnemyAI", "f": "detectionRange", "v": 4},
+        {"c": "EnemyAI", "f": "patrolMode", "v": "Loop"},
+        {"c": "UnitInventory", "f": "equippedWeapon", "v": {"$asset": "Scripts/Inventory/Weapons/Lightsaber"}},
+        {"p": "GuardArea/Corner A", "c": "Transform", "f": "localPosition", "v": [3, -2, 0]},
+        {"p": "GuardArea/Corner B", "c": "Transform", "f": "localPosition", "v": [-4, 1, 0]}
+      ],
+      "children": [
+        {"in": "PatrolPoints", "name": "Point 1", "pos": [2, -1, 0], "order": 0},
+        {"in": "PatrolPoints", "name": "Point 2", "pos": [-2, -1, 0], "order": 1},
+        {"in": "PatrolPoints", "name": "Point 3", "pos": [0, 0, 0], "order": 2}
+      ]
+    }
   ],
-  "hidden": []
+  "hidden": [{"cell": [36, 9], "prefab": "Prefabs/Inventory/Lightsaber"}]
 }

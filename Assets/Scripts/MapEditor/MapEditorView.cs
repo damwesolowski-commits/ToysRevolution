@@ -184,7 +184,7 @@ public sealed partial class MapEditorView
             tileCache[key] = t;
             if (t == null) missing.Add(key);
         }
-        return ForestStoneTile.Resolve(model != null ? model.Data.world : -1, key, t);
+        return t;
     }
 
     private void OnTile(string layer, Vector2Int c)
@@ -340,6 +340,14 @@ public sealed partial class MapEditorView
                 var c = body.color;
                 body.color = new Color(c.r, c.g, c.b, 0.35f);
             }
+        }
+
+        // most spadający zawalony od początku – obrazek zawalonego mostu
+        var falling = inst.GetComponent<BridgeFalling>();
+        if (falling != null && falling.collapsedAtStart && body != null)
+        {
+            if (falling.brokenSprite != null) body.sprite = falling.brokenSprite;
+            else { var c = body.color; body.color = new Color(c.r, c.g, c.b, 0.35f); }
         }
 
         var brown = inst.GetComponent<BrownButton>();

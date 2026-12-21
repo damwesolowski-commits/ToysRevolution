@@ -14,6 +14,7 @@ GameObject:
   - component: {fileID: 2397433814321585887}
   - component: {fileID: 4310157115335800376}
   - component: {fileID: -4046039404538202083}
+  - component: {fileID: 2025679271}
   m_Layer: 0
   m_Name: MysteryEntrance
   m_TagString: Untagged
@@ -43,7 +44,7 @@ SpriteRenderer:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 6889223336937768747}
-  m_Enabled: 1
+  m_Enabled: 0
   m_CastShadows: 0
   m_ReceiveShadows: 0
   m_DynamicOccludee: 1
@@ -61,7 +62,7 @@ SpriteRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: a97c105638bdf8b4a8650670310a4cd3, type: 2}
+  - {fileID: 2100000, guid: 6a51b90761084160b82ddf89f6583998, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -83,7 +84,7 @@ SpriteRenderer:
   m_SortingLayerID: 1245185347
   m_SortingLayer: 3
   m_SortingOrder: 0
-  m_Sprite: {fileID: 21300000, guid: b57961e77e3ab764db12d5e1f92d45c4, type: 3}
+  m_Sprite: {fileID: 21300000, guid: ff26baa7a62bfc249a7136d0a281033f, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
@@ -217,8 +218,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Teleport_MysteryEntrance
   groupId: 0
-  idleSprite: {fileID: -5545648739266678085, guid: b57961e77e3ab764db12d5e1f92d45c4, type: 3}
-  activeSprite: {fileID: -5545648739266678085, guid: b57961e77e3ab764db12d5e1f92d45c4, type: 3}
+  idleSprite: {fileID: 0}
+  activeSprite: {fileID: 0}
   enterSound: {fileID: 0}
   exitSound: {fileID: 0}
   activationDuration: 10
@@ -234,3 +235,16 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: aa5b22090e4c18a499e1703ba334ebc5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TeleportRegister
+--- !u!114 &2025679271
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6889223336937768747}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: ad94071caa8b4c4eb670465695551e98, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::GreenTeleportVisual
+  exitOnly: 0
+  revealOnDiscovery: 1

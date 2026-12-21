@@ -54,8 +54,8 @@ public class TileCursorController : MonoBehaviour
         // Tworzymy instancję kursora prefab
         if (cursorPrefab != null && groundTilemap != null)
         {
-            _cursorInstance = Instantiate(cursorPrefab, transform.position, Quaternion.identity);
-            _cursorInstance.transform.SetParent(transform); // porusza się razem z obiektem TileCursor
+            _cursorInstance = Instantiate(cursorPrefab, transform);
+            _cursorInstance.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
 
             // dopasowanie rozmiaru do kafla
             var sr = _cursorInstance.GetComponent<SpriteRenderer>();
@@ -132,15 +132,7 @@ public class TileCursorController : MonoBehaviour
 
             if (plane.Raycast(ray, out float distance))
             {
-                Vector3 worldPos = ray.GetPoint(distance);
-                Vector3Int cellPos = groundTilemap.WorldToCell(worldPos);
-                Vector3 cellCenter = groundTilemap.GetCellCenterWorld(cellPos);
-
-                transform.position = new Vector3(
-                    cellCenter.x,
-                    cellCenter.y,
-                    groundTilemap.transform.position.z + zOffset
-                );
+                transform.position = GetCursorCenter(ray.GetPoint(distance));
             }
         }
 
@@ -157,6 +149,15 @@ public class TileCursorController : MonoBehaviour
             if (Mouse.current.rightButton.wasReleasedThisFrame)
                 OnPointerUp(default);
         }
+    }
+
+    private Vector3 GetCursorCenter(Vector3 worldPosition)
+    {
+        // The ground artwork can be shifted independently of the gameplay grid.
+        Grid grid = groundTilemap.layoutGrid;
+        Vector3 center = grid.GetCellCenterWorld(grid.WorldToCell(worldPosition));
+        center.z = groundTilemap.transform.position.z + zOffset;
+        return center;
     }
 
     private void OnPointerDown(InputAction.CallbackContext ctx)

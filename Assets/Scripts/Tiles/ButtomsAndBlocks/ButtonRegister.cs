@@ -21,13 +21,11 @@ public class ButtonRegister : MonoBehaviour
         Vector3Int cellPos = manager.groundTilemap.WorldToCell(worldPos);
         Vector2Int gridPos = new Vector2Int(cellPos.x, cellPos.y);
 
-        // 🧩 Pobierz lub utwórz dane komórki
-        var cellData = manager.gridData.GetCell(gridPos);
-        if (cellData == null)
-        {
-            cellData = new GridData.CellData();
-            manager.gridData.SetCell(gridPos, cellData);
-        }
+        // Odczytaj teren przez TileLogicManager. Tworzenie pustego CellData
+        // ustawia walkable=false i blokuje nowe przyciski poza zapisanym GridData.
+        // Ten odczyt zachowuje również blokady ścian, przeszkód i wody.
+        var cellData = manager.GetCellDataAt(worldPos);
+        if (cellData == null) yield break;
 
         // ✅ Zarejestruj przycisk w komórce
         cellData.hasButton = true;

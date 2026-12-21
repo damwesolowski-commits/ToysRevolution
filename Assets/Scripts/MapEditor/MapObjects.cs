@@ -11,6 +11,7 @@ public enum LinkRole { None, Controller, Target }
 public sealed class MapOption
 {
     public string name;
+    public string icon;      // ikona zamiast napisu (HudUi.Icon), np. strzałka kierunku; name zostaje jako opis
     public object value, value2;
 }
 
@@ -25,6 +26,7 @@ public sealed class MapSetting
     public string field2;                 // wybór zapisujący dwa pola naraz (broń ALBO przybór)
     public float min, max = 99f, step = 1f;
     public string suffix = "";
+    public string note;                   // krótka uwaga pod wierszem w panelu (np. „5 = tyle co jednostka”)
     public object def, def2;              // wartości z prefabu
     public List<MapOption> options;
 }
@@ -61,6 +63,9 @@ public sealed class MapObjectKind
     public string secretComponent;        // przycisk niespodzianka: skrypt z listą zmian kafelków
     public object secretDefault;
     public bool mound;                    // kopiec (zasypana dziura) – można w nim schować przedmiot
+    public MapSetting ballDirection, ballSpeed;   // kula: kierunek i prędkość – rysowane na kuli na mapie
+    public MapSetting[] cycleTimes;              // gejzer / most cykliczny: opóźnienie i dwie fazy – liczby na mapie
+    public bool cycleSafeFirst;                  // most cykliczny: pierwsza faza (widoczny) jest bezpieczna – zielona
     public bool pickup;                   // przedmiot do podniesienia – można go schować
 
     // cele etapu i uwagi
@@ -184,8 +189,8 @@ public static class MapObjects
         else if (arrow != null)
         {
             Group(k, arrow, "yellow", LinkRole.Target);
-            Add(k, Enum(ctx, arrow, "pointingAtStart", "Na początku",
-                "Left", "w lewo", "Right", "w prawo", "Up", "w górę", "Down", "w dół"));
+            Add(k, Arrows(Enum(ctx, arrow, "pointingAtStart", "Na początku",
+                "Left", "w lewo", "Right", "w prawo", "Up", "w górę", "Down", "w dół")));
         }
         else if (tele != null)
         {
@@ -233,7 +238,7 @@ public static class MapObjects
         }
         else if (creature != null)
         {
-            Add(k, Number(ctx, creature, "speedLevel", "Prędkość", false, 1, 10, 1, ""));
+            Add(k, SpeedNote(Number(ctx, creature, "speedLevel", "Prędkość", false, 1, 10, 1, "")));
             var route = creature.routeRoot != null ? creature.routeRoot : root.Find("Route");
             if (route != null && route != root && route.IsChildOf(root))
             {
@@ -257,24 +262,41 @@ public static class MapObjects
         var ball = prefab.GetComponent<RollingBall>();
         if (ball != null)
         {
-            Add(k, Enum(ctx, ball, "startDirection", "Kierunek", "Góra", "w górę", "Dół", "w dół", "Lewo", "w lewo", "Prawo", "w prawo"));
-            Add(k, Number(ctx, ball, "speedLevel", "Prędkość", false, 1, 10, 1, ""));
+            k.ballDirection = Arrows(Enum(ctx, ball, "startDirection", "Kierunek", "Góra", "w górę", "Dół", "w dół", "Lewo", "w lewo", "Prawo", "w prawo"));
+            k.ballSpeed = SpeedNote(Number(ctx, ball, "speedLevel", "Prędkość", false, 1, 10, 1, ""));
+            Add(k, k.ballDirection);
+            Add(k, k.ballSpeed);
         }
+
+        var fallingBridge = prefab.GetComponent<BridgeFalling>();
+        if (fallingBridge != null)
+            Add(k, Bool(ctx, fallingBridge, "collapsedAtStart", "Na początku", "zawalony", "cały"));
 
         var cyclicBridge = prefab.GetComponent<BridgeCyclic>();
         if (cyclicBridge != null)
         {
-            Add(k, Number(ctx, cyclicBridge, "delayTime", "Opóźnienie", true, 0f, 120f, 0.5f, " s"));
-            Add(k, Number(ctx, cyclicBridge, "visibleTime", "Widoczny", true, 0.5f, 120f, 0.5f, " s"));
-            Add(k, Number(ctx, cyclicBridge, "hiddenTime", "Schowany", true, 0.5f, 120f, 0.5f, " s"));
+            var bDelay = Number(ctx, cyclicBridge, "delayTime", "Opóźnienie", true, 0f, 120f, 0.5f, " s");
+            var bShown = Number(ctx, cyclicBridge, "visibleTime", "Widoczny", true, 0.1f, 120f, 0.5f, " s");
+            var bHidden = Number(ctx, cyclicBridge, "hiddenTime", "Schowany", true, 0.1f, 120f, 0.5f, " s");
+            if (bDelay != null) bDelay.note = "Na mapie od góry: opóźnienie (jasna), widoczny (zielona), schowany (czerwona)";
+            k.cycleTimes = new[] { bDelay, bShown, bHidden };
+            k.cycleSafeFirst = true;
+            Add(k, bDelay);
+            Add(k, bShown);
+            Add(k, bHidden);
         }
 
         var deathTile = prefab.GetComponent<CyclicDeathTile>();
         if (deathTile != null)
         {
-            Add(k, Number(ctx, deathTile, "delayTime", "Opóźnienie", true, 0f, 120f, 0.5f, " s"));
-            Add(k, Number(ctx, deathTile, "activeTime", "Zabija", true, 0.5f, 120f, 0.5f, " s"));
-            Add(k, Number(ctx, deathTile, "inactiveTime", "Bezpieczne", true, 0.5f, 120f, 0.5f, " s"));
+            var delay = Number(ctx, deathTile, "delayTime", "Opóźnienie", true, 0f, 120f, 0.5f, " s");
+            var kills = Number(ctx, deathTile, "activeTime", "Zabija", true, 0.1f, 120f, 0.5f, " s");
+            var safe = Number(ctx, deathTile, "inactiveTime", "Bezpieczne", true, 0.1f, 120f, 0.5f, " s");
+            if (delay != null) delay.note = "Na mapie od góry: opóźnienie (jasna), zabija (czerwona), bezpieczne (zielona)";
+            k.cycleTimes = new[] { delay, kills, safe };
+            Add(k, delay);
+            Add(k, kills);
+            Add(k, safe);
         }
 
         var box = prefab.GetComponent<BoxPickup>();
@@ -424,6 +446,37 @@ public static class MapObjects
             s.options.Add(new MapOption { name = shown, value = name });
         }
         return s;
+    }
+
+    /// <summary>
+    /// Prędkość kuli i istoty zabijającej (1–10): poziom 5 to 0,6 s na pole – tyle, ile idzie jednostka
+    /// (GridMover.tilesPerSecond = 1,67 w prefabach żołnierza i towarzyszy). Prośba Damiana z 20.12.2026.
+    /// </summary>
+    private static MapSetting SpeedNote(MapSetting s)
+    {
+        if (s != null) s.note = "5 = prędkość jednostki";
+        return s;
+    }
+
+    /// <summary>Kierunki pokazywane strzałkami zamiast słów (prośba Damiana z 20.12.2026).</summary>
+    private static MapSetting Arrows(MapSetting s)
+    {
+        if (s == null || s.options == null) return s;
+        foreach (var o in s.options) o.icon = ArrowIcon(o.name);
+        return s;
+    }
+
+    /// <summary>Ikona strzałki dla opisu kierunku („w prawo” → arrowR) albo null.</summary>
+    public static string ArrowIcon(string name)
+    {
+        switch (name)
+        {
+            case "w prawo": return "arrowR";
+            case "w lewo": return "arrowL";
+            case "w górę": return "arrowU";
+            case "w dół": return "arrowD";
+        }
+        return null;
     }
 
     /// <summary>Wybór broni (pole z WeaponConfig); pierwsza pozycja = brak.</summary>
@@ -577,6 +630,12 @@ public static class MapObjects
     // ------------------------------------------------------------------
     //  Kafelki, które da się rozbić (skały) – pod nimi można schować przedmiot
     // ------------------------------------------------------------------
+
+    /// <summary>
+    /// Czyta listy rozbijalnych kafelków od nowa przy następnym IsBreakable – po zmianie listy (np. dopisanie kafelka
+    /// w Unity) edytor nie musi być uruchamiany ponownie.
+    /// </summary>
+    public static void RefreshBreakable() { breakable = null; }
 
     public static bool IsBreakable(string tileKey)
     {

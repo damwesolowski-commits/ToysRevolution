@@ -18,6 +18,46 @@ MonoBehaviour:
     swings: 2
     damagedStages: []
     destroysTool: 0
+  - label: Mala skala 1
+    tile: {fileID: 11400000, guid: 35aa2247e54b435d86de6cebe04b02ed, type: 2}
+    swings: 2
+    damagedStages: []
+    destroysTool: 0
+  - label: Mala skala 2
+    tile: {fileID: 11400000, guid: d7989236a7884275bf219c29779a4708, type: 2}
+    swings: 2
+    damagedStages: []
+    destroysTool: 0
+  - label: Mala skala 3
+    tile: {fileID: 11400000, guid: 66932932770c4134b6ee20c06b6e70ea, type: 2}
+    swings: 2
+    damagedStages: []
+    destroysTool: 0
+  - label: Mala skala 4
+    tile: {fileID: 11400000, guid: 1cdb7156e39448d89b08a816f5d09608, type: 2}
+    swings: 2
+    damagedStages: []
+    destroysTool: 0
+  - label: Mala skala 5
+    tile: {fileID: 11400000, guid: a33c8c808ce94631abaa9f25789d806e, type: 2}
+    swings: 2
+    damagedStages: []
+    destroysTool: 0
+  - label: Mala skala 6
+    tile: {fileID: 11400000, guid: 6171628c0c93468484d8604c61fd3ebc, type: 2}
+    swings: 2
+    damagedStages: []
+    destroysTool: 0
+  - label: Mala skala 7
+    tile: {fileID: 11400000, guid: a009e82f709e4b5c84f363a914a0d3ec, type: 2}
+    swings: 2
+    damagedStages: []
+    destroysTool: 0
+  - label: Mala skala 8
+    tile: {fileID: 11400000, guid: a01a1b4f322b41bcbee904a5c3314177, type: 2}
+    swings: 2
+    damagedStages: []
+    destroysTool: 0
   - label: Beton
     tile: {fileID: 11400000, guid: 9a64ef6caff62964aa47a1e23250fe2d, type: 2}
     swings: 3

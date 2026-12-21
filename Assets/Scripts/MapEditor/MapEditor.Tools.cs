@@ -100,6 +100,11 @@ public sealed partial class MapEditor
         }
         if (Input.GetMouseButtonDown(1))
         {
+            if (hot != null)
+            {
+                if (hot.enabled && hot.rightClick != null) hot.rightClick();
+                return;
+            }
             if (overMap) BeginMapStroke(1, mouse);
             return;
         }
@@ -159,7 +164,13 @@ public sealed partial class MapEditor
 
         // nic nie jest wybrane z palety: zaznaczanie i przesuwanie obiektów
         var objs = model.ObjectsAt(cell);
-        if (objs.Count == 0) { Select(null); return; }
+        if (objs.Count == 0)
+        {
+            // pole bez obiektów: skała, beton, mur, strzałka – zaznaczany kafelek z ustawieniami (MapEditor.TileSelect.cs)
+            if (TrySelectTile(cell)) return;
+            Select(null);
+            return;
+        }
         pressedOnSelected = selected != null && objs.Contains(selected);
         if (!pressedOnSelected) Select(objs[objs.Count - 1]);
         stroke = Stroke.Move;
@@ -384,7 +395,11 @@ public sealed partial class MapEditor
             bool keep = e.terrain != null && !e.terrain.overlay && e.terrain.Contains(model.GetTile(e.layer, c));
             // droga malowana przez schody: schody zostają (ich tło samo dopasuje się do drogi)
             if (e.terrain != null && !e.terrain.overlay && MapTerrains.IsStairMiddle(model.GetTile(e.layer, c))) keep = true;
-            if (!keep) model.SetTile(e.layer, c, e.key);
+            if (!keep)
+            {
+                string key = ForestStoneTile.PlacementKey(model.Data.world, e.key, model.GetTile(e.layer, c), catalog);
+                model.SetTile(e.layer, c, key);
+            }
             if (e.clears != null)
                 foreach (string layer in e.clears)
                 {
@@ -404,6 +419,7 @@ public sealed partial class MapEditor
             return;
         }
 
+        if (!TeleChainMayPlace(e)) return;   // jedna część teleportu na jedno kliknięcie
         var objs = model.ObjectsAt(c);
         for (int i = 0; i < objs.Count; i++)
             if (objs[i].prefab == e.key) return;   // ten sam element już tu stoi
@@ -415,7 +431,10 @@ public sealed partial class MapEditor
             if (o == selected) selected = null;
             model.RemoveObject(o);
         }
-        InitPlaced(model.AddObject(e.key, MapElements.FileName(e.key), e.parent, MapModel.CellCenter(c)));
+        var placed = model.AddObject(e.key, MapElements.FileName(e.key), e.parent, MapModel.CellCenter(c));
+        InitPlaced(placed);
+        TeleChainPlaced(placed, e);
+        NoteAfterPlace(placed);
         FixHidden(c);
     }
 
@@ -537,6 +556,8 @@ public sealed partial class MapEditor
         EndStroke(false);
         CommitTyping();
         held = e;
+        autoLink = null;   // „Dodaj klocek” przy przycisku działa tylko dla elementu, który ustawił
+        StartTeleChain(e); // teleporty stawiane parami (MapEditor.TeleportChain.cs)
         if (e != null)
         {
             // w trybie zmian przycisku niespodzianki kafelek z palety wybiera się przy zaznaczonym przycisku
@@ -553,8 +574,9 @@ public sealed partial class MapEditor
 
     private void Select(StageObject o)
     {
-        if (selected == o) return;
+        if (selected == o && !tileSelected) return;
         CommitTyping();
+        tileSelected = false;
         selected = o;
         mode = Mode.None;
         dragPoint = -1;
@@ -571,7 +593,7 @@ public sealed partial class MapEditor
 
     private void DeleteSelected()
     {
-        if (selected == null) return;
+        if (selected == null) { DeleteSelectedTile(); return; }
         EndStroke(false);
         CancelTyping();
         var o = selected;
@@ -592,6 +614,7 @@ public sealed partial class MapEditor
         if (held != null) { Hold(null); return; }
         if (mode != Mode.None) { ExitMode(); return; }
         if (selected != null) Select(null);
+        else if (tileSelected) ClearTileSelection();
     }
 
     // ------------------------------------------------------------------
@@ -646,6 +669,8 @@ public sealed partial class MapEditor
             what = MapElements.NameOf(top.prefab);
             var kind = MapObjects.Of(top);
             if (kind.family != null) what += " · grupa " + MapObjects.GroupOf(top, kind);
+            string cycle = CycleHover(top, kind);
+            if (cycle != null) what += " · " + cycle;
             if (objs.Count > 1) what += " i jeszcze " + (objs.Count - 1);
         }
         else

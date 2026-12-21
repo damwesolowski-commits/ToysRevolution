@@ -17,7 +17,13 @@ public class Teleport_OneTime_Exit : TeleportBase
     // Nie można aktywować tego teleportu poprzez wejście
     protected override bool CanTeleportFromThis() => false;
 
-    // Wyjście NIE znika po użyciu — tylko Entry znika
+    protected override void PrepareArrivalVisual(float secondsUntilArrival)
+    {
+        if (TryGetComponent<GreenTeleportVisual>(out var visual))
+            visual.PrepareArrival(secondsUntilArrival);
+    }
+
+    // The exit remains available while its vortex is hidden.
     protected override bool IsOneTime() => false;
 
 #if UNITY_EDITOR

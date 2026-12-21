@@ -15,6 +15,10 @@ public class BridgeFalling : MonoBehaviour, IUndoAware
     [Header("Wygląd po zawaleniu")]
     public Sprite brokenSprite; // sprite zawalonego mostu, ustawiany w prefabie
 
+    [Header("Stan na początku etapu")]
+    [Tooltip("Most zawalony od startu etapu – do odbudowy przez Budowniczego (ustawiane w edytorze map: „Na początku: zawalony”).")]
+    public bool collapsedAtStart = false;
+
 
     private bool isTriggered = false;
     private bool isCollapsed = false;
@@ -85,6 +89,9 @@ public class BridgeFalling : MonoBehaviour, IUndoAware
 
         // 🔹 Zneutralizuj wodę pod prefabem mostu (dla pathfindingu i logiki)
         tileLogic.SetTileNeutralized(transform.position, true);
+
+        // 🔹 Most zawalony od początku etapu: od razu stan po zawaleniu, bez animacji i dźwięku
+        if (collapsedAtStart && !isCollapsed) CollapseAtStart();
 
         //Debug.Log($"🌉 Most dodany do GridData i zarejestrowany jako przechodni ({transform.position})");
     }
@@ -236,6 +243,37 @@ public class BridgeFalling : MonoBehaviour, IUndoAware
     }
 
     /// <summary>
+    /// Stan „zawalony” od startu etapu (collapsedAtStart): pole znowu zabija, a most czeka na odbudowę Budowniczego.
+    /// Bez animacji (animator wyłączony, żeby nie przykrył obrazka zawalonego mostu – Rebuild włącza go z powrotem).
+    /// </summary>
+    private void CollapseAtStart()
+    {
+        isCollapsed = true;
+        isTriggered = true;
+        timer = 0f;
+        tileLogic.SetTileNeutralized(transform.position, false);
+        if (animator != null) animator.enabled = false;
+
+        var sr = GetComponent<SpriteRenderer>();
+        var col = GetComponent<BoxCollider2D>();
+        if (col) col.enabled = false;
+        if (sr != null)
+        {
+            if (brokenSprite != null) { sr.enabled = true; sr.sprite = brokenSprite; }
+            else sr.enabled = false;
+        }
+
+        var cell = tileLogic.GetCellDataAt(transform.position);
+        if (cell != null)
+        {
+            cell.isDeadly = true;
+            cell.isBridge = false;
+        }
+        if (GraphPenaltySetter.Instance != null)
+            GraphPenaltySetter.Instance.RefreshPenaltyAtPosition(transform.position);
+    }
+
+    /// <summary>
     /// Odbudowa mostu przez Budowniczego: most znowu jest cały, neutralizuje pole pod sobą
     /// i zawali się ponownie po wejściu jednostki.
     /// </summary>
@@ -258,6 +296,7 @@ public class BridgeFalling : MonoBehaviour, IUndoAware
 
         if (animator != null)
         {
+            animator.enabled = true;   // wyłączony przy moście zawalonym od startu
             animator.Rebind();
             animator.Update(0f);
         }

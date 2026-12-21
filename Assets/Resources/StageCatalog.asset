@@ -325,14 +325,6 @@ MonoBehaviour:
     guid: 2745739e0cb27334d9f3cdf71afa7e04
     localId: 7742755136460065183
     asset: {fileID: 7742755136460065183, guid: 2745739e0cb27334d9f3cdf71afa7e04, type: 3}
-  - key: Prefabs/Decorations/Forest_Tree_Forked
-    guid: 8b1bd141aca34004a19f262eea417b80
-    localId: 7742755136460065183
-    asset: {fileID: 7742755136460065183, guid: 8b1bd141aca34004a19f262eea417b80, type: 3}
-  - key: Prefabs/Decorations/Forest_Tree_Leaning
-    guid: 908e62ed98484af0b3b0ef80a2cfed86
-    localId: 7742755136460065183
-    asset: {fileID: 7742755136460065183, guid: 908e62ed98484af0b3b0ef80a2cfed86, type: 3}
   - key: Prefabs/Decorations/Forest_Tree_Spruce
     guid: a23d9f18c117477088f94a6be120c49d
     localId: 7742755136460065183
@@ -633,6 +625,38 @@ MonoBehaviour:
     guid: 8fa05e5e377c473e8ad0f7e3b6ae4d1b
     localId: 11400000
     asset: {fileID: 11400000, guid: 8fa05e5e377c473e8ad0f7e3b6ae4d1b, type: 2}
+  - key: Resources/Forest_Stone_Small_01
+    guid: 35aa2247e54b435d86de6cebe04b02ed
+    localId: 11400000
+    asset: {fileID: 11400000, guid: 35aa2247e54b435d86de6cebe04b02ed, type: 2}
+  - key: Resources/Forest_Stone_Small_02
+    guid: d7989236a7884275bf219c29779a4708
+    localId: 11400000
+    asset: {fileID: 11400000, guid: d7989236a7884275bf219c29779a4708, type: 2}
+  - key: Resources/Forest_Stone_Small_03
+    guid: 66932932770c4134b6ee20c06b6e70ea
+    localId: 11400000
+    asset: {fileID: 11400000, guid: 66932932770c4134b6ee20c06b6e70ea, type: 2}
+  - key: Resources/Forest_Stone_Small_04
+    guid: 1cdb7156e39448d89b08a816f5d09608
+    localId: 11400000
+    asset: {fileID: 11400000, guid: 1cdb7156e39448d89b08a816f5d09608, type: 2}
+  - key: Resources/Forest_Stone_Small_05
+    guid: a33c8c808ce94631abaa9f25789d806e
+    localId: 11400000
+    asset: {fileID: 11400000, guid: a33c8c808ce94631abaa9f25789d806e, type: 2}
+  - key: Resources/Forest_Stone_Small_06
+    guid: 6171628c0c93468484d8604c61fd3ebc
+    localId: 11400000
+    asset: {fileID: 11400000, guid: 6171628c0c93468484d8604c61fd3ebc, type: 2}
+  - key: Resources/Forest_Stone_Small_07
+    guid: a009e82f709e4b5c84f363a914a0d3ec
+    localId: 11400000
+    asset: {fileID: 11400000, guid: a009e82f709e4b5c84f363a914a0d3ec, type: 2}
+  - key: Resources/Forest_Stone_Small_08
+    guid: a01a1b4f322b41bcbee904a5c3314177
+    localId: 11400000
+    asset: {fileID: 11400000, guid: a01a1b4f322b41bcbee904a5c3314177, type: 2}
   - key: Scripts/Inventory/Items/Chocolate
     guid: c6c54b1d4f2743089c30b516ad1685da
     localId: 11400000

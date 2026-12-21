@@ -14,6 +14,7 @@ GameObject:
   - component: {fileID: 939918160149608646}
   - component: {fileID: 672237583087735392}
   - component: {fileID: -4119139662661438941}
+  - component: {fileID: 2026155201}
   m_Layer: 0
   m_Name: BlueButton_EnterAndStay_Sprite
   m_TagString: Untagged
@@ -61,7 +62,7 @@ SpriteRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: a97c105638bdf8b4a8650670310a4cd3, type: 2}
+  - {fileID: 2100000, guid: ec74ccd2c4034fa985f2c1e054615da6, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -83,7 +84,7 @@ SpriteRenderer:
   m_SortingLayerID: 1245185347
   m_SortingLayer: 3
   m_SortingOrder: 0
-  m_Sprite: {fileID: 21300000, guid: e6dcf36a66a3b354db75fca2d1893cd9, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 2b575aa9349ff994798e7555cab25eca, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
@@ -204,8 +205,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BlueButton_EnterAndStay
   groupId: 0
-  idleSprite: {fileID: 21300000, guid: e6dcf36a66a3b354db75fca2d1893cd9, type: 3}
-  pressedSprite: {fileID: 21300000, guid: c2dc19a6bd2903a46844e537b0df7c51, type: 3}
+  idleSprite: {fileID: 21300000, guid: 2b575aa9349ff994798e7555cab25eca, type: 3}
+  pressedSprite: {fileID: 21300000, guid: c92695511ba4cbd478f7aeb61e97ebb1, type: 3}
   pressSound: {fileID: 0}
   releaseSound: {fileID: 0}
 --- !u!114 &672237583087735392
@@ -233,3 +234,17 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AutoSnapToGrid
   gridSize: 1
+--- !u!114 &2026155201
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8520725744835571983}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: f4f09d7eaa614baebe900a1fb27da6ef, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::GreenButtonMotion
+  transitionMaterial: {fileID: 2100000, guid: ec74ccd2c4034fa985f2c1e054615da6, type: 2}
+  pressSeconds: 0.14
+  releaseSeconds: 0.22

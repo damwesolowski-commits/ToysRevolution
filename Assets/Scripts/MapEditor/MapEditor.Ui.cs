@@ -28,6 +28,7 @@ public sealed partial class MapEditor
     {
         public RectTransform rt, clip;   // clip: obszar, poza którym element jest ucięty (lista przewijana)
         public Action click;
+        public Action rightClick;        // PPM na przycisku (np. poprzedni wariant kafelka); null = PPM nic nie robi
         public Image bg, outer, icon;
         public Text label;
         public Color normal, hover;

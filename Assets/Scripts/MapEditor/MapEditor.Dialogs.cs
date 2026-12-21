@@ -22,6 +22,7 @@ public sealed partial class MapEditor
         public string text, hint;
         public Action action;
         public int check;        // pole wyboru przed napisem: 0 = brak, 1 = puste, 2 = zaznaczone
+        public string icon;      // ikona na początku wiersza (np. strzałka kierunku)
         public bool keepOpen;    // klik nie zamyka listy (wybór kilku pozycji)
     }
 
@@ -54,7 +55,12 @@ public sealed partial class MapEditor
             var row = HudUi.RoundBox("Row", box.transform, on ? HudUi.Ink : Color.clear, 8);
             HudUi.Place(row, 6f, 6f + i * rowH, w - 12f, rowH - 2f);
             var t = HudUi.Label("Text", row.transform, it.text, 16, on ? HudUi.Cream : HudUi.Ink);
-            HudUi.Stretch(t.rectTransform, it.check != 0 ? 44f : 12f, 0f, 12f, 0f);
+            HudUi.Stretch(t.rectTransform, it.check != 0 || it.icon != null ? 44f : 12f, 0f, 12f, 0f);
+            if (it.icon != null)
+            {
+                var ic = HudUi.Img("Icon", row.transform, HudUi.Icon(it.icon, 2.8f), on ? HudUi.Cream : HudUi.Ink);
+                HudUi.Place(ic, 12f, (rowH - 2f - 24f) / 2f, 24f, 24f);
+            }
             if (it.check != 0)
             {
                 Image boxFill;
