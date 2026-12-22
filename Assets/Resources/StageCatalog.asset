@@ -773,6 +773,22 @@ MonoBehaviour:
     guid: 3ad6fc3153a196d4b971620ef4e6c9b4
     localId: 11400000
     asset: {fileID: 11400000, guid: 3ad6fc3153a196d4b971620ef4e6c9b4, type: 2}
+  - key: Tiles/Bridge/Forest_Bridge_WoodenApproach_SideDown
+    guid: a37ea16cd5955d13a905350e49cf92a7
+    localId: 11400000
+    asset: {fileID: 11400000, guid: a37ea16cd5955d13a905350e49cf92a7, type: 2}
+  - key: Tiles/Bridge/Forest_Bridge_WoodenApproach_SideLeft
+    guid: d0488faa7d14581fba6dddbda6e23f7b
+    localId: 11400000
+    asset: {fileID: 11400000, guid: d0488faa7d14581fba6dddbda6e23f7b, type: 2}
+  - key: Tiles/Bridge/Forest_Bridge_WoodenApproach_SideRight
+    guid: cc27abf998a65febbcb20af6f9d91a0a
+    localId: 11400000
+    asset: {fileID: 11400000, guid: cc27abf998a65febbcb20af6f9d91a0a, type: 2}
+  - key: Tiles/Bridge/Forest_Bridge_WoodenApproach_SideUp
+    guid: b983d6b5fdbd5d6a810743152f191dcb
+    localId: 11400000
+    asset: {fileID: 11400000, guid: b983d6b5fdbd5d6a810743152f191dcb, type: 2}
   - key: "Tiles/Ground/AA pro\u0301ba 128"
     guid: ace43ccc15824604d8053597b4b9149f
     localId: 11400000

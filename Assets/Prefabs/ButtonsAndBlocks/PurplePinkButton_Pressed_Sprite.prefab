@@ -13,6 +13,7 @@ GameObject:
   - component: {fileID: 8613803127525409825}
   - component: {fileID: -1073618249160420016}
   - component: {fileID: -5193017860999232254}
+  - component: {fileID: 2026155201}
   m_Layer: 0
   m_Name: PurplePinkButton_Pressed_Sprite
   m_TagString: Untagged
@@ -135,3 +136,17 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AutoSnapToGrid
   gridSize: 1
+--- !u!114 &2026155201
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2268971357207207501}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: f4f09d7eaa614baebe900a1fb27da6ef, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::GreenButtonMotion
+  transitionMaterial: {fileID: 2100000, guid: 30df90b4102445aeaef318a2469e7e17, type: 2}
+  pressSeconds: 0.14
+  releaseSeconds: 0.22

@@ -44,6 +44,8 @@ public class ItemButton : ButtonBase
     [Header("Dźwięk właściwego wciśnięcia (zielony)")]
     public AudioClip clickSound;
 
+    [UndoIgnore] private GreenButtonMotion motion;
+
     private bool isClicked;     // teraz wciśnięty właściwym przedmiotem (zielony)
     private bool effectDone;    // efekt grupy uruchomiony – przycisk zostaje zielony na stałe
 
@@ -64,6 +66,7 @@ public class ItemButton : ButtonBase
     protected override void Awake()
     {
         base.Awake();
+        motion = GetComponent<GreenButtonMotion>();
         suppressRelease = true;   // wygląd i puszczanie przycisku prowadzi ten skrypt, nie ButtonBase
         if (requiredWeapon == null && requiredItem == null)
             Debug.LogWarning("[ItemButton] " + name + ": nie ustawiono wymaganego przedmiotu – przycisku nie da się wcisnąć właściwie.", this);
@@ -80,7 +83,7 @@ public class ItemButton : ButtonBase
     private void LateUpdate()
     {
         UpdateState();
-        UpdateIconPose();
+        if (motion == null || !motion.isActiveAndEnabled) UpdateIconPose();
     }
 
     /// <summary>Wylicza stan przycisku z jednostek, które na nim stoją, i ustawia wygląd.</summary>
@@ -220,7 +223,15 @@ public class ItemButton : ButtonBase
         if (iconRenderer == null) return;
         bool down = spriteRenderer != null && spriteRenderer.sprite != null &&
                     (spriteRenderer.sprite == pressedSprite || spriteRenderer.sprite == pressedWrongSprite);
-        Vector2 o = down ? iconPressedOffset : iconOffset;
+        SetIconDepth(down ? 1f : 0f);
+    }
+
+    internal void RestoreIconDepth() => UpdateIconPose();
+
+    internal void SetIconDepth(float depth)
+    {
+        if (iconRenderer == null) return;
+        Vector2 o = Vector2.Lerp(iconOffset, iconPressedOffset, depth);
         var t = iconRenderer.transform;
         var want = new Vector3(o.x, o.y, t.localPosition.z);
         if (t.localPosition != want) t.localPosition = want;

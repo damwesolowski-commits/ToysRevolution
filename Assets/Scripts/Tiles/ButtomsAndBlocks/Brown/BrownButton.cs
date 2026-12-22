@@ -22,13 +22,15 @@ public class BrownButton : ButtonBase
     protected override void Awake()
     {
         base.Awake();
-        remainingClicks = maxClicks;
+        remainingClicks = Mathf.Max(0, maxClicks);
+        isLocked = remainingClicks == 0;
+        suppressRelease = isLocked;
 
         if (blockRegistry == null)
             blockRegistry = FindObjectOfType<BrownBlockRegistry>();
 
         UpdateSprites();
-        SetPressedVisuals(false); // startowo idle
+        SetPressedVisuals(isLocked);
     }
 
     protected override void OnPressed(GameObject unit)
@@ -57,6 +59,7 @@ public class BrownButton : ButtonBase
         if (remainingClicks <= 0)
         {
             isLocked = true;
+            suppressRelease = true;
             UpdateSprites();
             SetPressedVisuals(true);   // zostaje wciśnięty: Pressed 0
             return;

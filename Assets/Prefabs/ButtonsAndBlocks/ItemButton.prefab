@@ -14,6 +14,7 @@ GameObject:
   - component: {fileID: 7731309172798850070}
   - component: {fileID: 111559242684147688}
   - component: {fileID: 8495215314386415183}
+  - component: {fileID: 8177789507293116480}
   m_Layer: 0
   m_Name: ItemButton
   m_TagString: Untagged
@@ -229,7 +230,7 @@ MonoBehaviour:
   iconRenderer: {fileID: 3316292092538853716}
   iconSize: 0.55
   iconOffset: {x: 0, y: 0.05}
-  iconPressedOffset: {x: 0, y: -0.02}
+  iconPressedOffset: {x: 0, y: 0.012}
   iconClickedBrightness: 0.6
   clickSound: {fileID: 0}
 --- !u!114 &8495215314386415183
@@ -335,3 +336,20 @@ SpriteRenderer:
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
+--- !u!114 &8177789507293116480
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 209108128088570019}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: f4f09d7eaa614baebe900a1fb27da6ef, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::GreenButtonMotion
+  transitionMaterial: {fileID: 2100000, guid: 30df90b4102445aeaef318a2469e7e17, type: 2}
+  pressSeconds: 0.14
+  releaseSeconds: 0.22
+  renderDepthWhenSettled: 1
+  movingLabel: {fileID: 0}
+  labelPressedOffset: {x: 0, y: 0, z: 0}

@@ -14,6 +14,7 @@ GameObject:
   - component: {fileID: 7423869733451051968}
   - component: {fileID: 3235712086286666891}
   - component: {fileID: 6686371836802288624}
+  - component: {fileID: 2026155201}
   m_Layer: 0
   m_Name: GrayButton
   m_TagString: Untagged
@@ -83,7 +84,7 @@ SpriteRenderer:
   m_SortingLayerID: 1245185347
   m_SortingLayer: 3
   m_SortingOrder: 0
-  m_Sprite: {fileID: 21300000, guid: 7d21cc91b3f4c2b42aa994ca445c1307, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 187c0aec4ecc487e9ace681f322b2317, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
@@ -204,23 +205,23 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MultiPlayerButton
   groupId: 0
-  idleSprite: {fileID: 21300000, guid: 7d21cc91b3f4c2b42aa994ca445c1307, type: 3}
-  pressedSprite: {fileID: 21300000, guid: 7fd50bb8ba94f984fadbcbec67297bbf, type: 3}
+  idleSprite: {fileID: 21300000, guid: 187c0aec4ecc487e9ace681f322b2317, type: 3}
+  pressedSprite: {fileID: 21300000, guid: 520538b46b614dc0949c3abb8d0a3741, type: 3}
   pressSound: {fileID: 0}
   releaseSound: {fileID: 0}
   requiredPlayers: 2
   multiIdleSprites:
-  - {fileID: 21300000, guid: 7d21cc91b3f4c2b42aa994ca445c1307, type: 3}
-  - {fileID: 21300000, guid: 0ef7e16385613004daf5d5e41534fd3c, type: 3}
-  - {fileID: 21300000, guid: 05736b75dec8cd343955a66727ffc3a6, type: 3}
-  - {fileID: 21300000, guid: 99c354daa16134d48b505542c92a470e, type: 3}
-  - {fileID: 21300000, guid: 9c1e94e02799b504491c9007142a6824, type: 3}
+  - {fileID: 21300000, guid: 187c0aec4ecc487e9ace681f322b2317, type: 3}
+  - {fileID: 21300000, guid: da82beefba8b4e3d939501f813947c69, type: 3}
+  - {fileID: 21300000, guid: e54463700f33462997d1fc32b2f93d21, type: 3}
+  - {fileID: 21300000, guid: e033ba1fd26046bf93709c50ce830948, type: 3}
+  - {fileID: 21300000, guid: 4a15fa621d2940afb1a88344f6ea9d74, type: 3}
   multiPressedSprites:
-  - {fileID: 21300000, guid: 7fd50bb8ba94f984fadbcbec67297bbf, type: 3}
-  - {fileID: 21300000, guid: 1f14632b4dedd794782d16015a32aa45, type: 3}
-  - {fileID: 21300000, guid: f3268a09476f99749b91f99481f4b64d, type: 3}
-  - {fileID: 21300000, guid: c3d48797275207a48b28806d674cf9fc, type: 3}
-  - {fileID: 21300000, guid: 16a61f832330ab442972f214b4b513cf, type: 3}
+  - {fileID: 21300000, guid: 520538b46b614dc0949c3abb8d0a3741, type: 3}
+  - {fileID: 21300000, guid: ec472e65d28546f294d80b1a5a66b421, type: 3}
+  - {fileID: 21300000, guid: 076935e873be46c2a180f4add0a6bb0d, type: 3}
+  - {fileID: 21300000, guid: abb52c8dcb204db1a53162a9a9c311a5, type: 3}
+  - {fileID: 21300000, guid: 18b167083199463db29691cb346643f0, type: 3}
 --- !u!114 &3235712086286666891
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -246,3 +247,17 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AutoSnapToGrid
   gridSize: 1
+--- !u!114 &2026155201
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8247620996973947797}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: f4f09d7eaa614baebe900a1fb27da6ef, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::GreenButtonMotion
+  transitionMaterial: {fileID: 2100000, guid: 30df90b4102445aeaef318a2469e7e17, type: 2}
+  pressSeconds: 0.14
+  releaseSeconds: 0.22

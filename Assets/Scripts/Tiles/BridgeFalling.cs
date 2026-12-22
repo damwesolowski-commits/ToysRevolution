@@ -20,6 +20,14 @@ public class BridgeFalling : MonoBehaviour, IUndoAware
     public bool collapsedAtStart = false;
 
 
+    [SerializeField] private Sprite[] warningFrames;
+    [SerializeField] private Sprite[] collapseFrames;
+    private const float WarningFramesPerSecond = 48f;
+    private const float WarningSeconds = 0.56f;
+    private const float CollapseAnimationSeconds = 0.73f;
+    private float collapseProgress = 1f;
+    [UndoIgnore] private SpriteRenderer bridgeRenderer;
+
     private bool isTriggered = false;
     private bool isCollapsed = false;
     private float timer = 0f;
@@ -56,8 +64,8 @@ public class BridgeFalling : MonoBehaviour, IUndoAware
         Vector3Int bridgeCell = tileLogic.groundTilemap.WorldToCell(transform.position);
         Vector2Int gridPos = (Vector2Int)bridgeCell;
 
-        var srStart = GetComponent<SpriteRenderer>();
-        if (srStart != null) originalSprite = srStart.sprite;
+        bridgeRenderer = GetComponent<SpriteRenderer>();
+        if (bridgeRenderer != null) originalSprite = bridgeRenderer.sprite;
         registeredCell = gridPos;
         Registry[gridPos] = this;
 
@@ -101,6 +109,8 @@ public class BridgeFalling : MonoBehaviour, IUndoAware
 
     public void OnUndoRestored()
     {
+        if (isCollapsed) DrawCollapseFrame();
+        else if (isTriggered) DrawWarningFrame();
         if (animator == null) return;
         animator.Rebind();
         animator.Update(0f);
@@ -111,7 +121,15 @@ public class BridgeFalling : MonoBehaviour, IUndoAware
     void Update()
     {
         if (GameHistory.IsPaused) return;   // gra stoi po cofnięciu
-        if (isCollapsed) return;
+        if (isCollapsed)
+        {
+            if (collapseProgress < 1f)
+            {
+                collapseProgress = Mathf.MoveTowards(collapseProgress, 1f, Time.deltaTime / CollapseAnimationSeconds);
+                DrawCollapseFrame();
+            }
+            return;
+        }
 
         // 🔍 Sprawdź, czy na moście stoi jednostka lub kula
         if (!isTriggered && IsSomethingOnBridge())
@@ -124,7 +142,36 @@ public class BridgeFalling : MonoBehaviour, IUndoAware
             timer -= Time.deltaTime;
             if (timer <= 0f)
                 Collapse();
+            else
+                DrawWarningFrame();
         }
+    }
+
+    private void DrawWarningFrame()
+    {
+        if (bridgeRenderer == null || warningFrames == null || warningFrames.Length == 0) return;
+        float warningDuration = Mathf.Min(WarningSeconds, Mathf.Max(0f, collapseDelay) * 0.4f);
+        if (warningDuration <= 0f || timer > warningDuration)
+        {
+            if (originalSprite != null && bridgeRenderer.sprite != originalSprite)
+                bridgeRenderer.sprite = originalSprite;
+            return;
+        }
+
+        float elapsed = warningDuration - timer;
+        int index = Mathf.FloorToInt(elapsed * WarningFramesPerSecond) % warningFrames.Length;
+        Sprite frame = warningFrames[index];
+        if (frame != null) bridgeRenderer.sprite = frame;
+    }
+
+    private void DrawCollapseFrame()
+    {
+        if (bridgeRenderer == null || collapseFrames == null || collapseFrames.Length == 0) return;
+        int index = Mathf.RoundToInt(collapseProgress * (collapseFrames.Length - 1));
+        Sprite frame = collapseFrames[index];
+        if (frame == null) return;
+        bridgeRenderer.enabled = true;
+        bridgeRenderer.sprite = frame;
     }
 
     private bool IsSomethingOnBridge()
@@ -171,6 +218,7 @@ public class BridgeFalling : MonoBehaviour, IUndoAware
     {
         isTriggered = true;
         timer = collapseDelay;
+        DrawWarningFrame();
 
         if (animator != null)
             animator.SetTrigger("StartCollapse");
@@ -239,6 +287,11 @@ public class BridgeFalling : MonoBehaviour, IUndoAware
             sr.enabled = true;
             sr.sprite = brokenSprite;
         }
+        if (collapseFrames != null && collapseFrames.Length > 0)
+        {
+            collapseProgress = 0f;
+            DrawCollapseFrame();
+        }
         //Debug.Log($"💥 Most {name} zawalił się!");
     }
 
@@ -251,6 +304,7 @@ public class BridgeFalling : MonoBehaviour, IUndoAware
         isCollapsed = true;
         isTriggered = true;
         timer = 0f;
+        collapseProgress = 1f;
         tileLogic.SetTileNeutralized(transform.position, false);
         if (animator != null) animator.enabled = false;
 
@@ -284,6 +338,7 @@ public class BridgeFalling : MonoBehaviour, IUndoAware
         isCollapsed = false;
         isTriggered = false;
         timer = 0f;
+        collapseProgress = 1f;
 
         var sr = GetComponent<SpriteRenderer>();
         var col = GetComponent<BoxCollider2D>();

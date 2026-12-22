@@ -1,5 +1,6 @@
 using UnityEngine;
 
+[DefaultExecutionOrder(10)]
 [DisallowMultipleComponent]
 [RequireComponent(typeof(SpriteRenderer))]
 public sealed class GreenButtonMotion : MonoBehaviour, IUndoAware
@@ -13,18 +14,27 @@ public sealed class GreenButtonMotion : MonoBehaviour, IUndoAware
     [SerializeField, Min(0.01f)] private float pressSeconds = 0.14f;
     [SerializeField, Min(0.01f)] private float releaseSeconds = 0.22f;
 
+    [SerializeField] private bool renderDepthWhenSettled;
+    [SerializeField] private Transform movingLabel;
+    [SerializeField] private Vector3 labelPressedOffset;
+
+    [UndoIgnore] private Vector3 labelRestPosition;
     [UndoIgnore] private ButtonBase button;
     [UndoIgnore] private SpriteRenderer image;
     [UndoIgnore] private Material originalMaterial;
     [UndoIgnore] private MaterialPropertyBlock properties;
+    [UndoIgnore] private ItemButton itemButton;
+    [UndoIgnore] private Sprite lastItemPressedSprite;
     private float position;
 
     private void Awake()
     {
         button = GetComponent<ButtonBase>();
+        itemButton = button as ItemButton;
         image = GetComponent<SpriteRenderer>();
         originalMaterial = image.sharedMaterial;
         properties = new MaterialPropertyBlock();
+        if (movingLabel != null) labelRestPosition = movingLabel.localPosition;
     }
 
     private void Start()
@@ -33,7 +43,8 @@ public sealed class GreenButtonMotion : MonoBehaviour, IUndoAware
         Draw();
     }
 
-    private bool IsPressed => button != null && button.pressedSprite != null && image.sprite == button.pressedSprite;
+    private bool IsPressed => button != null && image.sprite != null &&
+        (image.sprite == button.pressedSprite || (itemButton != null && image.sprite == itemButton.pressedWrongSprite));
 
     private void LateUpdate()
     {
@@ -50,9 +61,18 @@ public sealed class GreenButtonMotion : MonoBehaviour, IUndoAware
     {
         if (image == null || button == null) return;
 
+        float depth = Mathf.SmoothStep(0f, 1f, position);
+        if (movingLabel != null) movingLabel.localPosition = labelRestPosition + labelPressedOffset * depth;
+
         bool pressed = IsPressed;
+        if (itemButton != null)
+        {
+            if (pressed) lastItemPressedSprite = image.sprite;
+            itemButton.SetIconDepth(depth);
+        }
+        Sprite pressedArtwork = itemButton != null && lastItemPressedSprite != null ? lastItemPressedSprite : button.pressedSprite;
         bool settled = pressed ? position >= 1f : position <= 0f;
-        if (settled || transitionMaterial == null || button.idleSprite == null || button.pressedSprite == null)
+        if ((settled && !renderDepthWhenSettled) || transitionMaterial == null || button.idleSprite == null || pressedArtwork == null)
         {
             RestoreStaticMaterial();
             return;
@@ -63,8 +83,8 @@ public sealed class GreenButtonMotion : MonoBehaviour, IUndoAware
         image.GetPropertyBlock(properties);
         properties.SetFloat(UseTransition, 1f);
         properties.SetTexture(IdleTexture, button.idleSprite.texture);
-        properties.SetTexture(PressedTexture, button.pressedSprite.texture);
-        properties.SetFloat(Depth, Mathf.SmoothStep(0f, 1f, position));
+        properties.SetTexture(PressedTexture, pressedArtwork.texture);
+        properties.SetFloat(Depth, depth);
         image.SetPropertyBlock(properties);
     }
 
@@ -79,7 +99,12 @@ public sealed class GreenButtonMotion : MonoBehaviour, IUndoAware
         image.SetPropertyBlock(properties);
     }
 
-    private void OnDisable() => RestoreStaticMaterial();
+    private void OnDisable()
+    {
+        RestoreStaticMaterial();
+        if (itemButton != null) itemButton.RestoreIconDepth();
+        if (movingLabel != null) movingLabel.localPosition = labelRestPosition;
+    }
 
     public void OnUndoBeforeRestore() { }
     public void OnUndoRestored() => Draw();

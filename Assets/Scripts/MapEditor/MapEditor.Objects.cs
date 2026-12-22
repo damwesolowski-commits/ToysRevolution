@@ -184,10 +184,15 @@ public sealed partial class MapEditor
         }
         if (!string.IsNullOrEmpty(s.note))
         {
-            // uwaga pod wierszem, wyrównana do pola z wartością
+            // uwaga pod wierszem, na całą szerokość panelu i zawijana (21.12.2026: długie uwagi były ucinane)
             var t = HudUi.Label("Note", bottomBody, s.note, 14, HudUi.InkA(0.7f));
-            HudUi.Place(t.rectTransform, 124f, y - 6f, ContentW - 14f - 124f, 22f);
-            y += 18f;
+            t.horizontalOverflow = HorizontalWrapMode.Wrap;
+            t.verticalOverflow = VerticalWrapMode.Overflow;
+            float w = ContentW - 28f;
+            HudUi.Place(t.rectTransform, 14f, y - 6f, w, 22f);
+            float h = Mathf.Max(20f, Mathf.Ceil(t.preferredHeight));
+            HudUi.Place(t.rectTransform, 14f, y - 6f, w, h);
+            y += h - 2f;
         }
         return y;
     }
@@ -256,6 +261,8 @@ public sealed partial class MapEditor
             info = "Kliknij pole, żeby je podnieść: zostanie trawą, a pola dookoła dostaną skarpę. Przeciągnij, żeby podnieść więcej pól na ten sam poziom. Kliknięcie na wzniesieniu buduje piętro.";
         else if (held.sculpt < 0)
             info = "Kliknij pole, żeby je obniżyć: zostanie trawą, a pola dookoła dostaną skarpę (dołek). Przeciągnij, żeby obniżyć więcej pól na ten sam poziom.";
+        else if (held.bridgeMiddle != null)
+            info = "Maluj most na wodzie, przepaści albo lawie. Pole przy brzegu dostanie kładkę, pozostałe – " + held.name.ToLowerInvariant() + ".";
         else if (held.stairs)
             info = "Kliknij prostą skarpę klifu (nie róg). Przeciągnij wzdłuż skarpy, żeby schody były szersze – zakończenia staną same. Gumka zdejmuje po jednym polu.";
         else if (held.terrain != null)

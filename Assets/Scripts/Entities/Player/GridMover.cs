@@ -1098,8 +1098,9 @@ public class GridMover : MonoBehaviour, IUndoAware
             var nextData = TileLogicManager.Instance.GetCellDataAt(TileToWorld(next));
 
             // Jeśli pierwszy krok ślizgu jest zablokowany → nie ślizgamy się
+            // strzałka ma w danych siatki walkable = false (warstwa „Arrows”), ale wejść na nią wolno – jak w zwykłym ruchu
             if (nextData == null ||
-                (!nextData.walkable && !CanEnterNonWalkableTile(nextData, next)) ||
+                (!nextData.walkable && !nextData.isArrow && !CanEnterNonWalkableTile(nextData, next)) ||
                 nextData.isObstacleHard ||
                 nextData.isObstacleSoft ||
                 !CanReserve(next, this))
@@ -1125,7 +1126,8 @@ public class GridMover : MonoBehaviour, IUndoAware
             if (nextData == null) break;
 
             // przeszkody twarde/miękkie lub nieprzechodnie → koniec PRZED nimi
-            if ((!nextData.walkable && !CanEnterNonWalkableTile(nextData, next)) || nextData.isObstacleHard || nextData.isObstacleSoft)
+            // (strzałka ma walkable = false w danych siatki, ale wjeżdżamy na nią – 21.12.2026: na lodzie jednostka omijała strzałki)
+            if ((!nextData.walkable && !nextData.isArrow && !CanEnterNonWalkableTile(nextData, next)) || nextData.isObstacleHard || nextData.isObstacleSoft)
                 break;
 
             // zajęty cel → koniec (nie wjeżdżamy na jednostkę)
@@ -1166,6 +1168,9 @@ public class GridMover : MonoBehaviour, IUndoAware
 
             // next jest przechodni → zapamiętujemy go jako ostatni bezpieczny
             lastValid = next;
+
+            // strzałka (także na lodzie) kończy ślizg na sobie – dalej prowadzi logika strzałek
+            if (nextData.isArrow && moverType != GridMoverType.Chest) break;
 
             // jeżeli next nie jest śliski - OBSŁUGA ŚLIZGU → różne zasady dla Player i Chest
             if (!nextData.isSlippery)

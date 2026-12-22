@@ -32,6 +32,7 @@ public class RollingBall : MonoBehaviour, IUndoAware
         allPlayers = FindObjectsOfType<GridMover>();
 
         SetSpeedByLevel();
+        ApplyRoll();
 
         // Kierunek startowy
         switch (startDirection)
@@ -206,13 +207,13 @@ public class RollingBall : MonoBehaviour, IUndoAware
 
             while (stepElapsed < moveDelay)
             {
+                float previousElapsed = stepElapsed;
                 stepElapsed += Time.deltaTime;
                 float t = Mathf.Clamp01(stepElapsed / moveDelay);
-                transform.position = Vector3.Lerp(stepFrom, stepTo, t);
-
-                float rotationSpeed = 360f / moveDelay;
-                float rotDir = (direction == Vector2Int.right || direction == Vector2Int.up) ? -1f : 1f;
-                transform.Rotate(Vector3.forward, rotDir * rotationSpeed * Time.deltaTime);
+                Vector3 position = Vector3.Lerp(stepFrom, stepTo, t);
+                float distance = Vector2.Distance(transform.position, position);
+                transform.position = position;
+                UpdateRoll(stepTo - stepFrom, distance, Mathf.Min(stepElapsed, moveDelay) - previousElapsed);
 
                 Collider2D[] midHits = Physics2D.OverlapCircleAll(transform.position, moveRadius);
                 if (stepElapsed < Time.deltaTime * 2f) { yield return null; continue; }
@@ -266,6 +267,64 @@ public class RollingBall : MonoBehaviour, IUndoAware
             // 🔹 Bezpiecznik – kula nie powinna zostać zniszczona i „zawisnąć”
             if (gameObject == null) yield break;
         }
+    }
+
+    // Visual heading follows the current segment. The gameplay direction can already
+    // contain the next arrow's direction while the ball is still approaching its center.
+    private const float RollTurnDuration = 0.1f;
+    private static readonly int StoneRotation = Shader.PropertyToID("_StoneRotation");
+
+    private Quaternion inverseOrientation = Quaternion.identity;
+    private float visualHeading;
+    private float turnStartHeading;
+    private float targetHeading;
+    private float turnElapsed;
+    private bool hasVisualHeading;
+
+    [UndoIgnore] private SpriteRenderer ballRenderer;
+    [UndoIgnore] private MaterialPropertyBlock ballProperties;
+
+    private void UpdateRoll(Vector2 segment, float distance, float elapsed)
+    {
+        if (distance <= 0f) return;
+
+        float heading = Mathf.Atan2(segment.y, segment.x) * Mathf.Rad2Deg;
+        if (!hasVisualHeading)
+        {
+            visualHeading = turnStartHeading = targetHeading = heading;
+            turnElapsed = RollTurnDuration;
+            hasVisualHeading = true;
+        }
+        else if (heading != targetHeading)
+        {
+            turnStartHeading = visualHeading;
+            targetHeading = heading;
+            turnElapsed = 0f;
+        }
+
+        float middle = Mathf.Clamp01((turnElapsed + elapsed * 0.5f) / RollTurnDuration);
+        float radians = Mathf.LerpAngle(turnStartHeading, targetHeading, Mathf.SmoothStep(0f, 1f, middle)) * Mathf.Deg2Rad;
+        Vector3 axis = new Vector3(Mathf.Sin(radians), -Mathf.Cos(radians), 0f);
+        float radius = ballRenderer != null ? ballRenderer.bounds.size.x * (338f / 1024f) : 338f / 1024f;
+        float degrees = distance / Mathf.Max(0.001f, radius) * Mathf.Rad2Deg;
+        inverseOrientation = Quaternion.Normalize(inverseOrientation * Quaternion.AngleAxis(degrees, axis));
+
+        turnElapsed = Mathf.Min(RollTurnDuration, turnElapsed + elapsed);
+        visualHeading = Mathf.LerpAngle(turnStartHeading, targetHeading,
+            Mathf.SmoothStep(0f, 1f, turnElapsed / RollTurnDuration));
+        ApplyRoll();
+    }
+
+    private void ApplyRoll()
+    {
+        if (ballRenderer == null) ballRenderer = GetComponentInChildren<SpriteRenderer>();
+        if (ballRenderer == null) return;
+
+        ballProperties ??= new MaterialPropertyBlock();
+        ballRenderer.GetPropertyBlock(ballProperties);
+        ballProperties.SetVector(StoneRotation,
+            new Vector4(inverseOrientation.x, inverseOrientation.y, inverseOrientation.z, inverseOrientation.w));
+        ballRenderer.SetPropertyBlock(ballProperties);
     }
 
     /// <summary>Czy jednostka stoi na tym polu albo właśnie na nie wchodzi (według pól siatki, nie kształtów).</summary>
@@ -353,6 +412,7 @@ public class RollingBall : MonoBehaviour, IUndoAware
     {
         // pozycja, kierunek i krok w toku są już odtworzone – kula toczy się dalej
         if (!isActiveAndEnabled || tileLogic == null) return;
+        ApplyRoll();
         StartCoroutine(MoveRoutine());
     }
     private GridMover GetOccupier(Vector2Int tile)

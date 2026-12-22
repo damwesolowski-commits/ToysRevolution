@@ -26,6 +26,13 @@ public static class BallFx
         if (src != null)
         {
             sr.sprite = src.sprite;
+            if (src.sharedMaterial != null && src.sharedMaterial.HasProperty("_StoneRotation"))
+            {
+                sr.sharedMaterial = src.sharedMaterial;
+                var properties = new MaterialPropertyBlock();
+                src.GetPropertyBlock(properties);
+                sr.SetPropertyBlock(properties);
+            }
             sr.color = src.color;
             sr.sortingLayerID = src.sortingLayerID;
             sr.sortingOrder = src.sortingOrder;

@@ -84,6 +84,36 @@ public static class MapAreaFitter
         Debug.Log(report + "\nZapisz scenę (Cmd+S).");
     }
 
+    /// <summary>
+    /// Czy GridData sceny nie pasuje do jej kafelków: pole z kafelkiem, którego nie ma w danych, albo kafelek na
+    /// warstwie śliskiej / zabijającej bez tej cechy w danych.
+    /// </summary>
+    private static bool GridDataStale(out string why)
+    {
+        why = null;
+        var tlm = Object.FindAnyObjectByType<TileLogicManager>();
+        var grid = tlm != null ? tlm.gridData : null;
+        if (grid == null || grid.cells == null) return false;
+        int missing = 0, slippery = 0, deadly = 0;
+        foreach (var t in Object.FindObjectsByType<UnityEngine.Tilemaps.Tilemap>(FindObjectsSortMode.None))
+        {
+            string name = t.gameObject.name.ToLowerInvariant();
+            if (name.Contains("decor")) continue;   // wypiekanie pomija warstwy ozdób
+            bool slip = name.Contains("slippery"), dead = name.Contains("deadly");
+            foreach (var pos in t.cellBounds.allPositionsWithin)
+            {
+                if (t.GetTile(pos) == null) continue;
+                GridData.CellData c;
+                if (!grid.cells.TryGetValue((Vector2Int)pos, out c) || c == null) { missing++; continue; }
+                if (slip && !c.isSlippery) slippery++;
+                if (dead && !c.isDeadly && !c.isBridge) deadly++;
+            }
+        }
+        if (missing == 0 && slippery == 0 && deadly == 0) return false;
+        why = "pól bez danych: " + missing + ", lodu bez śliskości: " + slippery + ", pól zabijających bez tej cechy: " + deadly;
+        return true;
+    }
+
     /// <summary>Prostokąt (w polach) obejmujący wszystkie kafelki wszystkich Tilemap w otwartej scenie.</summary>
     private static bool TryGetMapBounds(out Vector2Int min, out Vector2Int max)
     {
@@ -131,6 +161,13 @@ public static class MapAreaFitter
             {
                 Debug.Log("[Mapa] Mapa wystaje poza siatkę tras albo granice kamery – dopasowuję automatycznie.");
                 Fit();
+            }
+            else if (GridDataStale(out string why))
+            {
+                // 21.12.2026: GridData.asset jest jeden dla wszystkich scen – wypieczony w innej scenie (np. mapa 40×40)
+                // nie pasował do SampleScene i lód przestał działać. Przed Play sprawdzamy, czy dane pasują do kafelków.
+                Debug.Log("[Mapa] Dane siatki (GridData) nie pasują do kafelków tej sceny (" + why + ") – wypiekam je od nowa.");
+                GridBakeEditor.BakeGridData();
             }
         }
         catch (System.Exception ex)

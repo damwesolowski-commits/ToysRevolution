@@ -23,6 +23,13 @@ public class BridgeCyclic : MonoBehaviour, IUndoAware
     [Tooltip("Dźwięk odtwarzany przy otwieraniu/zamykaniu mostu")]
     public AudioClip bridgeSound;
 
+    [SerializeField] private Sprite[] submersionFrames;
+    [SerializeField] private Sprite[] emergenceFrames;
+
+    private const float SubmersionSeconds = 0.34f;
+    private const float EmergenceSeconds = 0.37f;
+
+    private float submersion;
     private SpriteRenderer spriteRenderer;
     private AudioSource audioSource;
     private bool isVisible = true; // zawsze zaczyna jako widoczny
@@ -54,6 +61,8 @@ public class BridgeCyclic : MonoBehaviour, IUndoAware
 
         // ustaw stan początkowy (zawsze widoczny)
         isVisible = true;
+        submersion = 0f;
+        ApplyVisual();
         ApplyState();
 
         // uruchom cykl po opóźnieniu
@@ -105,6 +114,7 @@ public class BridgeCyclic : MonoBehaviour, IUndoAware
     public void OnUndoRestored()
     {
         if (!Application.isPlaying || !isActiveAndEnabled || spriteRenderer == null) return;
+        ApplyVisual();
         StartCoroutine(CycleBridge());
     }
 
@@ -123,10 +133,7 @@ public class BridgeCyclic : MonoBehaviour, IUndoAware
     {
         if (spriteRenderer == null) return;
 
-        // Zmieniamy przezroczystość mostu
-        Color c = spriteRenderer.color;
-        c.a = isVisible ? 1f : 0.2f;
-        spriteRenderer.color = c;
+        ApplyVisual();
 
         // Aktualizujemy neutralizację deadly tiles
         if (TileLogicManager.Instance != null)
@@ -156,6 +163,39 @@ public class BridgeCyclic : MonoBehaviour, IUndoAware
                 }
             }
         }
+    }
+
+    private void Update()
+    {
+        if (!Application.isPlaying || GameHistory.IsPaused || spriteRenderer == null ||
+            submersionFrames == null || submersionFrames.Length == 0) return;
+
+        float target = isVisible ? 0f : 1f;
+        if (submersion == target) return;
+        float phaseLength = isVisible ? visibleTime : hiddenTime;
+        float duration = Mathf.Clamp(phaseLength, 0.01f, isVisible ? EmergenceSeconds : SubmersionSeconds);
+        submersion = Mathf.MoveTowards(submersion, target, Time.deltaTime / duration);
+        ApplyVisual();
+    }
+
+    private void ApplyVisual()
+    {
+        if (spriteRenderer == null) return;
+        Color color = spriteRenderer.color;
+        if (submersionFrames != null && submersionFrames.Length > 0)
+        {
+            Sprite[] frames = isVisible && emergenceFrames != null && emergenceFrames.Length > 0
+                ? emergenceFrames
+                : submersionFrames;
+            int index = Mathf.RoundToInt(submersion * (frames.Length - 1));
+            spriteRenderer.sprite = frames[index];
+            color.a = 1f;
+        }
+        else
+        {
+            color.a = isVisible ? 1f : 0.2f;
+        }
+        spriteRenderer.color = color;
     }
 
     void OnDrawGizmosSelected()

@@ -25,6 +25,7 @@ public sealed class MapElement
     public string customId;    // własny klucz elementu w palecie (np. schody na klifie)
     public bool stairs;        // schody na klifie: klik na skarpie stawia środek schodów, zakończenia dobierają się same
     public int sculpt;         // klif: 1 = „Podnieś teren”, -1 = „Obniż teren” (kliknięte pole zostaje podłożem, skarpy dostają sąsiedzi)
+    public MapElement bridgeMiddle;   // most automatyczny: środek mostu (kafelek albo prefab); przy brzegu staje kładka
 }
 
 /// <summary>
@@ -67,14 +68,16 @@ public static class MapElements
     public const string CatOther = "Inne";                // pola zabijające, drogi, brzegi wody i przepaści, skarpy i schody (pojedyncze kafelki)
 
     // części kategorii „Inne” (między częściami kreska)
-    private const int OtherDeadly = 0, OtherRoads = 1, OtherWaterShores = 2, OtherChasmShores = 3, OtherCliffs = 4, OtherStairs = 5;
+    private const int OtherDeadly = 0, OtherRoads = 1, OtherWaterShores = 2, OtherChasmShores = 3, OtherCliffs = 4, OtherStairs = 5,
+                      OtherBridges = 6;
     public const string CatRoads = "Drogi";
     public const string CatShores = "Brzegi wody i przepaści";
     public const string CatCliffs = "Skarpy i schody";
     public const string CatObstacles = "Przeszkody";
     public const string CatHazards = "Pułapki";
     public const string CatButtons = "Przyciski";
-    public const string CatBlocks = "Klocki i mosty";
+    public const string CatBlocks = "Klocki";
+    public const string CatBridges = "Mosty";   // mosty automatyczne (kładka przy brzegu) – prośba Damiana z 21.12.2026
     public const string CatArrows = "Strzałki";
     public const string CatTeleports = "Teleporty";
     public const string CatUnits = "Jednostki";
@@ -85,7 +88,7 @@ public static class MapElements
 
     private static readonly string[] CategoryOrder =
     {
-        CatGround, CatObstacles, CatHazards, CatButtons, CatBlocks, CatArrows,
+        CatGround, CatObstacles, CatHazards, CatButtons, CatBlocks, CatBridges, CatArrows,
         CatTeleports, CatUnits, CatWeapons, CatItems, CatDecor, CatOther
         // „Próbne” (CatTest) – bez miejsca w palecie (prośba Damiana z 20.12.2026); kafelki próbne edytor dalej zna
     };
@@ -284,6 +287,24 @@ public static class MapElements
             byKey[e.Id] = e;
         }
 
+        // mosty automatyczne (21.12.2026): każdy rodzaj mostu; pole przy brzegu dostaje kładkę (MapEditor.Bridges.cs)
+        string[] middles = { "Tiles/Bridge/Bridge_Standard_Tile", "bridge_sprites_stone_intact", "Bridge_Falling", "Bridge_Cyclic" };
+        for (int i = 0; i < middles.Length; i++)
+        {
+            MapElement mid = null;
+            foreach (var e in all)
+                if (e.key == middles[i] || Last(e.key) == middles[i]) { mid = e; break; }
+            if (mid == null) continue;
+            var auto = new MapElement
+            {
+                key = mid.key, name = mid.name, category = CatBridges, isTile = mid.isTile, layer = mid.layer,
+                clears = mid.clears, group = mid.group, parent = mid.parent, order = 10 + i,
+                customId = "AutoBridge/" + mid.key, bridgeMiddle = mid,
+            };
+            all.Add(auto);
+            byKey[auto.Id] = auto;
+        }
+
         all.Sort((a, b) =>
         {
             int c = a.order.CompareTo(b.order);
@@ -324,7 +345,7 @@ public static class MapElements
                     || last == "proba";
 
         if (k.StartsWith("Tiles/Arrows/", StringComparison.Ordinal)) { e.layer = Arrows; e.category = CatArrows; e.order = 10; }
-        else if (k.StartsWith("Tiles/Bridge/", StringComparison.Ordinal)) { e.layer = Bridges; e.category = CatBlocks; e.order = 60; }
+        else if (k.StartsWith("Tiles/Bridge/", StringComparison.Ordinal)) { e.layer = Bridges; e.category = CatOther; e.section = OtherBridges; e.order = 60; }
         else if (k.StartsWith("Tiles/Slippery/", StringComparison.Ordinal))
         {
             e.layer = Slippery; e.category = CatGround; e.section = 1; e.order = 30; e.clears = new[] { Ground, Deadly, BuildFields };
@@ -433,8 +454,13 @@ public static class MapElements
         {
             bool bridge = last.StartsWith("bridge", StringComparison.OrdinalIgnoreCase);
             Set(e, CatBlocks, "block", bridge ? Bridges : Switches, bridge ? 70 : 10);
+            if (bridge) { e.category = CatOther; e.section = OtherBridges; }   // pojedynczy most – „Inne”; w „Mostach” automat
         }
-        else if (prefab.GetComponent<BridgeFalling>() != null || prefab.GetComponent<BridgeCyclic>() != null) { Set(e, CatBlocks, "block", Bridges, 80); }
+        else if (prefab.GetComponent<BridgeFalling>() != null || prefab.GetComponent<BridgeCyclic>() != null)
+        {
+            Set(e, CatBlocks, "block", Bridges, 80);
+            e.category = CatOther; e.section = OtherBridges;
+        }
         else if (prefab.GetComponent<YellowArrowBase>() != null) { Set(e, CatArrows, "arrow", Arrows, 30); }
         else if (prefab.GetComponent<TeleportBase>() != null)
         {

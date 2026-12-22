@@ -7,11 +7,11 @@
   "origin": [0, 0],
   "size": [40, 40],
   "camera": {"position": [11.5, 17.5], "zoom": 6, "auto": true},
-  "nextId": 54,
+  "nextId": 60,
   "layers": [
     {
       "path": "Grid/Ground",
-      "tiles": ["Tiles/Ground/Forest_Ground", "Tiles/Ground/Forest_ChasmWater_InLeftDown", "Tiles/Ground/Forest_ChasmWater_SideDown", "Tiles/Ground/Forest_ChasmWater_InRightDown", "Tiles/Ground/Forest_ChasmWater_SideLeft", "Tiles/Ground/Forest_ChasmWater_ExLeftUp", "Tiles/Ground/Forest_ChasmWater_ExRightUp", "Tiles/Ground/Forest_ChasmWater_SideRight", "Tiles/Ground/Forest_ChasmWater_SideUp", "Tiles/Ground/Forest_ChasmWater_ExRightDown", "Tiles/Ground/Forest_ChasmWater_ExLeftDown", "Tiles/Ground/Forest_ChasmWater_InRightUp", "Tiles/Ground/Forest_ChasmWater_InLeftUp"],
+      "tiles": ["Tiles/Ground/Forest_Ground", "Tiles/Ground/Forest_ChasmWater_SideDown", "Tiles/Ground/Forest_ChasmWater_InRightDown", "Tiles/Ground/Forest_ChasmWater_ExLeftUp", "Tiles/Ground/Forest_ChasmWater_SideRight", "Tiles/Ground/Forest_ChasmWater_SideUp", "Tiles/Ground/Forest_ChasmWater_ExRightDown", "Tiles/Ground/Forest_ChasmWater_ExLeftDown", "Tiles/Ground/Forest_ChasmWater_InRightUp", "Tiles/Ground/Forest_ChasmWater_InLeftUp"],
       "rows": [
         {"y": 0, "x": 0, "t": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]},
         {"y": 1, "x": 0, "t": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]},
@@ -30,16 +30,16 @@
         {"y": 14, "x": 0, "t": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]},
         {"y": 15, "x": 0, "t": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]},
         {"y": 16, "x": 0, "t": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]},
-        {"y": 17, "x": 0, "t": [1, 2, 3, 3, 3, 4, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]},
-        {"y": 18, "x": 0, "t": [1, 5, 0, 0, 0, 6, 4, 1, 1, 1, 1, 1, 1]},
+        {"y": 17, "x": 0, "t": [2, 2, 2, 2, 2, 3, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]},
+        {"y": 18, "x": 5, "t": [4, 3, 1, 1, 1, 1, 1, 1]},
         {"y": 18, "x": 22, "t": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]},
-        {"y": 19, "x": 0, "t": [3, 7, 0, 0, 0, 0, 8, 1, 1, 1, 1, 1, 1]},
+        {"y": 19, "x": 6, "t": [4, 2, 3, 1, 1, 1, 1]},
         {"y": 19, "x": 22, "t": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]},
-        {"y": 20, "x": 0, "t": [9, 10, 0, 0, 0, 11, 12, 1, 1, 1, 1, 1, 1]},
+        {"y": 20, "x": 8, "t": [5, 1, 1, 1, 1]},
         {"y": 20, "x": 22, "t": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]},
-        {"y": 21, "x": 0, "t": [1, 13, 10, 11, 9, 12, 1, 1, 1, 1, 1, 1, 1]},
+        {"y": 21, "x": 0, "t": [6, 7, 0, 0, 0, 0, 8, 6, 9, 1, 1, 1, 1]},
         {"y": 21, "x": 22, "t": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]},
-        {"y": 22, "x": 0, "t": [1, 1, 13, 12, 1, 1, 1, 1, 1, 1, 1, 1, 1]},
+        {"y": 22, "x": 0, "t": [1, 10, 6, 6, 6, 6, 9, 1, 1, 1, 1, 1, 1]},
         {"y": 22, "x": 22, "t": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]},
         {"y": 23, "x": 0, "t": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]},
         {"y": 23, "x": 22, "t": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]},
@@ -88,15 +88,26 @@
       "path": "Grid/Deadly",
       "tiles": ["Tiles/Ground/Water"],
       "rows": [
-        {"y": 17, "x": 1, "t": [1, 1, 1, 1, 1]},
-        {"y": 18, "x": 1, "t": [1, 1, 1, 1, 1, 1]},
-        {"y": 19, "x": 0, "t": [1, 1, 1, 1, 1, 1, 1]},
-        {"y": 20, "x": 0, "t": [1, 1, 1, 1, 1, 1, 1]},
-        {"y": 21, "x": 1, "t": [1, 1, 1, 1, 1]},
-        {"y": 22, "x": 2, "t": [1, 1]}
+        {"y": 17, "x": 0, "t": [1, 1, 1, 1, 1, 1]},
+        {"y": 18, "x": 0, "t": [1, 1, 1, 1, 1, 1, 1]},
+        {"y": 19, "x": 0, "t": [1, 1, 1, 1, 1, 1, 1, 1, 1]},
+        {"y": 20, "x": 0, "t": [1, 1, 1, 1, 1, 1, 1, 1, 1]},
+        {"y": 21, "x": 0, "t": [1, 1, 1, 1, 1, 1, 1, 1, 1]},
+        {"y": 22, "x": 1, "t": [1, 1, 1, 1, 1, 1]}
       ]
     },
-    {"path": "Grid/Bridges", "tiles": ["Tiles/Bridge/Bridge_Standard_Tile"], "rows": [{"y": 17, "x": 4, "t": [1]}]},
+    {
+      "path": "Grid/Bridges",
+      "tiles": ["Tiles/Bridge/Forest_Bridge_WoodenApproach_SideDown", "Tiles/Bridge/Bridge_Standard_Tile", "Tiles/Bridge/Forest_Bridge_WoodenApproach_SideUp", "Tiles/Bridge/Forest_Bridge_WoodenApproach_SideRight"],
+      "rows": [
+        {"y": 17, "x": 1, "t": [1, 0, 1, 0, 1]},
+        {"y": 18, "x": 4, "t": [2, 2, 1]},
+        {"y": 19, "x": 4, "t": [2, 0, 2, 1]},
+        {"y": 20, "x": 4, "t": [2, 2, 2, 2, 4]},
+        {"y": 21, "x": 1, "t": [2, 2, 2, 2, 0, 0, 3]},
+        {"y": 22, "x": 1, "t": [3, 0, 0, 0, 3]}
+      ]
+    },
     {
       "path": "Grid/Obstacles soft",
       "tiles": ["Resources/Forest_Stone_Small_08", "Resources/Forest_Stone_Small_01"],
@@ -118,31 +129,6 @@
       "parent": "Grid/Switches",
       "pos": [18.5, 15.5, 0],
       "set": [{"c": "GreenBlock", "f": "groupId", "v": 0}]
-    },
-    {
-      "id": 4,
-      "prefab": "Prefabs/ButtonsAndBlocks/bridge_sprites_stone_intact",
-      "name": "bridge_sprites_stone_intact",
-      "parent": "Grid/Bridges",
-      "pos": [6.5, 19.5, 0],
-      "set": [{"c": "BlueBlock", "f": "groupId", "v": 0}, {"c": "BlueBlock", "f": "isExtendedAtStart", "v": true}]
-    },
-    {
-      "id": 5,
-      "prefab": "Prefabs/Bridge/Bridge_Cyclic",
-      "name": "Bridge_Cyclic",
-      "parent": "Grid/Bridges",
-      "pos": [4.5, 21.5, 0],
-      "set": [{"c": "BridgeCyclic", "f": "delayTime", "v": 0.2}]
-    },
-    {"id": 7, "prefab": "Prefabs/Bridge/Bridge_Falling", "name": "Bridge_Falling", "parent": "Grid/Bridges", "pos": [1.5, 18.5, 0]},
-    {
-      "id": 8,
-      "prefab": "Prefabs/Bridge/Bridge_Falling",
-      "name": "Bridge_Falling",
-      "parent": "Grid/Bridges",
-      "pos": [2.5, 18.5, 0],
-      "set": [{"c": "BridgeFalling", "f": "collapsedAtStart", "v": false}]
     },
     {"id": 9, "prefab": "Prefabs/Objects/Chest", "name": "Chest", "parent": "Entities/Interactive", "pos": [15.5, 12.5, 0]},
     {"id": 10, "prefab": "Prefabs/ButtonsAndBlocks/Arrow_SwitchRight_0", "name": "Arrow_SwitchRight_0", "parent": "Grid/Arrows", "pos": [12.5, 10.5, 0]},
@@ -535,6 +521,33 @@
         {"in": "PatrolPoints", "name": "Point 2", "pos": [-2, -1, 0], "order": 1},
         {"in": "PatrolPoints", "name": "Point 3", "pos": [0, 0, 0], "order": 2}
       ]
+    },
+    {"id": 54, "prefab": "Prefabs/Bridge/Bridge_Cyclic", "name": "Bridge_Cyclic", "parent": "Grid/Bridges", "pos": [1.5, 18.5, 0]},
+    {"id": 55, "prefab": "Prefabs/Bridge/Bridge_Cyclic", "name": "Bridge_Cyclic", "parent": "Grid/Bridges", "pos": [1.5, 19.5, 0]},
+    {"id": 56, "prefab": "Prefabs/Bridge/Bridge_Cyclic", "name": "Bridge_Cyclic", "parent": "Grid/Bridges", "pos": [1.5, 20.5, 0]},
+    {
+      "id": 57,
+      "prefab": "Prefabs/ButtonsAndBlocks/bridge_sprites_stone_intact",
+      "name": "bridge_sprites_stone_intact",
+      "parent": "Grid/Bridges",
+      "pos": [3.5, 18.5, 0],
+      "set": [{"c": "BlueBlock", "f": "groupId", "v": 0}, {"c": "BlueBlock", "f": "isExtendedAtStart", "v": true}]
+    },
+    {
+      "id": 58,
+      "prefab": "Prefabs/ButtonsAndBlocks/bridge_sprites_stone_intact",
+      "name": "bridge_sprites_stone_intact",
+      "parent": "Grid/Bridges",
+      "pos": [3.5, 19.5, 0],
+      "set": [{"c": "BlueBlock", "f": "groupId", "v": 0}, {"c": "BlueBlock", "f": "isExtendedAtStart", "v": false}]
+    },
+    {
+      "id": 59,
+      "prefab": "Prefabs/Bridge/Bridge_Falling",
+      "name": "Bridge_Falling",
+      "parent": "Grid/Bridges",
+      "pos": [5.5, 21.5, 0],
+      "set": [{"c": "BridgeFalling", "f": "collapsedAtStart", "v": true}]
     }
   ],
   "hidden": [{"cell": [36, 9], "prefab": "Prefabs/Inventory/Lightsaber"}]

@@ -13,6 +13,7 @@ GameObject:
   - component: {fileID: 5166891069135373474}
   - component: {fileID: 6003033542472349272}
   - component: {fileID: 8458292795255941281}
+  - component: {fileID: 2026155201}
   m_Layer: 0
   m_Name: EndingButton
   m_TagString: Untagged
@@ -82,7 +83,7 @@ SpriteRenderer:
   m_SortingLayerID: 1245185347
   m_SortingLayer: 3
   m_SortingOrder: 0
-  m_Sprite: {fileID: 21300000, guid: 973d321b1811bd145beacfa559ef3eb5, type: 3}
+  m_Sprite: {fileID: 21300000, guid: d1530f40be7049578830173c30f61766, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
@@ -203,32 +204,33 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EndingButton
   groupId: 0
-  idleSprite: {fileID: 21300000, guid: 973d321b1811bd145beacfa559ef3eb5, type: 3}
-  pressedSprite: {fileID: 21300000, guid: f2f9a583a6d8008458a8b98bbca654c4, type: 3}
+  idleSprite: {fileID: 21300000, guid: d1530f40be7049578830173c30f61766, type: 3}
+  pressedSprite: {fileID: 21300000, guid: 9e03fdab2c66439080182cb742129288, type: 3}
   pressSound: {fileID: 0}
   releaseSound: {fileID: 0}
   maxClicks: 1
   idleSprites:
-  - {fileID: 21300000, guid: f2f9a583a6d8008458a8b98bbca654c4, type: 3}
-  - {fileID: 21300000, guid: 973d321b1811bd145beacfa559ef3eb5, type: 3}
-  - {fileID: 21300000, guid: 7fd50bb8ba94f984fadbcbec67297bbf, type: 3}
-  - {fileID: 21300000, guid: 1f14632b4dedd794782d16015a32aa45, type: 3}
-  - {fileID: 21300000, guid: f3268a09476f99749b91f99481f4b64d, type: 3}
-  - {fileID: 21300000, guid: c3d48797275207a48b28806d674cf9fc, type: 3}
-  - {fileID: 21300000, guid: 16a61f832330ab442972f214b4b513cf, type: 3}
-  - {fileID: 21300000, guid: 43a35aef5fc3c09439717883f860ab11, type: 3}
-  - {fileID: 21300000, guid: b5f7fd08a2d1d5f4c9cf2839e647a5f4, type: 3}
-  - {fileID: 21300000, guid: 56ff9de84d94a474b99b4851a6d78626, type: 3}
+  - {fileID: 21300000, guid: eae9cc02bc414ff48d83f2728e6dc265, type: 3}
+  - {fileID: 21300000, guid: d1530f40be7049578830173c30f61766, type: 3}
+  - {fileID: 21300000, guid: 8c7d641b47db45eda779098dd176aec1, type: 3}
+  - {fileID: 21300000, guid: acd35e0a73ea430ca300681df35aeee3, type: 3}
+  - {fileID: 21300000, guid: 0811a72d481e439e9d5369f939047b24, type: 3}
+  - {fileID: 21300000, guid: 68830c64ab234e66bc8bd871f5232733, type: 3}
+  - {fileID: 21300000, guid: b76cf00743634b758c26cedcfec0b234, type: 3}
+  - {fileID: 21300000, guid: a3e072b3a8e547fb82188de7d2ac409a, type: 3}
+  - {fileID: 21300000, guid: 03e4d3320036424f9f73c4e874d20b65, type: 3}
+  - {fileID: 21300000, guid: e3b50a7f5fe7439996f85bfcfd4c23ed, type: 3}
   pressedSprites:
-  - {fileID: 21300000, guid: f2f9a583a6d8008458a8b98bbca654c4, type: 3}
-  - {fileID: 21300000, guid: f2f9a583a6d8008458a8b98bbca654c4, type: 3}
-  - {fileID: 21300000, guid: f2f9a583a6d8008458a8b98bbca654c4, type: 3}
-  - {fileID: 21300000, guid: f2f9a583a6d8008458a8b98bbca654c4, type: 3}
-  - {fileID: 21300000, guid: f2f9a583a6d8008458a8b98bbca654c4, type: 3}
-  - {fileID: 21300000, guid: f2f9a583a6d8008458a8b98bbca654c4, type: 3}
-  - {fileID: 21300000, guid: f2f9a583a6d8008458a8b98bbca654c4, type: 3}
-  - {fileID: 21300000, guid: f2f9a583a6d8008458a8b98bbca654c4, type: 3}
-  - {fileID: 21300000, guid: f2f9a583a6d8008458a8b98bbca654c4, type: 3}
+  - {fileID: 21300000, guid: e79ec4c34b7e4f4baf03d04ff62a7e14, type: 3}
+  - {fileID: 21300000, guid: 9e03fdab2c66439080182cb742129288, type: 3}
+  - {fileID: 21300000, guid: 868fd2b49f014843872a0cf52b9e0c37, type: 3}
+  - {fileID: 21300000, guid: 4b84346c21c0464cb2775fc77f250c79, type: 3}
+  - {fileID: 21300000, guid: 6f75eece81a848729937429321ded4ea, type: 3}
+  - {fileID: 21300000, guid: 22d77f9f939c4290b5dfd56d86a49e59, type: 3}
+  - {fileID: 21300000, guid: f0fc73c94ae54057a63d31b31e140bac, type: 3}
+  - {fileID: 21300000, guid: 98ebe713b1e74aad83e1a316489af745, type: 3}
+  - {fileID: 21300000, guid: 534057ff373249a6b7c21efc5bc1abcf, type: 3}
+  - {fileID: 21300000, guid: cf68e43847aa4b41ab7d89786f3161ee, type: 3}
 --- !u!114 &8458292795255941281
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -241,3 +243,17 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8d7c1dbd6836c5649841f23e00de4f75, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ButtonRegister
+--- !u!114 &2026155201
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4878434703724585109}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: f4f09d7eaa614baebe900a1fb27da6ef, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::GreenButtonMotion
+  transitionMaterial: {fileID: 2100000, guid: 30df90b4102445aeaef318a2469e7e17, type: 2}
+  pressSeconds: 0.14
+  releaseSeconds: 0.22

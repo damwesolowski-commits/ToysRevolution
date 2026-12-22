@@ -290,6 +290,7 @@ public sealed partial class MapEditor
         stepOpen = true;
         terrainPass.Reset();
         stairsWarned = false;
+        bridgeWarned = false;
         cliffMode = 0;
         cliffFlipped.Clear();
     }
@@ -332,6 +333,7 @@ public sealed partial class MapEditor
     private void Place(MapElement e, Vector2Int c)
     {
         if (e == null || !model.InBounds(c)) return;
+        if (e.bridgeMiddle != null) { PlaceBridge(e, c); return; }   // most automatyczny (MapEditor.Bridges.cs)
 
         if (e.isTile)
         {
