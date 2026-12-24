@@ -352,6 +352,9 @@ public class RangedShooter : MonoBehaviour, IUndoAware
         if (melee != null) melee.StopCombat();
         if (gridMover != null) { gridMover.StopMoving(); gridMover.ClearQueuedCommands(); }
 
+        var victim = Projectile.FindVictimAt(gameObject, tile);
+        if (victim != null && victim.CompareTag("Enemy")) UnitVoice.AttackOrdered(this);
+
         shotRoutine = StartCoroutine(TrackedShot(tile));
         return true;
     }

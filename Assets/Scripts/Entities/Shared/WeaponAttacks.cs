@@ -88,6 +88,19 @@ public static class WeaponAttacks
 
         if (inv != null)
         {
+            var action = ActionMotion55.WeaponAction(inv.EquippedWeapon);
+            bool slingshot = action == ActionMotion55.SlingshotFire;
+            if (!swingAnimated && action != null)
+            {
+                var facing = Dir8(TileCenter(tile) - attacker.transform.position);
+                if (!slingshot)
+                    ActionMotion55.Play(attacker, action, facing, 1.2f);
+                else if (attacker.TryGetComponent<GridMoverAnimatorDriver>(out var driver))
+                {
+                    driver.FaceDirection(facing);
+                    if (driver.BeginWeaponSwing(inv.EquippedWeapon, out _)) driver.ShowWeaponImpact();
+                }
+            }
             // 🔥 miotacz ognia: ogień w linii od strzelca w stronę wskazanego pola
             if (inv.TryGetWeaponAbility(out FlameAbility flame))
             {
@@ -101,7 +114,7 @@ public static class WeaponAttacks
             // 🎯 pocisk: proca, balony z wodą, dynamit, bazuka
             if (inv.TryGetWeaponAbility(out RangedAbility ranged))
             {
-                Projectile.Launch(attacker, tile, damage, ranged);
+                Projectile.Launch(attacker, tile, damage, ranged, slingshot);
                 return AttackResult.Attacked;
             }
 

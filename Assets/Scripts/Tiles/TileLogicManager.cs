@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System.Collections;
+using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 using UnityEngine.Tilemaps;
@@ -15,6 +16,9 @@ public class TileLogicManager : MonoBehaviour
     [Header("Tilemap odniesienia")]
     public Tilemap groundTilemap;
     public Tilemap arrowsTilemap;
+
+    // Ground artwork can be offset independently of the grid used for arrows.
+    internal Tilemap GameplayTilemap => arrowsTilemap != null ? arrowsTilemap : groundTilemap;
     public Tilemap spikesTilemap;
     public Tilemap deadlyTilemap;
     public Tilemap slipperyTilemap;
@@ -48,17 +52,35 @@ public class TileLogicManager : MonoBehaviour
     /// <summary>Czy na polu jest przepaść (kafelek z listy chasmTiles albo z 'Chasm' w nazwie).</summary>
     public bool IsChasmAt(Vector3 worldPos)
     {
-        if (deadlyTilemap == null) return false;
-        var t = deadlyTilemap.GetTile(deadlyTilemap.WorldToCell(worldPos));
-        if (t == null) return false;
-        if (chasmTiles != null && chasmTiles.Count > 0) return chasmTiles.Contains(t);
-        return t.name.ToLower().Contains("chasm");
+        var deadly = deadlyTilemap != null ? deadlyTilemap.GetTile(deadlyTilemap.WorldToCell(worldPos)) : null;
+        if (deadly != null && (deadly.name == "Chasm" || chasmTiles != null && chasmTiles.Contains(deadly)))
+            return true;
+        if (deadly != null && (chasmTiles == null || chasmTiles.Count == 0) &&
+            deadly.name.IndexOf("Chasm", System.StringComparison.OrdinalIgnoreCase) >= 0 &&
+            deadly.name.IndexOf("Water", System.StringComparison.OrdinalIgnoreCase) < 0)
+            return true;
+        return deadly == null && groundTilemap != null &&
+            groundTilemap.GetTile(groundTilemap.WorldToCell(worldPos))?.name == "Chasm";
+    }
+
+    /// <summary>
+    /// Czy kafelek to kolce: z listy spikesTiles albo wersja krainy, rozpoznawana po nazwie („Winter_Spikes”) –
+    /// nowe kolce nie wymagają dopisywania do listy w scenach.
+    /// </summary>
+    private bool IsSpikesTile(TileBase tile)
+    {
+        if (tile == null) return false;
+        if (spikesTiles != null)
+            foreach (var spike in spikesTiles)
+                if (tile == spike) return true;
+        return tile.name.EndsWith("_Spikes", System.StringComparison.Ordinal);
     }
 
     /// <summary>Dętka / balony z wodą niszczą się na kolcach (broń ze zdolnością BreaksOnSpikesAbility).</summary>
     private static void BreakWeaponOnSpikes(Component unit)
     {
         if (unit == null) return;
+        UnitVoice.SteppedOnSpikes(unit, 10);
         var inv = unit.GetComponent<UnitInventory>();
         if (inv != null && inv.HasWeaponAbility<BreaksOnSpikesAbility>())
             inv.ClearWeapon();
@@ -129,6 +151,23 @@ public class TileLogicManager : MonoBehaviour
         tileDefinitions["Lava"] = deadlyGround;
         tileDefinitions["InductionHob"] = deadlyGround;
         tileDefinitions["Grease"] = deadlyGround;
+        snowBallTrail = new SnowBallTrail(this);
+    }
+
+    [UndoIgnore] private SnowBallTrail snowBallTrail;
+    internal void AdvanceBallTrail(RollingBall ball, Vector3 from, Vector3 to, float previous, float current)
+    {
+        snowBallTrail?.Advance(ball, from, to, previous, current);
+    }
+
+    internal void ClearBallTrailProgress(RollingBall ball)
+    {
+        snowBallTrail?.ClearProgress(ball);
+    }
+
+    private void OnDestroy()
+    {
+        snowBallTrail?.Dispose();
     }
 
     // 🟢 Pamiętamy, które pola są czasowo neutralizowane przez mosty
@@ -266,17 +305,10 @@ public class TileLogicManager : MonoBehaviour
             cellData.isSpike = false;
             cellData.isDeadly = false;
 
-            if (tileSpikes != null && spikesTiles != null && !cellData.isObstacleHard && !cellData.isObstacleSoft)
+            if (IsSpikesTile(tileSpikes) && !cellData.isObstacleHard && !cellData.isObstacleSoft)
             {
-                foreach (var spike in spikesTiles)
-                {
-                    if (tileSpikes == spike)
-                    {
-                        cellData.isSpike = true;
-                        cellData.isDeadly = true;
-                        break;
-                    }
-                }
+                cellData.isSpike = true;
+                cellData.isDeadly = true;
             }
         }
         // ☠️ Sprawdź, czy na tym polu znajduje się deadly tile (lava, swamp, itp.)
@@ -330,6 +362,9 @@ public class TileLogicManager : MonoBehaviour
             if (!cellData.isObstacleHard && !cellData.isObstacleSoft)
                 cellData.walkable = true;
         }
+        if (!cellData.isDeadly && IsChasmAt(worldPos))
+            cellData.isDeadly = true;
+
         // 🕳️ Otwarta dziura (obiekt Hole) – pole przechodnie, ale śmiertelne
         if (openHoleCells.Contains(cell))
         {
@@ -501,10 +536,14 @@ public class TileLogicManager : MonoBehaviour
                 Vector3Int chestTilePos = groundTilemap.WorldToCell(unit.transform.position);
                 Vector2Int gridPos = (Vector2Int)chestTilePos;
 
-                // Jeśli DeadlyTile = woda → zmień w most
-                if (IsWaterTile(gridPos))
+                DeathCause cause = GetDeadlyDeathCause(unit.transform.position);
+                if (cause == DeathCause.FallInHole)
                 {
-                    ReplaceWithStandardBridge(gridPos);
+                    PitFallFx.PlayChest(unit, mover.GetLastDirection());
+                }
+                else if (IsWaterTile(gridPos))
+                {
+                    PlaceChestBridge(gridPos, mover.ChestWaterBridgeTile != null ? mover.ChestWaterBridgeTile : standardBridgeTile);
                 }
 
                 // Skrzynia znika w każdym przypadku (odkładana, żeby „Cofnij” mogło ją przywrócić)
@@ -974,15 +1013,7 @@ public class TileLogicManager : MonoBehaviour
             return false;
 
         // 3) Klasyczne sprawdzenie: czy na deadlyTilemap leży woda
-        TileBase t = null;
-
-        // 3) Najpierw spróbuj deadlyTilemap (jak było)
-        if (deadlyTilemap != null)
-            t = deadlyTilemap.GetTile(v3);
-
-        // 4) Jeśli tam nic nie ma, sprawdź groundTilemap (to jest najczęstszy przypadek "woda namalowana na ground")
-        if (t == null && groundTilemap != null)
-            t = groundTilemap.GetTile(v3);
+        TileBase t = WaterSurfaceAt(v3);
 
         if (t == null) return false;
 
@@ -995,8 +1026,25 @@ public class TileLogicManager : MonoBehaviour
     }
 
 
+    private TileBase WaterSurfaceAt(Vector3Int cell)
+    {
+        TileBase surface = deadlyTilemap != null ? deadlyTilemap.GetTile(cell) : null;
+        return surface != null || groundTilemap == null ? surface : groundTilemap.GetTile(cell);
+    }
+
+    internal bool IsWinterWaterAt(Vector3 world)
+    {
+        Tilemap grid = GameplayTilemap;
+        return grid != null && WaterSurfaceAt(grid.WorldToCell(world))?.name == "Winter_Water";
+    }
+
     // Zamienia wodę w most na bridgesTilemap
     public void ReplaceWithStandardBridge(Vector2Int cell)
+    {
+        PlaceChestBridge(cell, standardBridgeTile);
+    }
+
+    private void PlaceChestBridge(Vector2Int cell, TileBase bridgeTile)
     {
         if (bridgesTilemap == null)
         {
@@ -1004,17 +1052,39 @@ public class TileLogicManager : MonoBehaviour
             return;
         }
 
-        if (standardBridgeTile == null)
+        if (bridgeTile == null)
         {
             Debug.LogError("Brak ustawionego standardBridgeTile w Inspectorze!");
             return;
         }
 
-        bridgesTilemap.SetTile((Vector3Int)cell, standardBridgeTile);
+        Vector3Int bridgeCell = (Vector3Int)cell;
+        bridgesTilemap.SetTile(bridgeCell, bridgeTile);
+        if (Application.isPlaying && bridgeTile is RuleTile bridgeRule &&
+            bridgeRule.m_DefaultGameObject != null && bridgeRule.m_DefaultGameObject.GetComponent<ChestWaterBridgeVisual>() != null)
+        {
+            StartCoroutine(PlayChestBridgeSplash(bridgeCell, bridgeTile));
+        }
 
-        RefreshTileLogic((Vector3Int)cell);
+        RefreshTileLogic(bridgeCell);
 
         Debug.Log($"Zamieniono wodę na most na pozycji {cell}");
+    }
+
+    private IEnumerator PlayChestBridgeSplash(Vector3Int cell, TileBase placedTile)
+    {
+        GameObject visual = bridgesTilemap.GetInstantiatedObject(cell);
+        if (visual == null)
+        {
+            // Tilemaps may create their objects on the next update.
+            yield return null;
+            if (bridgesTilemap == null || bridgesTilemap.GetTile(cell) != placedTile || GameHistory.IsRestoring)
+                yield break;
+            visual = bridgesTilemap.GetInstantiatedObject(cell);
+        }
+
+        if (visual != null && visual.TryGetComponent(out ChestWaterBridgeVisual effect))
+            effect.PlaySplash();
     }
 
     public Vector2Int WorldToGrid(Vector3 worldPos)

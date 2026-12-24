@@ -35,12 +35,13 @@ public class CookSummoner : MonoBehaviour, IUndoAware
     private Health health;
     private SelectableHighlight selectable;
     private GridMoverAnimatorDriver animatorDriver;
+    [UndoIgnore] private CookCollectVisual collectVisual;
 
     private Coroutine routine;
     private bool finishing;          // krótki moment, w którym nie wolno przerwać (powstaje żołnierz / znikają resztki)
     private bool creating;           // trwa tworzenie żołnierza (blokada pola + efekt)
     private Vector2Int? lockedTile;
-    [UndoIgnore] private GameObject lightFx;   // efekt przerwanej akcji – po cofnięciu sprzątany (OnUndoRestored)
+    [UndoIgnore] private CookCreateVisual createVisual;
     private int remains;
     private UnitBackpackPopup backpack;
 
@@ -65,6 +66,7 @@ public class CookSummoner : MonoBehaviour, IUndoAware
         GameHistory.BeforeOrder(this);   // rozkaz gracza: zapis stanu gry dla „Cofnij”
         Cancel();
         if (melee != null) melee.StopCombat();
+        UnitVoice.WorkOrdered(this, VoiceSituation.CreateSoldier);
         routine = StartCoroutine(Tracked(2, default));
         return true;
     }
@@ -82,22 +84,18 @@ public class CookSummoner : MonoBehaviour, IUndoAware
         undoAction = 0;
     }
 
-    public void OnUndoBeforeRestore() { }
+    public void OnUndoBeforeRestore()
+    {
+        CleanupCollect();
+        CleanupCreation();
+    }
 
     public void OnUndoRestored()
     {
         routine = null;
         finishing = false;
 
-        // efekt światła i blokada pola należą do przerwanej akcji – sprzątamy (akcja zacznie się od nowa)
-        if (lightFx != null)
-        {
-            Destroy(lightFx);
-            lightFx = null;
-        }
-        if (lockedTile.HasValue && gridMover != null) gridMover.UnlockTile(lockedTile.Value);
-        lockedTile = null;
-        creating = false;
+        CleanupCreation();
 
         OnRemainsChanged?.Invoke(remains, MaxRemains);
 
@@ -126,8 +124,21 @@ public class CookSummoner : MonoBehaviour, IUndoAware
         }
     }
 
+    private void OnDisable()
+    {
+        if (undoAction != 0)
+        {
+            StopAllCoroutines();
+            routine = null;
+            undoAction = 0;
+        }
+        CleanupCollect();
+        CleanupCreation();
+    }
+
     private void OnDestroy()
     {
+        CleanupCollect();
         if (health != null)
         {
             health.OnDamaged -= HandleDamaged;
@@ -180,6 +191,7 @@ public class CookSummoner : MonoBehaviour, IUndoAware
     {
         if (finishing) return;
         undoAction = 0;
+        CleanupCollect();
 
         if (routine != null)
         {
@@ -241,9 +253,9 @@ public class CookSummoner : MonoBehaviour, IUndoAware
                 yield return null;
             }
 
-            yield return StopAndSettle();
         }
 
+        yield return StopAndSettle();
         FaceTile(target);
 
         // 2) PASEK AKCJI musi być naładowany
@@ -254,34 +266,64 @@ public class CookSummoner : MonoBehaviour, IUndoAware
         }
 
         // 3) ZBIERANIE
-        if (!TryGetAbility(out var ability)) { routine = null; yield break; }
+        var pile = RemainsPickup.GetAt(target);
+        if (pile == null || !TryGetAbility(out var ability)) { routine = null; yield break; }
 
-        float t = 0f;
-        float duration = Mathf.Max(0.1f, ability.secondsPerCollect);
-        while (t < duration)
+        Vector2Int facing = target - gridMover.GetCurrentTile();
+        if (animatorDriver != null)
+            facing = animatorDriver.PrepareCookCollect(facing);
+
+        const float turnSeconds = .2f;
+        float collectElapsed = -turnSeconds;
+        float duration = Mathf.Max(CookCollectVisual.Duration, ability.secondsPerCollect);
+        Vector3 anchor = transform.position;
+        var body = animatorDriver != null ? animatorDriver.CookCollectRenderer : null;
+        collectVisual = new CookCollectVisual(pile, body, body != null ? body.transform.position : anchor, facing);
+        try
         {
-            if (IsDead() || !CollectStillValid(target)) { routine = null; yield break; }
-            t += Time.deltaTime;
+            while (collectElapsed < duration)
+            {
+                if (IsDead() || gridMover.IsMoving() || gridMover.IsInForcedMotion ||
+                    (transform.position - anchor).sqrMagnitude > .0001f ||
+                    !CollectStillValid(target) || RemainsPickup.GetAt(target) != pile)
+                    yield break;
+
+                if (collectElapsed >= 0f)
+                {
+                    int frame = Mathf.Min(CookCollectVisual.FrameCount - 1,
+                        Mathf.FloorToInt(collectElapsed / duration * CookCollectVisual.FrameCount));
+                    animatorDriver?.ShowCookCollectFrame(facing, frame);
+                    collectVisual.Show(frame);
+                }
+                if (!GameHistory.IsPaused)
+                    collectElapsed = collectElapsed < 0f ? Mathf.Min(0f, collectElapsed + Time.deltaTime) : collectElapsed + Time.deltaTime;
+                yield return null;
+            }
+
+            if (IsDead() || !CollectStillValid(target) || RemainsPickup.GetAt(target) != pile)
+                yield break;
+
+            finishing = true;
+            animatorDriver?.ShowCookCollectFrame(facing, CookCollectVisual.FrameCount - 1);
+            GameHistory.Retire(pile.gameObject);
+            SetRemains(remains + 1);
+            if (logDebug) Debug.Log($"[CookSummoner] Zebrano resztki z pola {target} ({remains}/{MaxRemains}).");
+            if (ability.collectStartsCooldown && melee != null) melee.StartActionCooldown();
             yield return null;
         }
-
-        if (IsDead() || !CollectStillValid(target)) { routine = null; yield break; }
-
-        finishing = true;
-        var r = RemainsPickup.GetAt(target);
-        if (r != null)
+        finally
         {
-            GameHistory.Retire(r.gameObject);   // resztki znikają z gry, ale „Cofnij” może je przywrócić
-            SetRemains(remains + 1);
-
-            if (logDebug) Debug.Log($"[CookSummoner] Zebrano resztki z pola {target} ({remains}/{MaxRemains}).");
-
-            if (ability.collectStartsCooldown && melee != null)
-                melee.StartActionCooldown();
+            CleanupCollect();
+            finishing = false;
+            routine = null;
         }
+    }
 
-        finishing = false;
-        routine = null;
+    private void CleanupCollect()
+    {
+        collectVisual?.Dispose();
+        collectVisual = null;
+        animatorDriver?.EndCookCollect();
     }
 
     private bool CollectStillValid(Vector2Int tile)
@@ -326,49 +368,59 @@ public class CookSummoner : MonoBehaviour, IUndoAware
             yield break;
         }
 
-        // 3) POLE DOCELOWE: zablokuj je, obróć Kucharza, pokaż efekt światła
         if (!gridMover.TryLockTile(tile))
         {
             routine = null;
             yield break;
         }
+
         lockedTile = tile;
         creating = true;
-        FaceDirection(dir);
-        lightFx = CreateLightFx(tl, tile);
-
-        // 4) TWORZENIE (animacja gotowania). Obrażenia / nowy rozkaz przerywają to przez Cancel().
-        float t = 0f;
-        float duration = Mathf.Max(0.1f, ability.secondsPerCreate);
-        while (t < duration)
+        var body = animatorDriver != null ? animatorDriver.CookCollectRenderer : null;
+        Vector3 origin = transform.position;
+        Vector3 target = tl.groundTilemap.GetCellCenterWorld(new Vector3Int(tile.x, tile.y, 0));
+        animatorDriver?.PrepareCookCreate(dir);
+        createVisual = new CookCreateVisual(body, body != null ? body.transform.position : origin, target, dir);
+        float elapsed = -.2f;
+        float duration = Mathf.Max(CookCreateVisual.Duration, ability.secondsPerCreate);
+        try
         {
-            if (IsDead() || !IsPlayerCook(out ability))
+            if (!createVisual.IsReady) yield break;
+            while (elapsed < duration)
             {
-                CleanupCreation();
-                routine = null;
-                yield break;
+                if (IsDead() || !IsPlayerCook(out ability) || !IsFreeForSpawn(tl, tile) ||
+                    gridMover.IsMoving() || gridMover.IsInForcedMotion ||
+                    (transform.position - origin).sqrMagnitude > .0001f)
+                    yield break;
+
+                if (elapsed >= 0f)
+                {
+                    int frame = Mathf.Min(CookCreateVisual.FrameCount - 1,
+                        Mathf.FloorToInt(elapsed / duration * CookCreateVisual.FrameCount));
+                    animatorDriver?.ShowCookCreateFrame(dir, frame);
+                    createVisual.Show(frame);
+                }
+
+                if (!GameHistory.IsPaused)
+                    elapsed = elapsed < 0f ? Mathf.Min(0f, elapsed + Time.deltaTime) : elapsed + Time.deltaTime;
+                yield return null;
             }
 
-            t += Time.deltaTime;
-            yield return null;
-        }
-
-        // 5) POWSTAJE ŻOŁNIERZ
-        finishing = true;
-
-        bool ok = TrySpawnSoldier(tl, tile, ability);
-
-        CleanupCreation();
-
-        if (ok)
-        {
+            if (IsDead() || !IsPlayerCook(out ability)) yield break;
+            finishing = true;
+            if (!TrySpawnSoldier(tl, tile, dir, ability)) yield break;
+            // The last preview Idle and the real soldier use the same sprite,
+            // pivot and tile center. Dispose the preview in this same frame.
             SetRemains(Mathf.Max(0, remains - ability.remainsNeeded));
             if (melee != null) melee.StartActionCooldown();
             if (logDebug) Debug.Log($"[CookSummoner] Utworzono żołnierza na polu {tile}.");
         }
-
-        finishing = false;
-        routine = null;
+        finally
+        {
+            CleanupCreation();
+            finishing = false;
+            routine = null;
+        }
     }
 
     /// <summary>Warunki z GDD: narzędzie, komplet resztek, wolne pole obok.</summary>
@@ -385,11 +437,23 @@ public class CookSummoner : MonoBehaviour, IUndoAware
         return TryFindSpawnTile(tl, out _, out _);
     }
 
-    /// <summary>Najpierw pole przed Kucharzem, potem pozostałe sąsiednie (bez skosów).</summary>
+    /// <summary>Najpierw pole przed Kucharzem, potem bezpieczne sąsiednie pola.</summary>
     private bool TryFindSpawnTile(TileLogicManager tl, out Vector2Int tile, out Vector2Int dir)
     {
         Vector2Int me = gridMover.GetCurrentTile();
         Vector2Int front = FrontDirection();
+        if (front.x != 0 && front.y != 0)
+        {
+            if (IsFreeForSpawn(tl, me + front) &&
+                IsFreeForSpawn(tl, me + new Vector2Int(front.x, 0)) &&
+                IsFreeForSpawn(tl, me + new Vector2Int(0, front.y)))
+            {
+                tile = me + front;
+                dir = front;
+                return true;
+            }
+            front = new Vector2Int(front.x, 0);
+        }
 
         var order = new List<Vector2Int> { front };
         // potem boki, na końcu tył
@@ -415,14 +479,13 @@ public class CookSummoner : MonoBehaviour, IUndoAware
         return false;
     }
 
-    /// <summary>Kierunek "przed Kucharzem": ostatni kierunek ruchu (po skosie: składowa pozioma), domyślnie w dół.</summary>
+    /// <summary>Kierunek przed Kucharzem: ostatni kierunek ruchu, domyślnie w dół.</summary>
     private Vector2Int FrontDirection()
     {
         Vector2Int d = gridMover.GetLastDirection();
         if (d == Vector2Int.zero) return Vector2Int.down;
 
-        if (d.x != 0 && d.y != 0) return new Vector2Int(d.x, 0);
-        return d;
+        return new Vector2Int(Math.Sign(d.x), Math.Sign(d.y));
     }
 
     /// <summary>Wolne pole: chodzalne, bez przeszkód, kolców, strzałek, teleportów, otwartych dziur, jednostek i przedmiotów.</summary>
@@ -462,7 +525,7 @@ public class CookSummoner : MonoBehaviour, IUndoAware
         return true;
     }
 
-    private bool TrySpawnSoldier(TileLogicManager tl, Vector2Int tile, CookAbility ability)
+    private bool TrySpawnSoldier(TileLogicManager tl, Vector2Int tile, Vector2Int facing, CookAbility ability)
     {
         if (ability.soldierPrefab == null) return false;
 
@@ -480,6 +543,15 @@ public class CookSummoner : MonoBehaviour, IUndoAware
         {
             inv.ClearWeapon();
             inv.ClearItem();
+        }
+
+        var driver = go.GetComponent<GridMoverAnimatorDriver>();
+        driver?.FaceDirection(facing);
+        var body = go.GetComponent<SpriteRenderer>();
+        if (body != null)
+        {
+            var idle = UnitMotion55.Frame(null, null, facing, false, 0f, out _);
+            if (idle != null) body.sprite = idle;
         }
         return true;
     }
@@ -542,12 +614,9 @@ public class CookSummoner : MonoBehaviour, IUndoAware
             gridMover.UnlockTile(lockedTile.Value);
         lockedTile = null;
 
-        if (lightFx != null)
-        {
-            Destroy(lightFx);
-            lightFx = null;
-        }
-
+        createVisual?.Dispose();
+        createVisual = null;
+        animatorDriver?.EndCookCreate();
         creating = false;
     }
 
@@ -598,58 +667,6 @@ public class CookSummoner : MonoBehaviour, IUndoAware
         Vector3 world = tl.groundTilemap.GetCellCenterWorld(new Vector3Int(candidates[0].x, candidates[0].y, 0));
         gridMover.RequestPathTo(world);
         return true;
-    }
-
-    // ==================================================================
-    //  Efekt światła na polu tworzenia (prosty, bez assetów)
-    // ==================================================================
-
-    private static Sprite whiteSprite;
-
-    private GameObject CreateLightFx(TileLogicManager tl, Vector2Int tile)
-    {
-        if (whiteSprite == null)
-        {
-            var tex = new Texture2D(4, 4, TextureFormat.RGBA32, false);
-            var px = new Color[16];
-            for (int i = 0; i < px.Length; i++) px[i] = Color.white;
-            tex.SetPixels(px);
-            tex.Apply();
-            whiteSprite = Sprite.Create(tex, new Rect(0, 0, 4, 4), new Vector2(0.5f, 0.5f), 4f);
-        }
-
-        var go = new GameObject("CookLightFx");
-        go.transform.position = tl.groundTilemap.GetCellCenterWorld(new Vector3Int(tile.x, tile.y, 0));
-
-        var cell = tl.groundTilemap.layoutGrid.cellSize;
-        go.transform.localScale = new Vector3(cell.x * 0.9f, cell.y * 0.9f, 1f);
-
-        var sr = go.AddComponent<SpriteRenderer>();
-        sr.sprite = whiteSprite;
-        sr.color = new Color(1f, 0.9f, 0.4f, 0.5f);
-
-        var own = GetComponentInChildren<SpriteRenderer>();
-        if (own != null)
-        {
-            sr.sortingLayerID = own.sortingLayerID;
-            sr.sortingOrder = own.sortingOrder - 1;
-        }
-
-        go.AddComponent<PulseFx>();
-        return go;
-    }
-
-    private class PulseFx : MonoBehaviour
-    {
-        private SpriteRenderer sr;
-        private void Awake() { sr = GetComponent<SpriteRenderer>(); }
-        private void Update()
-        {
-            if (sr == null) return;
-            var c = sr.color;
-            c.a = 0.35f + 0.3f * (0.5f + 0.5f * Mathf.Sin(Time.time * 8f));
-            sr.color = c;
-        }
     }
 
     // ==================================================================

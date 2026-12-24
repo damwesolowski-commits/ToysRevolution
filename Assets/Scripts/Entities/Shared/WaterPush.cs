@@ -122,6 +122,13 @@ public static class WaterPush
 
     private static void Spray(Vector3 from, Vector3 to, PushAbility ab)
     {
+        if (ab.sprayPrefab == null)
+        {
+            Vector2Int direction = WeaponAttacks.Dir8(to - from);
+            ActionMotion55.Effect("FX_Water", (from + to) * .5f, direction, Mathf.Max(.25f, ab.sprayLifetime),
+                Mathf.Max(1f, Vector3.Distance(from, to)));
+            return;
+        }
         if (ab.sprayPrefab != null)
         {
             Vector3 d = to - from;
@@ -130,8 +137,6 @@ public static class WaterPush
             Object.Destroy(fx, ab.sprayLifetime);
             return;
         }
-        for (int i = 0; i < 14; i++)
-            runner.StartCoroutine(Drop(from + new Vector3(0f, 0.1f, 0f), to + new Vector3(0f, 0.1f, 0f), i * 0.02f));
     }
 
     private static IEnumerator Drop(Vector3 from, Vector3 to, float delay)

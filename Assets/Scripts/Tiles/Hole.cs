@@ -39,6 +39,17 @@ public class Hole : MonoBehaviour
         return Registry.TryGetValue(cell, out var h) && h != null && h.isActiveAndEnabled ? h : null;
     }
 
+    internal void ConfigureAppearance(HoleAppearanceSet selected, int objectId)
+    {
+        if (selected == null) return;
+        appearanceSet = selected;
+
+        // Etap z pliku i edytor map: wariant jest ustalony już tutaj (Start losuje tylko w scenach zbudowanych ręcznie).
+        appearanceVariantIndex = selected.PickVariant(appearanceVariantIndex, objectId);
+        if (selected.TryGetVariant(appearanceVariantIndex, out var variant))
+            GetComponent<SpriteRenderer>().sprite = startOpen ? variant.open : variant.buried;
+    }
+
     private void Awake()
     {
         sr = GetComponent<SpriteRenderer>();

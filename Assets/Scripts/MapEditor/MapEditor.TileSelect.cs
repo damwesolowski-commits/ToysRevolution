@@ -34,18 +34,8 @@ public sealed partial class MapEditor
             new TileVariant { file = "Arrow_Left", label = "w lewo", icon = "arrowL" },
             new TileVariant { file = "Arrow_Cross", label = "skrzyżowanie" },
         } },
-        // mała skała w lesie: przy stawianiu edytor losuje jeden z 8 wyglądów (ForestStoneTile.PlacementKey)
-        new TileFamily { name = "Wygląd", title = "Mała skała", variants = new[]
-        {
-            new TileVariant { file = "Forest_Stone_Small_01", label = "wygląd 1" },
-            new TileVariant { file = "Forest_Stone_Small_02", label = "wygląd 2" },
-            new TileVariant { file = "Forest_Stone_Small_03", label = "wygląd 3" },
-            new TileVariant { file = "Forest_Stone_Small_04", label = "wygląd 4" },
-            new TileVariant { file = "Forest_Stone_Small_05", label = "wygląd 5" },
-            new TileVariant { file = "Forest_Stone_Small_06", label = "wygląd 6" },
-            new TileVariant { file = "Forest_Stone_Small_07", label = "wygląd 7" },
-            new TileVariant { file = "Forest_Stone_Small_08", label = "wygląd 8" },
-        } },
+        StoneFamily(ForestStoneTile.ForestVariantFilePrefix, "Mała skała"),
+        StoneFamily(ForestStoneTile.WinterVariantFilePrefix, "Mała skała zimowa"),
         new TileFamily { name = "Stan", variants = new[]
         {
             new TileVariant { file = "Concrate", label = "cały" },
@@ -56,9 +46,27 @@ public sealed partial class MapEditor
         {
             new TileVariant { file = "Wall_Tile_Square", label = "kwadratowy" },
             new TileVariant { file = "Wall_Tile_Circle", label = "okrągły" },
-            new TileVariant { file = "Wall_Built", label = "zbudowany" },
+        } },
+        new TileFamily { name = "Stan", variants = new[]
+        {
+            new TileVariant { file = "Wall_Built", label = "cały" },
+            new TileVariant { file = "Wall_Built_Cracked", label = "pęknięty" },
+            new TileVariant { file = "Wall_Built_Crushed", label = "skruszony" },
+        } },
+        new TileFamily { name = "Rodzaj", variants = new[]
+        {
+            new TileVariant { file = "Winter_Wall_Tile_Block", label = "kwadratowy" },
+            new TileVariant { file = "Winter_Wall_Tile_Diamond", label = "rombowy" },
         } },
     };
+
+    private static TileFamily StoneFamily(string prefix, string title)
+    {
+        var variants = new TileVariant[ForestStoneTile.PlacementVariantCount];
+        for (int i = 0; i < variants.Length; i++)
+            variants[i] = new TileVariant { file = prefix + (i + 1).ToString("D2"), label = "wygląd " + (i + 1) };
+        return new TileFamily { name = "Wygląd", title = title, variants = variants };
+    }
 
     private bool tileSelected;
     private Vector2Int tileCell;

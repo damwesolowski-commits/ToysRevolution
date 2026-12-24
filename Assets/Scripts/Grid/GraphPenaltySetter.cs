@@ -81,11 +81,22 @@ public class GraphPenaltySetter : MonoBehaviour
 
     /// <summary>
     /// Liczy karę za ruch w danym worldPos:
+    /// - jeśli na polu jest przeszkoda (według danych gry) → pełna kara
     /// - jeśli jest most (RuleTile lub BridgeFalling) → 0
     /// - w przeciwnym razie: softMask1–4
     /// </summary>
     private uint CalculatePenaltyForPosition(Vector3 worldPos)
     {
+        // Przeszkoda według danych gry (te same dane sprawdza GridMover przed wejściem na pole).
+        // Sama fizyka (softMask) nie wystarcza: kafelek bez kolidera, np. zakończenia schodów na lewej i górnej
+        // skarpie, był dla A* zwykłym polem – trasa szła przez niego, a jednostka stawała przed przeszkodą (22.12.2026).
+        if (TileLogicManager.Instance != null)
+        {
+            var cell = TileLogicManager.Instance.GetCellDataAt(worldPos);
+            if (cell != null && (cell.isObstacleSoft || cell.isObstacleHard))
+                return (uint)Mathf.Max(softPenalty1, softPenalty4);
+        }
+
         // 0️⃣ Most (RuleTile albo BridgeFalling) zawsze neutralizuje kary
         if (TileLogicManager.Instance != null &&
             TileLogicManager.Instance.IsBridgeAt(worldPos))

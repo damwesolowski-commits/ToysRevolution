@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections;
 using UnityEngine;
 
 /// <summary>
@@ -7,10 +8,9 @@ using UnityEngine;
 /// Jednorazowe (reusable = false): pole znika po rozbrojeniu jednostki.
 /// Wielorazowe (reusable = true): pole zostaje i rozbraja każdą kolejną jednostkę.
 /// Jednostka bez broni nie uruchamia pola jednorazowego (pole zostaje).
-/// Grafika jest tymczasowa: wystarczy podmienić sprite w prefabie (Disarm_Single / Disarm_Reusable).
 /// </summary>
 [RequireComponent(typeof(SpriteRenderer))]
-public class DisarmField : MonoBehaviour
+public class DisarmField : MonoBehaviour, IUndoAware
 {
     [Tooltip("Zaznaczone = pole wielorazowe (żółte, nigdy nie znika). Odznaczone = jednorazowe (niebieskie).")]
     public bool reusable = false;
@@ -35,6 +35,13 @@ public class DisarmField : MonoBehaviour
     [UndoIgnore] private Vector2Int cell;
     [UndoIgnore] private float phase;
 
+    [SerializeField, UndoIgnore] private Sprite[] idleFrames;
+    [SerializeField, UndoIgnore] private Sprite[] disarmFrames;
+    private const float IdleFrameSeconds = 0.05f;
+    private const float DisarmFrameSeconds = 0.04f;
+    [UndoIgnore] private float disarmStartedAt = float.NegativeInfinity;
+    [UndoIgnore] private bool spent;
+
     private void Awake()
     {
         sr = GetComponent<SpriteRenderer>();
@@ -43,7 +50,20 @@ public class DisarmField : MonoBehaviour
         phase = UnityEngine.Random.value * 6.28f;
     }
 
-    private void OnEnable() { TryHook(); }
+    private void OnEnable()
+    {
+        spent = false;
+        disarmStartedAt = float.NegativeInfinity;
+        TryHook();
+    }
+
+    public void OnUndoBeforeRestore() => disarmStartedAt = float.NegativeInfinity;
+
+    public void OnUndoRestored()
+    {
+        if (isActiveAndEnabled && idleFrames != null && idleFrames.Length > 0)
+            sr.sprite = idleFrames[0];
+    }
 
     private void OnDisable()
     {
@@ -70,7 +90,20 @@ public class DisarmField : MonoBehaviour
 
     private void Update()
     {
-        // delikatne pulsowanie poświaty
+        if (idleFrames != null && idleFrames.Length > 0)
+        {
+            float elapsed = Time.time - disarmStartedAt;
+            if (reusable && disarmFrames != null && elapsed < disarmFrames.Length * DisarmFrameSeconds)
+                sr.sprite = disarmFrames[(int)(elapsed / DisarmFrameSeconds)];
+            else
+            {
+                float idleTime = Mathf.Repeat(Time.time + phase, idleFrames.Length * IdleFrameSeconds);
+                sr.sprite = idleFrames[Mathf.Min(idleFrames.Length - 1, (int)(idleTime / IdleFrameSeconds))];
+            }
+            return;
+        }
+
+        // delikatne pulsowanie poświaty dla prefabów bez klatek animacji
         float s = 0.5f + 0.5f * Mathf.Sin(Time.time * pulseSpeed + phase);
         if (pulseScale > 0f) transform.localScale = baseScale * (1f + pulseScale * s);
         if (pulseAlpha > 0f)
@@ -84,7 +117,7 @@ public class DisarmField : MonoBehaviour
     private void OnUnitEntered(GameObject unit, Vector2Int tile)
     {
         if (!cellKnown || tile != cell || unit == null) return;
-        if (!isActiveAndEnabled) return;
+        if (!isActiveAndEnabled || spent) return;
 
         var inv = unit.GetComponent<UnitInventory>();
         if (inv == null || inv.EquippedWeapon == null) return;   // nie ma czego zabierać
@@ -94,12 +127,48 @@ public class DisarmField : MonoBehaviour
         if (jet != null && jet.IsFlyingOver(tile)) return;
 
         // Rozbrojenie (przy „Cofnij” broń wraca razem ze stanem jednostki)
+        if (!reusable) spent = true;
         inv.ClearWeapon();
 
-        ProtoFx.Burst(unit.transform.position, burstColor, Color.white, 14, 1.5f, 0.1f, 0.5f, 2004);
+        if (disarmFrames == null || disarmFrames.Length == 0)
+        {
+            ProtoFx.Burst(unit.transform.position, burstColor, Color.white, 14, 1.5f, 0.1f, 0.5f, 2004);
+        }
+        else if (reusable)
+        {
+            disarmStartedAt = Time.time;
+            sr.sprite = disarmFrames[0];
+        }
+        else
+        {
+            // Pole przestaje działać od razu, a efekt może dokończyć zanikanie niezależnie od niego.
+            var effect = ProtoFx.Make("Disarm fade", disarmFrames[0], transform.position,
+                transform.lossyScale, sr.color, sr.sortingOrder, sr.sortingLayerName);
+            effect.sharedMaterial = sr.sharedMaterial;
+            effect.maskInteraction = sr.maskInteraction;
+            effect.flipX = sr.flipX;
+            effect.flipY = sr.flipY;
+            effect.transform.rotation = transform.rotation;
+            ProtoFx.Host.StartCoroutine(PlayDisarmEffect(effect, disarmFrames));
+        }
         Disarmed?.Invoke(unit, this);
 
         if (!reusable)
             GameHistory.Retire(gameObject);
+    }
+    private static IEnumerator PlayDisarmEffect(SpriteRenderer effect, Sprite[] frames)
+    {
+        float start = Time.time;
+        while (effect != null)
+        {
+            int frame = (int)((Time.time - start) / DisarmFrameSeconds);
+            if (frame >= frames.Length)
+            {
+                Destroy(effect.gameObject);
+                yield break;
+            }
+            effect.sprite = frames[frame];
+            yield return null;
+        }
     }
 }

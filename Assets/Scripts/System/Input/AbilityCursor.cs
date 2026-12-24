@@ -207,13 +207,23 @@ public class AbilityCursor : MonoBehaviour
 
         // pole, na które nikt nie wejdzie: poza mapą (brak pola w danych siatki), mur, skała, wysunięty klocek.
         // Dane siatki czytamy bez tworzenia nowych wpisów (GetCellDataAt dopisałby puste pola poza mapą).
-        if (tl.gridData == null || tl.gridData.GetCell(cell) == null) return Kind.Forbidden;
+        return IsForbiddenCell(cell) ? Kind.Forbidden : Kind.Move;
+    }
+
+    /// <summary>
+    /// Pole ze znakiem zakazu: poza mapą, mur, skała, wysunięty klocek. Ta sama reguła decyduje,
+    /// czy żołnierz odmawia głosem po kliknięciu (ClickToMove2D → UnitVoice).
+    /// </summary>
+    public static bool IsForbiddenCell(Vector2Int cell)
+    {
+        var tl = TileLogicManager.Instance;
+        if (tl == null) return false;
+        var cell3 = (Vector3Int)cell;
+        if (tl.gridData == null || tl.gridData.GetCell(cell) == null) return true;
         if (HasTile(tl.obstaclesHardTilemap, cell3) || HasTile(tl.obstaclesHardDebugTilemap, cell3) ||
             HasTile(tl.obstaclesSoftTilemap, cell3) || HasTile(tl.obstaclesSoftDebugTilemap, cell3))
-            return Kind.Forbidden;
-        if (ColorBlock.IsDeadlyBlockAt(cell)) return Kind.Forbidden;
-
-        return Kind.Move;
+            return true;
+        return ColorBlock.IsDeadlyBlockAt(cell);
     }
 
     private static bool HasTile(UnityEngine.Tilemaps.Tilemap map, Vector3Int cell)

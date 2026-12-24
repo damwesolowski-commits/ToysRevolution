@@ -138,10 +138,15 @@ public sealed partial class MapEditorView
     public void Rebuild()
     {
         missing.Clear();
+        tileCache.Clear();   // po zmianie krainy te same klucze mogą oznaczać inną wersję kafelka
+        iconCache.Clear();
+        iconColor.Clear();
+        iconScale.Clear();
         foreach (var tm in tilemaps.Values) if (tm != null) tm.ClearAllTiles();
         foreach (var p in previews.Values) if (p != null) UnityEngine.Object.Destroy(p);
         previews.Clear();
         infos.Clear();
+        depths.Clear();
         ClearHidden();
         if (model == null) return;
 
@@ -180,7 +185,7 @@ public sealed partial class MapEditorView
         TileBase t;
         if (!tileCache.TryGetValue(key, out t))
         {
-            t = catalog.Find<TileBase>(key);
+            t = catalog.FindForWorld<TileBase>(key, model?.Data.world ?? -1);
             tileCache[key] = t;
             if (t == null) missing.Add(key);
         }
@@ -192,17 +197,23 @@ public sealed partial class MapEditorView
         Tilemap tm;
         if (!tilemaps.TryGetValue(layer, out tm) || tm == null) return;
         tm.SetTile(new Vector3Int(c.x, c.y, 0), TileFor(model.GetTile(layer, c)));
+        if (layer == MapElements.Slippery || layer == MapElements.BuildFields)
+            foreach (var o in model.ObjectsAt(c)) RefreshHole(o);
     }
 
     private void OnAdded(StageObject o)
     {
+        hlDirty = true;   // dekoracje mogą blokować pole (podgląd „nie może wejść”)
         if (previews.ContainsKey(o)) return;
         previews[o] = BuildPreview(o);
+        ApplyDepth(o);
     }
 
     private void OnRemoved(StageObject o)
     {
+        hlDirty = true;
         infos.Remove(o);
+        depths.Remove(o);
         GameObject p;
         if (!previews.TryGetValue(o, out p)) return;
         previews.Remove(o);
@@ -224,10 +235,75 @@ public sealed partial class MapEditorView
         return o != null && infos.TryGetValue(o, out i) ? i : null;
     }
 
+    /// <summary>Zestaw wyglądów dziury albo kopca w miejscu, w którym stoi (podłoże, lód, pole budowy); null = to nie dziura.</summary>
+    public HoleAppearanceSet HoleLooks(StageObject o)
+    {
+        var prefab = o != null ? catalog.FindForWorld<GameObject>(o.prefab, model.Data.world) : null;
+        if (prefab == null || !prefab.TryGetComponent<Hole>(out _)) return null;
+        tilemaps.TryGetValue(MapElements.Slippery, out var slippery);
+        tilemaps.TryGetValue(MapElements.BuildFields, out var buildFields);
+        return HoleSurfaceAppearance.Resolve(catalog, model.Data.world, o.position, slippery, buildFields);
+    }
+
+    private bool RefreshHole(StageObject o)
+    {
+        var prefab = catalog.FindForWorld<GameObject>(o.prefab, model.Data.world);
+        if (prefab == null || !prefab.TryGetComponent<Hole>(out _)) return false;
+        OnChanged(o);
+        return true;
+    }
+
     private void OnMoved(StageObject o)
     {
+        hlDirty = true;
+        if (RefreshHole(o)) return;
         GameObject p;
         if (previews.TryGetValue(o, out p) && p != null) p.transform.position = o.position;
+        ApplyDepth(o);
+    }
+
+    // kolejność rysowania ozdób i jednostek według wysokości – jak w grze (DepthSorting; prośba Damiana z 22.12.2026)
+    private sealed class DepthInfo
+    {
+        public bool unit;
+        public float offset;
+        public readonly List<SpriteRenderer> images = new List<SpriteRenderer>();
+        public readonly List<int> rank = new List<int>();
+    }
+
+    private readonly Dictionary<StageObject, DepthInfo> depths = new Dictionary<StageObject, DepthInfo>();
+
+    /// <summary>Które obrazki podobizny układają się według wysokości: ozdoba – z warstwy „Decorations”, jednostka – z „Units”.</summary>
+    private void NoteDepth(StageObject o, GameObject inst, GameObject preview)
+    {
+        var decor = inst.GetComponent<Decoration>();
+        bool unit = inst.GetComponent<GridMover>() != null || inst.GetComponent<KillerCreature>() != null;
+        if (!unit && (decor == null || !decor.sortWithUnits)) return;
+
+        int from = SortingLayer.NameToID(unit ? "Units" : "Decorations"), units = SortingLayer.NameToID("Units");
+        var info = new DepthInfo { unit = unit, offset = unit ? 0f : decor.sortOffset };
+        foreach (var sr in preview.GetComponentsInChildren<SpriteRenderer>(true))
+            if (sr.sortingLayerID == from) info.images.Add(sr);
+        if (info.images.Count == 0) return;
+        info.images.Sort((a, b) => a.sortingOrder.CompareTo(b.sortingOrder));
+        int prev = int.MinValue, rank = -1;
+        foreach (var sr in info.images)
+        {
+            if (sr.sortingOrder != prev) { rank = Mathf.Min(rank + 1, 1); prev = sr.sortingOrder; }
+            info.rank.Add(rank);
+            sr.sortingLayerID = units;
+        }
+        depths[o] = info;
+    }
+
+    private void ApplyDepth(StageObject o)
+    {
+        DepthInfo d;
+        if (!depths.TryGetValue(o, out d)) return;
+        int order = d.unit ? DepthSorting.Depth(o.position.y) + 2 : DepthSorting.DecorDepth(o.position.y, d.offset);
+        if (!d.unit && previews.TryGetValue(o, out var p) && p != null) p.transform.position = DepthSorting.DecorPosition(o.position, o.id);
+        for (int i = 0; i < d.images.Count; i++)
+            if (d.images[i] != null) d.images[i].sortingOrder = order + d.rank[i];
     }
 
     private void OnBounds()
@@ -253,7 +329,7 @@ public sealed partial class MapEditorView
         p.transform.SetParent(previewRoot, false);
         p.transform.position = o.position;
 
-        var prefab = catalog.Find<GameObject>(o.prefab);
+        var prefab = catalog.FindForWorld<GameObject>(o.prefab, model.Data.world);
         int made = 0;
         if (prefab == null) missing.Add(o.prefab);
         else
@@ -263,10 +339,14 @@ public sealed partial class MapEditorView
             {
                 inst = UnityEngine.Object.Instantiate(prefab, holder.transform);
                 inst.transform.position = o.position;
-                var ctx = new StageCodec.Context { catalog = catalog, findInScene = FindInScene };
+                var ctx = new StageCodec.Context { catalog = catalog, world = model.Data.world, findInScene = FindInScene };
                 StageCodec.Apply(inst, o, ctx);
+                if (inst.TryGetComponent<GeneralTitFort>(out var fort)) fort.ApplyView();
+                if (inst.TryGetComponent<Hole>(out var hole)) hole.ConfigureAppearance(HoleLooks(o), o.id);
                 foreach (var ai in inst.GetComponentsInChildren<EnemyAI>(true)) ai.ApplyTypeSprite();
-                Dress(inst);
+                bool forced;
+                Dress(inst, forcedBlock.TryGetValue(o, out forced) ? (bool?)forced : null);
+                WorldAssetVisuals.Apply(inst, catalog, model.Data.world);
                 var info = Probe(inst);
                 if (info != null) infos[o] = info;
 
@@ -295,6 +375,7 @@ public sealed partial class MapEditorView
                     }
                     made++;
                 }
+                NoteDepth(o, inst, p);
             }
             catch (Exception ex)
             {
@@ -323,14 +404,26 @@ public sealed partial class MapEditorView
     /// tutaj skrypty się nie budzą, więc to, co zależy od ustawień (schowany klocek, licznik na przycisku,
     /// kierunek strzałki, ikona zawartości pudełka, broń w ręku), ustawiamy sami.
     /// </summary>
-    private static void Dress(GameObject inst)
+    // podgląd „Uruchom” przy przycisku czasowym: klocek pokazany jako wysunięty / schowany niezależnie od ustawień
+    private readonly Dictionary<StageObject, bool> forcedBlock = new Dictionary<StageObject, bool>();
+
+    /// <summary>Wymusza wygląd klocka (true = wysunięty, false = schowany, null = jak w ustawieniach) – bez zmiany etapu.</summary>
+    public void ForceBlockState(StageObject o, bool? extended)
+    {
+        if (o == null) return;
+        if (extended.HasValue) forcedBlock[o] = extended.Value;
+        else if (!forcedBlock.Remove(o)) return;
+        OnChanged(o);
+    }
+
+    private static void Dress(GameObject inst, bool? forcedExtended = null)
     {
         var body = inst.GetComponent<SpriteRenderer>();
 
         var block = inst.GetComponent<ColorBlock>();
         if (block != null && body != null)
         {
-            bool extended = block is PinkPurpleBlockExtended || (!(block is PinkPurpleBlockHidden) && block.isExtendedAtStart);
+            bool extended = forcedExtended ?? (block is PinkPurpleBlockExtended || (!(block is PinkPurpleBlockHidden) && block.isExtendedAtStart));
             var s = extended ? block.extendedSprite : block.hiddenSprite;
             if (s != null) body.sprite = s;
             else if (!extended)
@@ -380,20 +473,19 @@ public sealed partial class MapEditorView
         var itemButton = inst.GetComponent<ItemButton>();
         if (itemButton != null) itemButton.RefreshIcon();
 
-        // ikona zawartości pudełka i broni w ręku jednostki – mały znaczek w rogu pola
+        // symbol zawartości pudełka (na wieku, jak w grze) i ikona broni w ręku jednostki (w rogu pola)
         Sprite icon = null;
         var box = inst.GetComponent<BoxPickup>();
-        if (box != null) icon = box.weapon != null ? box.weapon.icon : box.item != null ? box.item.icon : null;
+        if (box != null) box.CreateIcon(SortingLayer.NameToID(OverlaySorting), 20);
         var inventory = inst.GetComponent<UnitInventory>();
         if (inventory != null && inventory.EquippedWeapon != null) icon = inventory.EquippedWeapon.icon;
         if (icon != null)
         {
-            bool unit = inventory != null;
             var g = new GameObject("EditorContentIcon");
             g.transform.SetParent(inst.transform, false);
-            g.transform.localPosition = unit ? new Vector3(0.3f, -0.3f, 0f) : new Vector3(0f, 0.02f, 0f);
+            g.transform.localPosition = new Vector3(0.3f, -0.3f, 0f);
             float size = Mathf.Max(icon.bounds.size.x, icon.bounds.size.y);
-            float want = unit ? 0.4f : 0.42f;
+            const float want = 0.4f;
             Vector3 parentScale = inst.transform.lossyScale;
             float ps = Mathf.Max(0.001f, Mathf.Abs(parentScale.x));
             g.transform.localScale = Vector3.one * ((size > 0.001f ? want / size : 1f) / ps);
@@ -506,21 +598,36 @@ public sealed partial class MapEditorView
         return IconOf(e, out color, out scale);
     }
 
-    private static Sprite raiseIcon, lowerIcon;
+    private static readonly Dictionary<string, Sprite> sculptIcons = new Dictionary<string, Sprite>();
 
     /// <summary>
     /// Ikona „Podnieś teren” / „Obniż teren”: kawałek podłoża ze strzałką (Assets/Resources/MapEditor/TerrainRaise.png,
-    /// TerrainLower.png). Obrazek ma rozmiar jednego pola niezależnie od ustawień importu. Brak pliku = zwykła skarpa.
+    /// TerrainLower.png; w Zimie ze śniegiem: TerrainRaise_Winter.png, TerrainLower_Winter.png). Obrazek ma rozmiar jednego pola niezależnie od ustawień importu. Brak pliku = zwykła skarpa.
     /// </summary>
-    private Sprite SculptIcon(bool up)
+    private Sprite SculptIcon(bool up, bool winter)
     {
-        Sprite cached = up ? raiseIcon : lowerIcon;
-        if (cached != null) return cached;
-        var tex = Resources.Load<Texture2D>(up ? "MapEditor/TerrainRaise" : "MapEditor/TerrainLower");
+        string file = (up ? "TerrainRaise" : "TerrainLower") + (winter ? "_Winter" : "");
+        Sprite cached;
+        if (sculptIcons.TryGetValue(file, out cached) && cached != null) return cached;
+        var tex = Resources.Load<Texture2D>("MapEditor/" + file);
         if (tex == null) return null;
         var sprite = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), tex.width);
-        sprite.name = up ? "TerrainRaise" : "TerrainLower";
-        if (up) raiseIcon = sprite; else lowerIcon = sprite;
+        sprite.name = file;
+        sculptIcons[file] = sprite;
+        return sprite;
+    }
+
+    /// <summary>
+    /// Gotowa ikona palety: Assets/Resources/MapEditor/PaletteIcons/&lt;nazwa prefabu&gt;.png. Potrzebna tam, gdzie wygląd w grze
+    /// nadaje materiał albo skrypt, a nie sam obrazek prefabu (kolorowe przyciski, teleporty, żołnierz, generał Tit).
+    /// Obrazek ma rozmiar jednego pola niezależnie od ustawień importu. Brak pliku = obrazek z prefabu.
+    /// </summary>
+    private static Sprite ReadyIcon(string prefabName)
+    {
+        var tex = Resources.Load<Texture2D>("MapEditor/PaletteIcons/" + prefabName);
+        if (tex == null) return null;
+        var sprite = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), tex.width);
+        sprite.name = prefabName;
         return sprite;
     }
 
@@ -540,7 +647,7 @@ public sealed partial class MapEditorView
         Sprite s;
         if (e.sculpt != 0)
         {
-            var icon = SculptIcon(e.sculpt > 0);
+            var icon = SculptIcon(e.sculpt > 0, MapTerrains.IsWinterCliff(e.terrain));
             if (icon != null) return icon;
         }
         if (iconCache.TryGetValue(e.key, out s))
@@ -566,8 +673,9 @@ public sealed partial class MapEditorView
             }
             else
             {
-                var prefab = catalog.Find<GameObject>(e.key);
-                if (prefab != null)
+                var prefab = catalog.FindForWorld<GameObject>(e.key, model?.Data.world ?? -1);
+                if (prefab != null) s = ReadyIcon(prefab.name);
+                if (prefab != null && s == null)
                 {
                     var ai = prefab.GetComponent<EnemyAI>();
                     if (ai != null && ai.colorByType) s = Resources.Load<Sprite>("EnemyTypes/" + ai.type);
@@ -585,7 +693,7 @@ public sealed partial class MapEditorView
                     if (pick == null) pick = shadow;
                     if (pick != null)
                     {
-                        if (s == null) s = pick.sprite;
+                        if (s == null) s = catalog.Resolve(pick.sprite, model?.Data.world ?? -1);
                         color = pick.color;
                         scale = pick.transform.lossyScale;
                     }

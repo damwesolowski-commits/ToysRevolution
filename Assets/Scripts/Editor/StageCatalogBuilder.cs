@@ -56,8 +56,58 @@ public static class StageCatalogBuilder
         foreach (string guid in AssetDatabase.FindAssets("t:ItemConfig", new[] { "Assets" }))
             EnsureKey(cat, AssetDatabase.LoadAssetAtPath<ItemConfig>(AssetDatabase.GUIDToAssetPath(guid)));
 
+        UpdateWorldAssets(cat);
         Save(cat);
         return cat;
+    }
+
+    internal static bool UpdateWorldAssets(StageCatalog cat)
+    {
+        var paths = new List<string>();
+        var sharedFiles = new HashSet<string>(System.StringComparer.OrdinalIgnoreCase);
+        foreach (var path in AssetDatabase.GetAllAssetPaths())
+        {
+            if (!WorldAssetPath.IsScoped(path.StartsWith("Assets/") ? path.Substring(7) : path)
+                || AssetDatabase.IsValidFolder(path)) continue;
+            paths.Add(path);
+            var file = Path.ChangeExtension(path.Substring(7), null);
+            if (WorldAssetPath.TryGetFamily(file, out var family, out int folder) && folder == 0)
+                sharedFiles.Add(family);
+        }
+
+        int countBefore = cat.entries.Count;
+        foreach (var path in paths)
+        {
+            if (path.StartsWith("Assets/Prefabs/"))
+            {
+                if (path.EndsWith(".prefab", System.StringComparison.OrdinalIgnoreCase))
+                    EnsureKey(cat, AssetDatabase.LoadAssetAtPath<GameObject>(path));
+                continue;
+            }
+            if (path.StartsWith("Assets/Tiles/"))
+            {
+                EnsureKey(cat, AssetDatabase.LoadAssetAtPath<TileBase>(path));
+                continue;
+            }
+
+            var file = Path.ChangeExtension(path.Substring(7), null);
+            if (!WorldAssetPath.TryGetFamily(file, out var family, out int folder)
+                || (folder != 0 && !sharedFiles.Contains(family))) continue;
+            foreach (var asset in AssetDatabase.LoadAllAssetsAtPath(path))
+                if (asset is Sprite || asset is AnimationClip || asset is RuntimeAnimatorController) EnsureKey(cat, asset);
+        }
+
+        bool changed = cat.entries.Count != countBefore;
+        foreach (var entry in cat.entries)
+        {
+            if (entry?.asset == null) continue;
+            string path = MakeKey(entry.asset, AssetDatabase.GetAssetPath(entry.asset), false);
+            string scoped = WorldAssetPath.IsScoped(path) ? path : "";
+            if ((entry.worldPath ?? "") == scoped) continue;
+            entry.worldPath = scoped;
+            changed = true;
+        }
+        return changed;
     }
 
     /// <summary>Porządkuje wpisy i zapisuje plik katalogu.</summary>

@@ -201,7 +201,7 @@ internal static class UnitMotion55
         "RunningShoes" or "SpikedFlail" or "ThievesSet" or "Tube" or "Stilts";
 
     public static bool HasEquippedAttackArt(WeaponConfig weapon) =>
-        weapon != null && HasEquippedAttackArt(WeaponArtName(weapon));
+        weapon != null && (ActionMotion55.WeaponAction(weapon) != null || HasEquippedAttackArt(WeaponArtName(weapon)));
 
     public static Sprite[] EquippedAttackFrames(WeaponConfig weapon, Vector2Int facing)
     {
@@ -424,6 +424,24 @@ internal static class UnitMotion55
             frames = LoadFrames("UnitMotion55/" + path + "/" + Directions[direction], count);
             Sheets[key] = frames;
         }
+        return frames;
+    }
+
+    public static Sprite[] MapVictoryFrames(Vector2Int facing)
+    {
+        int direction = DirectionIndex(facing);
+        var key = ("Victory", direction);
+        if (Sheets.TryGetValue(key, out var cached)) return cached;
+        var celebration = LoadFrames("UnitMotion55/Victory/Celebration", 195);
+        var turn = LoadFrames("UnitMotion55/Victory/Turn/" + Directions[direction], 14);
+        if (celebration.Length == 0 || turn.Length == 0) return Array.Empty<Sprite>();
+
+        // The final turn frame is the same south-facing pose as celebration frame zero.
+        int turnLength = direction == 0 ? 0 : turn.Length - 1;
+        var frames = new Sprite[turnLength + celebration.Length];
+        Array.Copy(turn, frames, turnLength);
+        Array.Copy(celebration, 0, frames, turnLength, celebration.Length);
+        Sheets[key] = frames;
         return frames;
     }
 

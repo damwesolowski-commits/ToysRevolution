@@ -1,7 +1,7 @@
-﻿using UnityEngine;
+using UnityEngine;
 
 [RequireComponent(typeof(GridMover))]
-public class GridMoverAnimatorDriver : MonoBehaviour, IUndoAware
+public partial class GridMoverAnimatorDriver : MonoBehaviour, IUndoAware
 {
     [Header("References")]
     [SerializeField] private Animator animator;
@@ -40,9 +40,91 @@ public class GridMoverAnimatorDriver : MonoBehaviour, IUndoAware
     private GridMover mover;
     private Vector3 lastPos;
     private SpriteRenderer body;
+    [UndoIgnore] private PlayerIceSlideVisual iceSlide;
     [UndoIgnore] private SpriteRenderer groundShadow;
     [UndoIgnore] private UnitHitReaction hitReaction;
     [UndoIgnore] private bool priorityHeadReaction;
+    [UndoIgnore] private bool mapVictoryPending;
+    [UndoIgnore] private bool mapVictoryPlaying;
+    [UndoIgnore] private bool mapHandoverPlaying;
+    [UndoIgnore] private Sprite[] handoverSprites;
+    [UndoIgnore] private Vector2 handoverApproachOffset;
+    public bool IsPlayingMapHandover => mapHandoverPlaying && IsPlayingPickup;
+
+    public void PlayMapHandover(Sprite[] poses, Vector2Int facing, float elapsed, Vector2 approachOffset)
+    {
+        ClearWeaponPickup();
+        var frames = new Sprite[55];
+        for (int frame = 0; frame < frames.Length; frame++)
+        {
+            int pose = frame < 6 ? 0 : frame < 16 ? 1 : frame < 22 ? 2 : 3;
+            var source = poses[pose];
+            float approach = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(frame / 6f));
+            float retreat = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((frame - 22f) / 10f));
+            Vector2 pivot = source.pivot - approachOffset * (approach * (1f - retreat) * source.pixelsPerUnit);
+            pivot = new Vector2(pivot.x / source.rect.width, pivot.y / source.rect.height);
+            frames[frame] = Sprite.Create(source.texture, source.rect, pivot, source.pixelsPerUnit, 0, SpriteMeshType.FullRect);
+        }
+        handoverApproachOffset = approachOffset;
+        handoverSprites = frames;
+        mapHandoverPlaying = true;
+        pickupFrames = frames;
+        pickupIsCollectible = true;
+        pickupReturnFacing = facing;
+        pickupWeapon = inventory != null ? inventory.EquippedWeapon : null;
+        pickupDuration = 55f / 12f;
+        pickupStart = Time.time - elapsed;
+        pickupAnchor = transform.position;
+        strikeFrames = null;
+        idleGestures?.Reset();
+        iceSlide?.ResetPose();
+        FaceDirection(facing);
+    }
+
+    private Vector3 MapHandoverShadowOffset()
+    {
+        if (!IsPlayingMapHandover) return Vector3.zero;
+        float frame = Mathf.Floor((Time.time - pickupStart) * 12f);
+        float approach = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(frame / 6f));
+        float retreat = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((frame - 22f) / 10f));
+        return handoverApproachOffset * (approach * (1f - retreat));
+    }
+
+    public void EndMapHandover()
+    {
+        if (mapHandoverPlaying) ClearWeaponPickup();
+    }
+    public bool IsPlayingMapVictory => mapVictoryPending || (mapVictoryPlaying && IsPlayingPickup);
+
+    public void PlayMapVictory()
+    {
+        if (!CompareTag("Player") || mover == null || !isActiveAndEnabled ||
+            (death != null && death.IsDead)) return;
+        mapVictoryPending = true;
+        mover.StopMoving();
+    }
+
+    private void BeginMapVictory()
+    {
+        var frames = UnitMotion55.MapVictoryFrames(lastNonZeroDir);
+        mapVictoryPending = false;
+        if (frames.Length == 0) return;
+
+        ClearWeaponPickup();
+        mapVictoryPlaying = true;
+        pickupFrames = frames;
+        pickupIsCollectible = true;
+        pickupReturnFacing = Vector2Int.down;
+        pickupWeapon = inventory != null ? inventory.EquippedWeapon : null;
+        pickupStart = Time.time;
+        pickupDuration = frames.Length / 30f;
+        pickupAnchor = transform.position;
+        strikeFrames = null;
+        idleGestures?.Reset();
+        iceSlide?.ResetPose();
+        FaceDirection(Vector2Int.down);
+    }
+
     [UndoIgnore] private Sprite[] pickupFrames;
     [UndoIgnore] private WeaponConfig pickupWeapon;
     [UndoIgnore] private bool pickupIsCollectible;
@@ -176,6 +258,14 @@ public class GridMoverAnimatorDriver : MonoBehaviour, IUndoAware
 
     private void ClearWeaponPickup()
     {
+        mapVictoryPlaying = false;
+        mapHandoverPlaying = false;
+        if (handoverSprites != null)
+        {
+            foreach (var sprite in handoverSprites)
+                if (sprite != null) Destroy(sprite);
+            handoverSprites = null;
+        }
         pickupFrames = null;
         pickupWeapon = null;
         pickupIsCollectible = false;
@@ -283,6 +373,9 @@ public class GridMoverAnimatorDriver : MonoBehaviour, IUndoAware
 
     public void OnUndoBeforeRestore()
     {
+        ClearActionPose();
+        mapVictoryPending = false;
+        iceSlide?.ResetPose();
         spriteFacingIndex = -1;
         if (turnOverlay != null) turnOverlay.enabled = false;
         ClearWeaponPickup();
@@ -319,6 +412,16 @@ public class GridMoverAnimatorDriver : MonoBehaviour, IUndoAware
     public bool BeginWeaponSwing(WeaponConfig weapon, out float windup)
     {
         windup = UnitMotion55.PickaxeWindupSeconds;
+        var action = ActionMotion55.WeaponAction(weapon);
+        if (action != null && body != null && isActiveAndEnabled)
+        {
+            bool slingshot = action == ActionMotion55.SlingshotFire;
+            windup = slingshot ? ActionMotion55.SlingshotWindup : 19f / 24f;
+            int contact = slingshot ? ActionMotion55.SlingshotRelease : 19;
+            bool begun = BeginStrike(ActionMotion55.Frames(action, lastNonZeroDir), false, windup, contact);
+            if (begun) equippedStrike = weapon;
+            return begun;
+        }
         if (weapon.HasAbility<PickaxeAbility>()) return BeginPickaxeSwing(windup);
         if (!CompareTag("Player") || body == null || !isActiveAndEnabled) return false;
 
@@ -331,7 +434,9 @@ public class GridMoverAnimatorDriver : MonoBehaviour, IUndoAware
     }
 
     public void ShowWeaponImpact() =>
-        ShowPickaxeImpact(equippedStrike != null ? UnitMotion55.EquippedRecoverySeconds : UnitMotion55.PickaxeRecoverySeconds);
+        ShowPickaxeImpact(ActionMotion55.WeaponAction(equippedStrike) == ActionMotion55.SlingshotFire
+            ? ActionMotion55.SlingshotRecovery : strikeFrames != null && strikeFrames.Length == 48 ? 29f / 24f :
+            equippedStrike != null ? UnitMotion55.EquippedRecoverySeconds : UnitMotion55.PickaxeRecoverySeconds);
 
     public bool BeginFistSwing(out float windup)
     {
@@ -355,6 +460,7 @@ public class GridMoverAnimatorDriver : MonoBehaviour, IUndoAware
     {
         if (frames.Length == 0) return false;
         strikeFrames = frames;
+        itemStrike = false; itemStrikeAction = null;
         equippedStrike = null;
         fistStrike = fist;
         strikeStart = Time.time;
@@ -403,7 +509,7 @@ public class GridMoverAnimatorDriver : MonoBehaviour, IUndoAware
         {
             float progress = Mathf.Clamp01((Time.time - strikeStart) / strikeWindup);
             frame = Mathf.Min((int)(progress * impactFrame), impactFrame - 1);
-            return strikeFrames[frame];
+            return StrikeSprite(frame);
         }
 
         float afterImpact = (Time.time - strikeImpact) / strikeRecovery;
@@ -414,6 +520,17 @@ public class GridMoverAnimatorDriver : MonoBehaviour, IUndoAware
         }
         int recoveryFrames = strikeFrames.Length - impactFrame;
         frame = impactFrame + (int)(afterImpact * recoveryFrames);
+        return StrikeSprite(frame);
+    }
+
+    private Sprite StrikeSprite(int frame)
+    {
+        if ((frame <= 2 || frame >= ActionMotion55.SlingshotFrames - 3) &&
+            ActionMotion55.WeaponAction(equippedStrike) == ActionMotion55.SlingshotFire)
+        {
+            var idle = UnitMotion55.WeaponIdleFrames(equippedStrike, lastNonZeroDir);
+            if (idle.Length > 0) return idle[0];
+        }
         return strikeFrames[frame];
     }
 
@@ -425,6 +542,7 @@ public class GridMoverAnimatorDriver : MonoBehaviour, IUndoAware
         mover = GetComponent<GridMover>();
         if (animator == null) animator = GetComponentInChildren<Animator>();
         body = GetComponent<SpriteRenderer>();
+        iceSlide = GetComponent<PlayerIceSlideVisual>();
         enemy = GetComponent<EnemyAI>();
         inventory = GetComponent<UnitInventory>();
         death = GetComponent<UnitDeathHandler>();
@@ -469,6 +587,9 @@ public class GridMoverAnimatorDriver : MonoBehaviour, IUndoAware
 
     private void OnDisable()
     {
+        ClearActionPose();
+        mapVictoryPending = false;
+        iceSlide?.ResetPose();
         spriteFacingIndex = -1;
         if (turnOverlay != null) turnOverlay.enabled = false;
         ClearWeaponPickup();
@@ -566,6 +687,8 @@ public class GridMoverAnimatorDriver : MonoBehaviour, IUndoAware
         lastPos = transform.position;
         if (body == null || mover == null || (death != null && death.IsDead))
         {
+            mapVictoryPending = false;
+            iceSlide?.ResetPose();
             spriteFacingIndex = -1;
             if (turnOverlay != null) turnOverlay.enabled = false;
             strikeFrames = null;
@@ -576,8 +699,19 @@ public class GridMoverAnimatorDriver : MonoBehaviour, IUndoAware
             return;
         }
 
+        if (mapVictoryPending && !mover.IsMoving() && !mover.IsInForcedMotion &&
+            !GameHistory.IsPaused && !IsPlayingPickup)
+            BeginMapVictory();
+
         bool walking = mover.IsMoving() && !mover.IsPaused && mover.enabled;
-        if (!walking || delta.sqrMagnitude > 1f)
+        if (iceSlide != null)
+        {
+            if (delta.sqrMagnitude > 1f) iceSlide.ResetPose();
+            else if (!GameHistory.IsPaused)
+                iceSlide.Advance(walking, jetpack != null && jetpack.IsFlying, delta, Time.deltaTime);
+        }
+        float glide = iceSlide != null ? iceSlide.Weight : 0f;
+        if ((!walking && glide == 0f) || delta.sqrMagnitude > 1f)
         {
             phase = 0f;
             hasMoved = false;
@@ -587,14 +721,14 @@ public class GridMoverAnimatorDriver : MonoBehaviour, IUndoAware
             int dx = Mathf.Abs(delta.x) > deltaEps ? (int)Mathf.Sign(delta.x) : 0;
             int dy = Mathf.Abs(delta.y) > deltaEps ? (int)Mathf.Sign(delta.y) : 0;
             FaceDirection(new Vector2Int(dx, dy));
-            phase = Mathf.Repeat(phase + delta.magnitude, 1f);
+            phase = Mathf.Repeat(phase + delta.magnitude * (1f - glide), 1f);
             hasMoved = true;
         }
 
         var weapon = inventory != null ? inventory.EquippedWeapon : null;
         var appearance = enemy != null && CompareTag("Player") ? null : enemy;
         // A successful theft changes the inventory at impact. Finish showing that strike.
-        bool invalidStrike = equippedStrike != null
+        bool invalidStrike = itemStrike ? strikeImpact < 0f && GetComponent<UnitEffects>()?.PendingAnimation != itemStrikeAction : equippedStrike != null
             ? strikeImpact < 0f && weapon != equippedStrike
             : fistStrike ? weapon != null : weapon == null || !weapon.HasAbility<PickaxeAbility>();
         if (invalidStrike) strikeFrames = null;
@@ -617,10 +751,10 @@ public class GridMoverAnimatorDriver : MonoBehaviour, IUndoAware
         else if (!GameHistory.IsPaused)
             idleSeconds += Time.deltaTime;
         bool playerFlying = appearance == null && jetpack != null && jetpack.IsFlying;
-        bool showWalk = swing == null && pickupFrames == null && walking && hasMoved && !playerFlying;
+        bool showWalk = swing == null && pickupFrames == null && (walking || glide > 0f) && hasMoved && !playerFlying;
         Vector2Int spriteFacing = pickupIsCollectible ? pickupReturnFacing : lastNonZeroDir;
         // A stationary turn can use the start of the windup without changing attack timing.
-        bool canTurn = canStandArmed && pickupFrames == null && delta.sqrMagnitude <= 1f &&
+        bool canTurn = glide == 0f && canStandArmed && pickupFrames == null && delta.sqrMagnitude <= 1f &&
             (swing == null || (!walking && strikeImpact < 0f)) &&
             !(hitReaction != null && hitReaction.IsPlaying);
         spriteFacing = TurnSpriteFacing(spriteFacing, canTurn, out bool turning);
@@ -665,6 +799,14 @@ public class GridMoverAnimatorDriver : MonoBehaviour, IUndoAware
             var gesture = idleGestures.Frame(canGesture, weapon, lastNonZeroDir, Time.time, appearance?.type);
             if (gesture != null) frame = gesture;
         }
+        var actionFrame = ActionPose(walking);
+        if (actionFrame != null && swing == null && pickupFrames == null &&
+            !(hitReaction != null && hitReaction.IsPlaying))
+        {
+            frame = actionFrame;
+            idleSeconds = 0f;
+            if (turnOverlay != null) turnOverlay.enabled = false;
+        }
         if (hitReaction != null && hitReaction.IsPlaying && walking && hasMoved && (swing == null || reacting))
             UnitMotion55.Frame(appearance, weapon, lastNonZeroDir, false, phase, out shadowFrame);
         if (groundShadow != null)
@@ -676,7 +818,7 @@ public class GridMoverAnimatorDriver : MonoBehaviour, IUndoAware
             if (groundShadow.enabled != visible) groundShadow.enabled = visible;
             if (visible && groundShadow.sprite != shadowFrame) groundShadow.sprite = shadowFrame;
             groundShadow.transform.localPosition = GroundShadowOrigin +
-                (overhead ? OverheadShadowOffset(swingFrame) : Vector3.zero);
+                (overhead ? OverheadShadowOffset(swingFrame) : Vector3.zero) + MapHandoverShadowOffset();
         }
         if (frame != null)
         {
@@ -689,7 +831,9 @@ public class GridMoverAnimatorDriver : MonoBehaviour, IUndoAware
             animator.SetFloat(moveYParam, lastNonZeroDir.y);
         }
 
-        BlendDiagonalTurn(frame, weapon, appearance, showWalk);
+        iceSlide?.Apply(frame, spriteFacing, swing == null && pickupFrames == null && !playerFlying &&
+            (hitReaction == null || !hitReaction.IsPlaying));
+        if (actionFrame == null) BlendDiagonalTurn(frame, weapon, appearance, showWalk);
         if (hitReaction != null) hitReaction.Refresh(swing == null || reacting);
     }
 }

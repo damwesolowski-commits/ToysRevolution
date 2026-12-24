@@ -334,6 +334,14 @@ public static class HudUi
 
     public static void Place(Graphic g, float x, float y, float w, float h) { Place(g.rectTransform, x, y, w, h); }
 
+    /// <summary>Jak Place, ale obrazek z preserveAspect (szeroki albo wysoki) staje na środku pola, a nie przy jego górnej krawędzi.</summary>
+    public static void PlaceCentered(Graphic g, float x, float y, float w, float h)
+    {
+        Place(g.rectTransform, x, y, w, h);
+        g.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+        g.rectTransform.anchoredPosition = new Vector2(x + w / 2f, -(y + h / 2f));
+    }
+
     /// <summary>Rozciągnięcie na całego rodzica z marginesami.</summary>
     public static void Stretch(RectTransform rt, float left = 0f, float top = 0f, float right = 0f, float bottom = 0f)
     {

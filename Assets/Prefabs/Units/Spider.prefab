@@ -83,6 +83,23 @@ MonoBehaviour:
   routeMode: 1
   routeRoot: {fileID: 7991599364956039927}
   rotateToDirection: 1
+  spiderWalkFrames:
+  - {fileID: 107000001, guid: 4213507c2c164eeda64e3cf0215fdf7a, type: 3}
+  - {fileID: 107000002, guid: 4213507c2c164eeda64e3cf0215fdf7a, type: 3}
+  - {fileID: 107000003, guid: 4213507c2c164eeda64e3cf0215fdf7a, type: 3}
+  - {fileID: 107000004, guid: 4213507c2c164eeda64e3cf0215fdf7a, type: 3}
+  - {fileID: 107000005, guid: 4213507c2c164eeda64e3cf0215fdf7a, type: 3}
+  - {fileID: 107000006, guid: 4213507c2c164eeda64e3cf0215fdf7a, type: 3}
+  - {fileID: 107000007, guid: 4213507c2c164eeda64e3cf0215fdf7a, type: 3}
+  - {fileID: 107000008, guid: 4213507c2c164eeda64e3cf0215fdf7a, type: 3}
+  - {fileID: 107000009, guid: 4213507c2c164eeda64e3cf0215fdf7a, type: 3}
+  - {fileID: 107000010, guid: 4213507c2c164eeda64e3cf0215fdf7a, type: 3}
+  - {fileID: 107000011, guid: 4213507c2c164eeda64e3cf0215fdf7a, type: 3}
+  - {fileID: 107000012, guid: 4213507c2c164eeda64e3cf0215fdf7a, type: 3}
+  - {fileID: 107000013, guid: 4213507c2c164eeda64e3cf0215fdf7a, type: 3}
+  - {fileID: 107000014, guid: 4213507c2c164eeda64e3cf0215fdf7a, type: 3}
+  - {fileID: 107000015, guid: 4213507c2c164eeda64e3cf0215fdf7a, type: 3}
+  - {fileID: 107000016, guid: 4213507c2c164eeda64e3cf0215fdf7a, type: 3}
   leavesTrail: 1
   trailLifetime: 5
   trailSprite: {fileID: 0}

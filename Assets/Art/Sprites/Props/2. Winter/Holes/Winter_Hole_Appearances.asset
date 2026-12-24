@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5f186d759df0a4a1f91dac36f2ccd039, type: 3}
+  m_Name: Winter_Hole_Appearances
+  m_EditorClassIdentifier: Assembly-CSharp::HoleAppearanceSet
+  terrain: Winter
+  variants:
+  - open: {fileID: 21300000, guid: 0c826992af65482d8fb7d1b1968f6ed2, type: 3}
+    buried: {fileID: 21300000, guid: 942978c46fa14c6ca471f7cb66fe9c97, type: 3}
+  - open: {fileID: 21300000, guid: a7ac871b6cfa4c98ba138448bc2ec236, type: 3}
+    buried: {fileID: 21300000, guid: 2d63d5897db64a068cbe654d7f01a091, type: 3}
+  - open: {fileID: 21300000, guid: 2a3fea7d14574f51b531e495cc2641b0, type: 3}
+    buried: {fileID: 21300000, guid: 27fdb29d3bb4411e8ebb46b1d018c27f, type: 3}
+  - open: {fileID: 21300000, guid: ebbd89f16b88487aa4917419d95b8af1, type: 3}
+    buried: {fileID: 21300000, guid: 97817e65911a44cf9991463480f6c3ca, type: 3}
+  - open: {fileID: 21300000, guid: fce71a4679574a8e8c6f9d501c188657, type: 3}
+    buried: {fileID: 21300000, guid: c99be593fe9a461c9f3d2b7b51ef36c3, type: 3}
+  - open: {fileID: 21300000, guid: 106b8960348f488c90b00b25b632b106, type: 3}
+    buried: {fileID: 21300000, guid: b7fae752723f4d3483414a317be99c1a, type: 3}
+  - open: {fileID: 21300000, guid: 9d1b14b1f9b24c5b95201d3e39ac638e, type: 3}
+    buried: {fileID: 21300000, guid: c2034643422f416299f1076d52580908, type: 3}

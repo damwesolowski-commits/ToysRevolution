@@ -4,8 +4,9 @@ using UnityEngine;
 /// <summary>
 /// EDYTOR MAP – narzędzia. Mysz na mapie:
 ///  - LPM z wybranym elementem stawia go (przeciągnięcie = wiele pól), bez elementu zaznacza obiekt i pozwala go przesunąć,
-///  - PPM usuwa to, co leży na wierzchu pola (przeciągnięcie = wiele pól),
-///  - środkowy przycisk przesuwa widok, kółko przybliża.
+///  - PPM i przeciągnięcie chwyta i przesuwa mapę; krótki klik PPM usuwa to, co leży na wierzchu pola; Shift + PPM
+///    i przeciągnięcie usuwa z wielu pól, a z narzędziem „Prostokąt” czyści prostokąt (Damian, 23.12.2026),
+///  - środkowy przycisk też przesuwa widok, kółko przybliża.
 /// Narzędzia: pędzel, gumka (LPM też usuwa), prostokąt (przeciągnięcie wypełnia albo czyści prostokąt).
 /// Jedno pociągnięcie myszą to jeden krok „Cofnij”.
 /// Tereny automatyczne (droga, woda z brzegiem – MapTerrains.cs): po każdej zmianie pola kafelki terenu na nim i dookoła
@@ -31,6 +32,8 @@ public sealed partial class MapEditor
     private Vector3 moveOrigin;
     private bool moveBegun, pressedOnSelected;
     private Vector2 lastMouse;
+    private bool rightPending;        // PPM wciśnięty i jeszcze nie wiadomo, czy to klik (usuwanie), czy przesuwanie mapy
+    private Vector2 rightStart;
     private float scrollGrab;
     private bool overMap;
     private string missingLayerWarned;
@@ -105,7 +108,12 @@ public sealed partial class MapEditor
                 if (hot.enabled && hot.rightClick != null) hot.rightClick();
                 return;
             }
-            if (overMap) BeginMapStroke(1, mouse);
+            if (!overMap) return;
+            if (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift)) { BeginMapStroke(1, mouse); return; }
+            stroke = Stroke.Pan;
+            strokeButton = 1;
+            lastMouse = rightStart = mouse;
+            rightPending = true;
             return;
         }
         if (Input.GetMouseButtonDown(2))
@@ -157,14 +165,16 @@ public sealed partial class MapEditor
         {
             stroke = Stroke.Paint;
             OpenStep(held.name);
-            Place(held, cell);
+            if (held.arrowDraw) BeginArrowDraw(cell);   // MapEditor.ArrowDraw.cs
+            else Place(held, cell);
             terrainPass.Fit(model);
             return;
         }
 
         // nic nie jest wybrane z palety: zaznaczanie i przesuwanie obiektów
         var objs = model.ObjectsAt(cell);
-        if (objs.Count == 0)
+        StageObject hit = objs.Count > 0 ? objs[objs.Count - 1] : model.FortAt(cell);
+        if (hit == null)
         {
             // pole bez obiektów: skała, beton, mur, strzałka – zaznaczany kafelek z ustawieniami (MapEditor.TileSelect.cs)
             if (TrySelectTile(cell)) return;
@@ -172,9 +182,10 @@ public sealed partial class MapEditor
             return;
         }
         pressedOnSelected = selected != null && objs.Contains(selected);
-        if (!pressedOnSelected) Select(objs[objs.Count - 1]);
+        if (!pressedOnSelected) Select(hit);
         stroke = Stroke.Move;
         moveOrigin = selected.position;
+        moveMouseStart = ScreenToWorld(mouse);
         moveBegun = false;
     }
 
@@ -185,7 +196,12 @@ public sealed partial class MapEditor
         {
             case Stroke.Paint:
             case Stroke.Erase:
-                if (cell != strokeLast)
+                if (cell != strokeLast && stroke == Stroke.Paint && held != null && held.arrowDraw)
+                {
+                    ContinueArrowDraw(strokeLast, cell);
+                    strokeLast = cell;
+                }
+                else if (cell != strokeLast)
                 {
                     foreach (var c in Line(strokeLast, cell))
                     {
@@ -203,17 +219,38 @@ public sealed partial class MapEditor
                 break;
 
             case Stroke.Move:
+                if (selected != null && FreeDecoration(selected))
+                {
+                    // dekoracja „Pozycja: dowolna” – przesuwa się płynnie, bez przyciągania do środka pola
+                    var w = ScreenToWorld(mouse);
+                    var target = moveOrigin + (Vector3)(w - moveMouseStart);
+                    if (!model.InBounds(MapModel.CellOf(target))) break;
+                    if (!moveBegun)
+                    {
+                        if ((w - moveMouseStart).sqrMagnitude < 0.0025f) break;
+                        OpenStep("Przesunięcie: " + MapElements.NameOf(selected.prefab));
+                        moveBegun = true;
+                    }
+                    target.x = Mathf.Round(target.x * 100f) / 100f;
+                    target.y = Mathf.Round(target.y * 100f) / 100f;
+                    model.MoveObject(selected, target);
+                    strokeLast = cell;
+                    RefreshMarks();
+                    break;
+                }
                 if (cell != strokeLast && selected != null && model.InBounds(cell))
                 {
+                    var d = cell - strokeStart;
+                    var target = moveOrigin + new Vector3(d.x, d.y, 0f);
+                    if (MapObjects.Of(selected).fort != null && !FortFits(MapModel.CellOf(target))) break;
                     if (!moveBegun)
                     {
                         OpenStep("Przesunięcie: " + MapElements.NameOf(selected.prefab));
                         moveBegun = true;
                     }
-                    var d = cell - strokeStart;
                     var from = MapModel.CellOf(selected.position);
                     string carried = MapObjects.Of(selected).mound ? model.HiddenAt(from) : null;
-                    model.MoveObject(selected, moveOrigin + new Vector3(d.x, d.y, 0f));
+                    model.MoveObject(selected, target);
                     var to = MapModel.CellOf(selected.position);
                     if (carried != null && to != from && model.HiddenAt(to) == null)
                     {
@@ -240,6 +277,20 @@ public sealed partial class MapEditor
                 break;
 
             case Stroke.Pan:
+                if (rightPending)
+                {
+                    if (!Input.GetMouseButton(1))
+                    {
+                        // puszczony bez przeciągnięcia: klik PPM w polu, na którym został wciśnięty
+                        EndStroke(true);
+                        if (!Application.isFocused) return;
+                        BeginMapStroke(1, rightStart);
+                        if (stroke != Stroke.None) EndStroke(false);
+                        return;
+                    }
+                    if ((mouse - rightStart).magnitude < Mathf.Max(6f, Screen.height * 0.008f)) break;   // drgnięcie ręki to jeszcze klik
+                    rightPending = false;
+                }
                 MoveView(-(mouse - lastMouse) * UnitsPerPixel);
                 lastMouse = mouse;
                 break;
@@ -260,6 +311,7 @@ public sealed partial class MapEditor
     {
         var s = stroke;
         stroke = Stroke.None;
+        rightPending = false;
         if (s == Stroke.RectPaint || s == Stroke.RectErase)
         {
             if (!cancel) FillRect(strokeStart, strokeLast, s == Stroke.RectErase);
@@ -268,6 +320,8 @@ public sealed partial class MapEditor
         {
             // klik bez przesunięcia w pole z kilkoma obiektami: zaznacz następny pod spodem
             if (!moveBegun && !cancel && pressedOnSelected) CycleSelection(strokeStart);
+            // przesunięta strzałka zmienna zdejmuje z nowego pola inną strzałkę (kafelek albo drugą zmienną) – Damian, 22.12.2026
+            if (moveBegun && !cancel && selected != null) DropOtherArrows(selected);
         }
         else if (s == Stroke.GuardRect)
         {
@@ -286,6 +340,7 @@ public sealed partial class MapEditor
     private void OpenStep(string label)
     {
         if (stepOpen) return;
+        StopTimePreview();   // każda zmiana mapy przerywa podgląd przycisku czasowego
         model.BeginStep(label);
         stepOpen = true;
         terrainPass.Reset();
@@ -334,6 +389,8 @@ public sealed partial class MapEditor
     {
         if (e == null || !model.InBounds(c)) return;
         if (e.bridgeMiddle != null) { PlaceBridge(e, c); return; }   // most automatyczny (MapEditor.Bridges.cs)
+        if (e.arrowDraw) { PutArrow(c, arrowLastDir); return; }       // np. prostokąt: strzałki w ostatnim kierunku
+        ClearOtherArrows(e, c);   // na polu jedna strzałka: zwykła (kafelek) albo zmienna (obiekt) – Damian, 22.12.2026
 
         if (e.isTile)
         {
@@ -417,15 +474,26 @@ public sealed partial class MapEditor
         // przedmiot postawiony na kopcu albo skale zostaje w nich ukryty
         if (MapObjects.Of(e.key).pickup && CanHide(c))
         {
+            if (afterPlace != null || afterHide != null) return;   // jedno kliknięcie = jeden element z ustawieniami
             HideItem(e, c);
+            NoteAfterHide(e, c);
             return;
         }
 
+        if (MapObjects.Of(e.key).fort != null && !FortFits(c))
+        {
+            Toast("Fort potrzebuje miejsca na całe 3×3 pola.", true);
+            return;
+        }
         if (!TeleChainMayPlace(e)) return;   // jedna część teleportu na jedno kliknięcie
         var objs = model.ObjectsAt(c);
+        string prefabKey = catalog.SharedKey(e.key) ?? e.key;
+        // ozdoby nie zastępują się nawzajem: na jednym polu może stać kilka (Damian, 23.12.2026)
+        bool decor = e.category == MapElements.CatDecor;
         for (int i = 0; i < objs.Count; i++)
-            if (objs[i].prefab == e.key) return;   // ten sam element już tu stoi
-        for (int i = objs.Count - 1; i >= 0; i--)
+            if ((catalog.SharedKey(objs[i].prefab) ?? objs[i].prefab) == prefabKey &&
+                (!decor || (Vector2)objs[i].position == (Vector2)MapModel.CellCenter(c))) return;   // ten sam element już tu stoi
+        for (int i = decor ? -1 : objs.Count - 1; i >= 0; i--)
         {
             var o = objs[i];
             var other = MapElements.Find(o.prefab);
@@ -433,11 +501,67 @@ public sealed partial class MapEditor
             if (o == selected) selected = null;
             model.RemoveObject(o);
         }
-        var placed = model.AddObject(e.key, MapElements.FileName(e.key), e.parent, MapModel.CellCenter(c));
+        var placed = model.AddObject(prefabKey, MapElements.FileName(e.key), e.parent, MapModel.CellCenter(c));
         InitPlaced(placed);
         TeleChainPlaced(placed, e);
-        NoteAfterPlace(placed);
+        NoteAfterPlace(placed, e);
         FixHidden(c);
+    }
+
+    private bool FortFits(Vector2Int center)
+    {
+        return model.InBounds(center - Vector2Int.one) && model.InBounds(center + Vector2Int.one);
+    }
+
+    /// <summary>Stawiana strzałka zdejmuje z pola drugą: kafelek strzałki zdejmuje strzałkę zmienną i odwrotnie.</summary>
+    private void ClearOtherArrows(MapElement e, Vector2Int c)
+    {
+        if (!MapElements.OnLayer(e, MapElements.Arrows)) return;
+        if (e.isTile)
+        {
+            var objs = model.ObjectsAt(c);
+            for (int i = objs.Count - 1; i >= 0; i--)
+            {
+                var other = MapElements.Find(objs[i].prefab);
+                if (!MapElements.OnLayer(other, MapElements.Arrows)) continue;
+                if (objs[i] == selected) selected = null;
+                model.RemoveObject(objs[i]);
+            }
+        }
+        else if (!string.IsNullOrEmpty(model.GetTile(MapElements.Arrows, c)))
+            model.SetTile(MapElements.Arrows, c, null);
+    }
+
+    private Vector2 moveMouseStart;
+
+    /// <summary>Dekoracja z ustawieniem „Pozycja: dowolna”.</summary>
+    private static bool FreeDecoration(StageObject o)
+    {
+        var k = MapObjects.Of(o);
+        if (!k.decoration) return false;
+        foreach (var s in k.settings)
+            if (s.field == "snapToGrid")
+            {
+                object v = MapObjects.Get(o, s);
+                return v is bool && !(bool)v;
+            }
+        return false;
+    }
+
+    private void DropOtherArrows(StageObject o)
+    {
+        var e = MapElements.Find(o.prefab);
+        if (!MapElements.OnLayer(e, MapElements.Arrows)) return;
+        var c = MapModel.CellOf(o.position);
+        if (!string.IsNullOrEmpty(model.GetTile(MapElements.Arrows, c))) model.SetTile(MapElements.Arrows, c, null);
+        var objs = model.ObjectsAt(c);
+        for (int i = objs.Count - 1; i >= 0; i--)
+        {
+            if (objs[i] == o) continue;
+            var other = MapElements.Find(objs[i].prefab);
+            if (MapElements.OnLayer(other, MapElements.Arrows)) model.RemoveObject(objs[i]);
+        }
+        RefreshMarks();
     }
 
     /// <summary>Usuwa z pola to, co leży na wierzchu: najpierw obiekty (od najnowszego), potem kafelki od góry.</summary>
@@ -613,6 +737,7 @@ public sealed partial class MapEditor
     private void EscapeAction()
     {
         if (stroke != Stroke.None) { EndStroke(true); return; }
+        if (timePreviewButton != null) { StopTimePreview(); return; }
         if (held != null) { Hold(null); return; }
         if (mode != Mode.None) { ExitMode(); return; }
         if (selected != null) Select(null);
@@ -693,12 +818,13 @@ public sealed partial class MapEditor
         if (stroke == Stroke.RectPaint || stroke == Stroke.RectErase || stroke == Stroke.GuardRect)
             return "Puść przycisk, żeby zatwierdzić prostokąt · Esc przerywa";
         if (mode != Mode.None && selected != null) return ModeHint();
-        if (tool == Tool.Eraser) return "LPM i PPM usuwają to, co leży na wierzchu pola";
+        if (tool == Tool.Eraser) return "LPM usuwa to, co leży na wierzchu pola · przeciągnij PPM, żeby przesunąć mapę";
         if (tool == Tool.Rect)
-            return held != null ? "Przeciągnij LPM – prostokąt z elementu · PPM – czyszczenie · Esc odkłada element"
-                                : "Wybierz element z palety · przeciągnij PPM, żeby wyczyścić prostokąt";
-        if (held != null) return "LPM stawia · PPM usuwa · Esc odkłada element";
+            return held != null ? "Przeciągnij LPM – prostokąt z elementu · Shift + PPM – czyszczenie · PPM przesuwa mapę · Esc odkłada element"
+                                : "Wybierz element z palety · przeciągnij Shift + PPM, żeby wyczyścić prostokąt · PPM przesuwa mapę";
+        if (EditsAfterPlace(held)) return "LPM stawia i otwiera ustawienia · Shift + LPM stawia kolejne · przeciągnij PPM, żeby przesunąć mapę · Esc odkłada element";
+        if (held != null) return "LPM stawia · klik PPM usuwa · przeciągnij PPM, żeby przesunąć mapę · Esc odkłada element";
         return selected != null ? "Ustawienia zaznaczonego obiektu są w panelu po prawej · przeciągnij, żeby go przesunąć · Esc"
-                                : "LPM zaznacza i przesuwa obiekt · PPM usuwa · wybierz element z palety";
+                                : "LPM zaznacza i przesuwa obiekt · klik PPM usuwa · przeciągnij PPM, żeby przesunąć mapę";
     }
 }

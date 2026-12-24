@@ -394,9 +394,8 @@ GameObject:
   - component: {fileID: 6454534985984819376}
   - component: {fileID: 6983077188245803338}
   - component: {fileID: 3664509195219935855}
-  - component: {fileID: 2769906440419032849}
-  - component: {fileID: 1960065932240814673}
   - component: {fileID: 7230302808152292135}
+  - component: {fileID: 7230302808152292136}
   m_Layer: 12
   m_Name: Player
   m_TagString: Player
@@ -468,7 +467,7 @@ SpriteRenderer:
   m_SortingLayerID: 1326033519
   m_SortingLayer: 7
   m_SortingOrder: 0
-  m_Sprite: {fileID: 21300000, guid: 12ff5763a9443784e912019c41f8bf8c, type: 3}
+  m_Sprite: {fileID: 192795138, guid: 912d2416d3ec25fb85070ff9c7c7c4ac, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
@@ -761,99 +760,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::UnitWeaponSpriteSwitcher
   targetRenderer: {fileID: 7495102501478420508}
-  defaultSprite: {fileID: 21300000, guid: 12ff5763a9443784e912019c41f8bf8c, type: 3}
---- !u!95 &2769906440419032849
-Animator:
-  serializedVersion: 7
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8054562932070158885}
-  m_Enabled: 1
-  m_Avatar: {fileID: 0}
-  m_Controller: {fileID: 22100000, guid: f739a6e7e477590429af7663e591d690, type: 2}
-  m_CullingMode: 0
-  m_UpdateMode: 0
-  m_ApplyRootMotion: 0
-  m_LinearVelocityBlending: 0
-  m_StabilizeFeet: 0
-  m_AnimatePhysics: 0
-  m_WarningMessage: 
-  m_HasTransformHierarchy: 1
-  m_AllowConstantClipSamplingOptimization: 1
-  m_KeepAnimatorStateOnDisable: 0
-  m_WriteDefaultValuesOnDisable: 0
---- !u!114 &1960065932240814673
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8054562932070158885}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 5b07bff100175cd48bc7888677c7ff07, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::IdleOverrideRandomizer
-  animator: {fileID: 2769906440419032849}
-  overrideController: {fileID: 22100000, guid: f739a6e7e477590429af7663e591d690, type: 2}
-  groups:
-  - stateName: Idle
-    baseClip: {fileID: 7400000, guid: 55bdbfcb14f3595459b0c6c68a5feddf, type: 2}
-    variants:
-    - {fileID: 7400000, guid: 6300498d62edd234badb0d44ca59d211, type: 2}
-    - {fileID: 7400000, guid: 82f88506120d65846b7ee77777b53544, type: 2}
-    - {fileID: 7400000, guid: 633dbe40ecbf5b34e8719e3ff5441f37, type: 2}
-    - {fileID: 7400000, guid: a96a5754d4664f0498006b905a612089, type: 2}
-    - {fileID: 7400000, guid: 33862ed4aad4bf94f97f13a2c57ea57c, type: 2}
-    - {fileID: 7400000, guid: 03db9add5200d5c4eab2f975f77d5d7d, type: 2}
-    - {fileID: 7400000, guid: b7598d5d93c781d45a11eec308fabda9, type: 2}
-    - {fileID: 7400000, guid: 0c5ad8e003d785f4a8e6f0c63943ce7e, type: 2}
-    - {fileID: 7400000, guid: 820ff83f313950a45b8c83be1ce419fb, type: 2}
-    - {fileID: 7400000, guid: bc955f4c1ef1b94408873ee65e461551, type: 2}
-    - {fileID: 7400000, guid: 43e45dabc8ac4664e808fbb5968f0e4f, type: 2}
-    - {fileID: 7400000, guid: a323a72343182424faa392080024a3ee, type: 2}
-    mode: 1
-  - stateName: Idle
-    baseClip: {fileID: 7400000, guid: 6bc9f9350ce69d94ebbec5b689fd5840, type: 2}
-    variants:
-    - {fileID: 7400000, guid: 5b4cbfc0f1f9eef47b2488ccc0cb927f, type: 2}
-    - {fileID: 7400000, guid: 06ff3aa9b9a040f44bb4236ba271614b, type: 2}
-    - {fileID: 7400000, guid: 705b9900b850acb46918b702a0b3cf1d, type: 2}
-    mode: 1
-  - stateName: Idle
-    baseClip: {fileID: 7400000, guid: 748d8a1eff55c7e42ba5853bd46fce4a, type: 2}
-    variants:
-    - {fileID: 7400000, guid: 46e5f6c7a5e980d4badb1c02d4d9ae41, type: 2}
-    - {fileID: 7400000, guid: 57a0710a0a044b3419c41e59ba81370a, type: 2}
-    mode: 1
-  - stateName: Idle
-    baseClip: {fileID: 7400000, guid: ffc2f6ed068950241ac0add6b0bf86d9, type: 2}
-    variants:
-    - {fileID: 7400000, guid: 640e08cc91ae6af46973867df410276f, type: 2}
-    mode: 1
-  - stateName: Idle
-    baseClip: {fileID: 7400000, guid: 0c5fbf4491ff95c4d9263b0c11681e82, type: 2}
-    variants:
-    - {fileID: 7400000, guid: 7d3004ff93b123e4e9825e5f11baf186, type: 2}
-    - {fileID: 7400000, guid: 59b210eaa2047864db9fba14ab7ab9a2, type: 2}
-    mode: 1
-  - stateName: Idle
-    baseClip: {fileID: 7400000, guid: a10c8a5979a422641a40d8105cd72f5c, type: 2}
-    variants:
-    - {fileID: 7400000, guid: 5864996642b919141abad8627562051f, type: 2}
-    mode: 1
-  - stateName: Idle
-    baseClip: {fileID: 7400000, guid: 835ab3e9320e4a645831c09cbef58240, type: 2}
-    variants:
-    - {fileID: 7400000, guid: 0ee39cc68ef9acb41899090e794a9e64, type: 2}
-    mode: 1
-  - stateName: Idle
-    baseClip: {fileID: 7400000, guid: 6833946723d2c0544ab4e4498cadc23c, type: 2}
-    variants:
-    - {fileID: 7400000, guid: 3ff75723d2cdcce42885063fdd4913a5, type: 2}
-    mode: 1
+  defaultSprite: {fileID: 192795138, guid: 912d2416d3ec25fb85070ff9c7c7c4ac, type: 3}
 --- !u!114 &7230302808152292135
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -866,7 +773,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 28411b5372670564ab7ac463258adb2f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GridMoverAnimatorDriver
-  animator: {fileID: 2769906440419032849}
+  animator: {fileID: 0}
   moveXParam: MoveX
   moveYParam: MoveY
   speedParam: Speed
@@ -961,3 +868,16 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_MaskInteraction: 0
   m_SpriteSortPoint: 0
+--- !u!114 &7230302808152292136
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8054562932070158885}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e67eac687f3344a7b0f4fc7ff6a5165e, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerIceSlideVisual
+  slideMaterial: {fileID: 2100000, guid: ec1f6826829a48168d952c3c5c1e6730, type: 2}

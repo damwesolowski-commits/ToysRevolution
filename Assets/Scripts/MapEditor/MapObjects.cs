@@ -62,6 +62,8 @@ public sealed class MapObjectKind
     public object timedDefault;
     public string secretComponent;        // przycisk niespodzianka: skrypt z listą zmian kafelków
     public object secretDefault;
+    public bool decoration;               // dekoracja (komponent Decoration): „Przejście” i „Pozycja”
+    public Vector2Int[] decorationCells;  // pola blokowane przez dekorację, względem jej pola
     public bool mound;                    // kopiec (zasypana dziura) – można w nim schować przedmiot
     public MapSetting ballDirection, ballSpeed;   // kula: kierunek i prędkość – rysowane na kuli na mapie
     public MapSetting[] cycleTimes;              // gejzer / most cykliczny: opóźnienie i dwie fazy – liczby na mapie
@@ -70,6 +72,7 @@ public sealed class MapObjectKind
 
     // cele etapu i uwagi
     public bool soldier, generalTit, mapPiece, secretCode, star;
+    public GeneralTitFort fort;
     public bool walker;                   // żołnierz, towarzysz albo generał Tit – musi stać na zwykłym polu
     public MapSetting content;            // pudełko / przycisk na przedmiot: wybór, który nie powinien zostać pusty
     public bool box;
@@ -85,6 +88,7 @@ public sealed class MapObjectKind
 public static class MapObjects
 {
     private static StageCatalog catalog;
+    private static int world = -1;
     private static readonly Dictionary<string, MapObjectKind> kinds = new Dictionary<string, MapObjectKind>();
     private static readonly MapObjectKind none = new MapObjectKind();
     private static HashSet<string> breakable;
@@ -94,6 +98,7 @@ public static class MapObjects
     private static void ResetStatics()
     {
         catalog = null;
+        world = -1;
         kinds.Clear();
         breakable = null;
         weapons = null;
@@ -110,6 +115,13 @@ public static class MapObjects
         items = null;
     }
 
+    public static void SetWorld(int value)
+    {
+        if (world == value) return;
+        world = value;
+        kinds.Clear();
+    }
+
     public static MapObjectKind Of(StageObject o) { return o != null ? Of(o.prefab) : none; }
 
     public static MapObjectKind Of(string prefabKey)
@@ -118,7 +130,7 @@ public static class MapObjects
         MapObjectKind k;
         if (kinds.TryGetValue(prefabKey, out k)) return k;
         k = none;
-        var prefab = catalog.Find<GameObject>(prefabKey);
+        var prefab = catalog.FindForWorld<GameObject>(prefabKey, world);
         if (prefab != null)
         {
             try { k = Describe(prefabKey, prefab); }
@@ -312,11 +324,30 @@ public static class MapObjects
         k.pickup = prefab.GetComponent<GridPickupBase>() != null;
 
         k.generalTit = prefab.GetComponent<GeneralTit>() != null;
+        k.fort = prefab.GetComponent<GeneralTitFort>();
+        if (k.fort != null)
+        {
+            Add(k, Arrows(Enum(ctx, k.fort, nameof(GeneralTitFort.direction), "Wejście do fortu",
+                "North", "w górę", "South", "w dół", "East", "w prawo", "West", "w lewo")));
+            Add(k, Bool(ctx, k.fort, nameof(GeneralTitFort.blocksUnits), "Przejście", "zablokowane", "wolne"));
+            Add(k, Bool(ctx, k.fort, nameof(GeneralTitFort.showLeftDecorations), "Dekoracje z lewej", "widoczne", "ukryte"));
+            Add(k, Bool(ctx, k.fort, nameof(GeneralTitFort.showRightDecorations), "Dekoracje z prawej", "widoczne", "ukryte"));
+        }
         k.soldier = inventory != null && enemy == null && !k.generalTit;
         k.walker = k.soldier || enemy != null || k.generalTit;
         k.mapPiece = prefab.GetComponent<MapPiecePickup>() != null;
         k.secretCode = prefab.GetComponent<SecretCodePickup>() != null;
         k.star = prefab.GetComponent<StarPickup>() != null;
+        // dekoracja: przeszkoda miękka (można wyłączyć) i przyciąganie do siatki (można wyłączyć) – 22.12.2026
+        var deco = prefab.GetComponent<Decoration>();
+        if (deco != null)
+        {
+            k.decoration = true;
+            k.decorationCells = deco.BlockedOffsets;
+            Add(k, Bool(ctx, deco, "blocksUnits", "Przejście", "zablokowane", "wolne"));
+            Add(k, Bool(ctx, deco, "snapToGrid", "Pozycja", "do siatki", "dowolna"));
+        }
+
         return k;
     }
 

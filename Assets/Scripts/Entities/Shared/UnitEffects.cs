@@ -31,10 +31,17 @@ public class UnitEffects : MonoBehaviour, IUndoAware
     [UndoIgnore] private SpriteRenderer body;
     [UndoIgnore] private GUIStyle style;
 
-    public bool IsAsleep => sleepRemaining > 0f;
+    private float sleepVisualTime;
+    private float wakeVisualRemaining;
+    public bool IsAsleep => sleepRemaining > 0f || wakeVisualRemaining > 0f;
     public bool IsConverted => converted;
     public float SpeedFactor => speedRemaining > 0f ? 2f : 1f;
     public bool HasPendingItem => pendingItem != null;
+    internal string PendingAnimation => pendingItem == null ? null : pendingItem.itemType switch
+    {
+        ItemType.Chocolate => "Item_Chocolate", ItemType.GreenPaint => "Item_Paint",
+        ItemType.Solvent => "Item_Solvent", _ => null
+    };
 
     // ==================================================================
     //  Rozpoznawanie przedmiotów
@@ -100,8 +107,21 @@ public class UnitEffects : MonoBehaviour, IUndoAware
     {
         if (GameHistory.IsPaused) return;
 
+        if (wakeVisualRemaining > 0f)
+        {
+            wakeVisualRemaining = Mathf.Max(0f, wakeVisualRemaining - Time.deltaTime);
+            ActionMotion55.Pose(gameObject, "Player_Wake", Vector2Int.zero, 1f - wakeVisualRemaining / 2f);
+            if (wakeVisualRemaining <= 0f)
+            {
+                ActionMotion55.Clear(gameObject);
+                var h = GetComponent<Health>();
+                if (!converted && (h == null || h.CurrentHP > 0)) SetAi(true);
+            }
+        }
         if (sleepRemaining > 0f)
         {
+            sleepVisualTime += Time.deltaTime;
+            ActionMotion55.Pose(gameObject, "Player_Sleep", Vector2Int.zero, sleepVisualTime / 2f);
             sleepRemaining -= Time.deltaTime;
             if (sleepRemaining <= 0f)
             {
@@ -177,6 +197,11 @@ public class UnitEffects : MonoBehaviour, IUndoAware
             return true;
         }
 
+        string itemAction = item.itemType == ItemType.Chocolate ? "Item_Chocolate" :
+            item.itemType == ItemType.GreenPaint ? "Item_Paint" : "Item_Solvent";
+        var actionDriver = GetComponent<GridMoverAnimatorDriver>();
+        if (actionDriver == null || !actionDriver.IsPlayingItemUse)
+            ActionMotion55.Play(gameObject, itemAction, WeaponAttacks.Dir8(victim.transform.position - transform.position), 1.2f);
         switch (item.itemType)
         {
             case ItemType.Chocolate:
@@ -209,6 +234,7 @@ public class UnitEffects : MonoBehaviour, IUndoAware
         GameHistory.BeforeOrder(this);   // rozkaz gracza: zapis stanu dla „Cofnij”
 
         var item = inv.CarriedItem;
+        ActionMotion55.Play(gameObject, "Item_Elixir", Vector2Int.zero, 1.5f, moving: true);
         speedRemaining = item.durationSeconds > 0f ? item.durationSeconds : DefaultSeconds;
         inv.TryConsumeItem(1);
         RefreshTint();
@@ -225,6 +251,7 @@ public class UnitEffects : MonoBehaviour, IUndoAware
         var health = GetComponent<Health>();
         if (health != null && health.CurrentHP <= 0) return;
 
+        sleepVisualTime = 0f; wakeVisualRemaining = 0f;
         sleepRemaining = seconds;
         StopActivity();
         SetAi(false);
@@ -235,7 +262,9 @@ public class UnitEffects : MonoBehaviour, IUndoAware
     private void WakeUp()
     {
         var health = GetComponent<Health>();
-        if (!converted && (health == null || health.CurrentHP > 0)) SetAi(true);
+        if (health != null && health.CurrentHP <= 0) return;
+        wakeVisualRemaining = 2f;
+        SetAi(false);
         RefreshTint();
     }
 

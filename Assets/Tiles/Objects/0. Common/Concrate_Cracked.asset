@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 216f58c35efe57399ffe4c36ef4ac2a5, type: 3}
+  m_Name: Concrate_Cracked
+  m_EditorClassIdentifier: Assembly-CSharp::DamageTransitionTile
+  m_DefaultSprite: {fileID: 21300000, guid: f9c7569d7ee99ec478f5ae3d78aa3f29, type: 3}
+  m_DefaultGameObject: {fileID: 0}
+  m_DefaultColliderType: 2
+  m_TilingRules: []
+  damageFrames:
+  - {fileID: 21300000, guid: 6ba25139698e512c8192429c90a4b048, type: 3}
+  - {fileID: 21300000, guid: 4c79474926a85442bc44c5cabcbf089d, type: 3}
+  - {fileID: 21300000, guid: bce5590d456151738306f606cc0696cd, type: 3}
+  - {fileID: 21300000, guid: 79fa1dfdb1ed548b85bfff66970a8bae, type: 3}
+  - {fileID: 21300000, guid: 3423ce160722563a9aec0b491349d000, type: 3}
+  - {fileID: 21300000, guid: 415dee3d57b555b29c8316ed3b65270f, type: 3}
+  - {fileID: 21300000, guid: 9b7676312a7b5b20bb6d381e2bbd3e12, type: 3}
+  - {fileID: 21300000, guid: 9abad2f39f67577abbed74c39965e94b, type: 3}
+  - {fileID: 21300000, guid: f9c7569d7ee99ec478f5ae3d78aa3f29, type: 3}

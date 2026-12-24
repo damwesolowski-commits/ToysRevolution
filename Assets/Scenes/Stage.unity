@@ -2186,7 +2186,7 @@ TilemapRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: -2114331173
   m_SortingLayer: 1
-  m_SortingOrder: 3
+  m_SortingOrder: 4
   m_MaskInteraction: 0
   m_ChunkSize: {x: 32, y: 32, z: 32}
   m_ChunkCullingBounds: {x: 0, y: 0, z: 0}
@@ -2262,7 +2262,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 60b3304b01a588741abf336946266c5c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GridPickupManager
-  remainsPrefab: {fileID: 0}
+  remainsPrefab: {fileID: 5324802454426468870, guid: 5ea60aae97c84dd48319f0ee4d3d6c10, type: 3}
 --- !u!4 &993133238
 Transform:
   m_ObjectHideFlags: 0
@@ -2464,7 +2464,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ab20e74673b4c434189582337a60c4e7, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TileLogicManager
-  standardBridgeTile: {fileID: 11400000, guid: 3ad6fc3153a196d4b971620ef4e6c9b4, type: 2}
+  standardBridgeTile: {fileID: 11400000, guid: bbfc91636b9d4abe825a191ba2ece9f3, type: 2}
   groundTilemap: {fileID: 1767977219}
   arrowsTilemap: {fileID: 1920510496}
   spikesTilemap: {fileID: 236694578}
@@ -4037,7 +4037,7 @@ TilemapRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 9dedc544f8158ad44828d995f0ba93e7, type: 2}
+  - {fileID: 2100000, guid: a97c105638bdf8b4a8650670310a4cd3, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -4058,7 +4058,7 @@ TilemapRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: -2114331173
   m_SortingLayer: 1
-  m_SortingOrder: 2
+  m_SortingOrder: 3
   m_MaskInteraction: 0
   m_ChunkSize: {x: 32, y: 32, z: 32}
   m_ChunkCullingBounds: {x: 4.62, y: 4.62, z: 0}

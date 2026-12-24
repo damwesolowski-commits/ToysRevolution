@@ -4,7 +4,8 @@ using UnityEngine;
 /// Przedmiot (przybór) leżący na mapie, tak jak broń (<see cref="WeaponWorldPickup"/>): jednostka gracza, która wejdzie na pole,
 /// bierze go do swojego miejsca na przybór (jedno miejsce; zajęte = przedmiot zostaje na ziemi).
 /// Ten sam przedmiot można też włożyć do pudełka (<see cref="BoxPickup"/>, pole „item”) – wtedy trafia do wspólnego plecaka.
-/// Ikona pochodzi z ItemConfig, więc podmiana grafiki = zmiana ikony w assecie przedmiotu.
+/// Na mapie widać obrazek z prefabu; symbol z ItemConfig.icon (pudełko, plecak, panel) jest osobny i zastępuje go
+/// tylko wtedy, gdy prefab nie ma obrazka.
 /// </summary>
 public class ItemWorldPickup : GridPickupBase
 {
@@ -16,7 +17,7 @@ public class ItemWorldPickup : GridPickupBase
         base.Start();
 
         if (sr == null) sr = GetComponentInChildren<SpriteRenderer>();
-        if (sr != null && item != null && item.icon != null)
+        if (sr != null && sr.sprite == null && item != null && item.icon != null)
             sr.sprite = item.icon;
     }
 
@@ -65,6 +66,7 @@ public class ItemWorldPickup : GridPickupBase
 
     private void FinishPickup(GameObject unit)
     {
+        UnitVoice.ItemTaken(unit.transform, item);
         if (unit.TryGetComponent<GridMoverAnimatorDriver>(out var visuals))
         {
             if (item.itemType == ItemType.Chocolate) visuals.PlayChocolatePickup();

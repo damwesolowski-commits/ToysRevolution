@@ -1,0 +1,207 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1001 &1794081048773966903
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: -2293950044047699410, guid: 586adaf993c0d1342bb5cbc1e3b925d8, type: 3}
+      propertyPath: brokenSprite
+      value: 
+      objectReference: {fileID: 21300000, guid: aa65db8253ac49ffa8a502e112bed2cc, type: 3}
+    - target: {fileID: -2293950044047699410, guid: 586adaf993c0d1342bb5cbc1e3b925d8, type: 3}
+      propertyPath: collapseFrames.Array.size
+      value: 28
+      objectReference: {fileID: 0}
+    - target: {fileID: -2293950044047699410, guid: 586adaf993c0d1342bb5cbc1e3b925d8, type: 3}
+      propertyPath: 'warningFrames.Array.data[0]'
+      value: 
+      objectReference: {fileID: 21300000, guid: c79dbf511da5463c856da1794c65b800, type: 3}
+    - target: {fileID: -2293950044047699410, guid: 586adaf993c0d1342bb5cbc1e3b925d8, type: 3}
+      propertyPath: 'warningFrames.Array.data[1]'
+      value: 
+      objectReference: {fileID: 21300000, guid: ba0a68d0d24645e9b7c4b04a0d1490b3, type: 3}
+    - target: {fileID: -2293950044047699410, guid: 586adaf993c0d1342bb5cbc1e3b925d8, type: 3}
+      propertyPath: 'warningFrames.Array.data[2]'
+      value: 
+      objectReference: {fileID: 21300000, guid: 4dee8bac417f4ce4a76445e508ee52ca, type: 3}
+    - target: {fileID: -2293950044047699410, guid: 586adaf993c0d1342bb5cbc1e3b925d8, type: 3}
+      propertyPath: 'warningFrames.Array.data[3]'
+      value: 
+      objectReference: {fileID: 21300000, guid: 0eacff5c1fb947b58c7d1bfd12c1b308, type: 3}
+    - target: {fileID: -2293950044047699410, guid: 586adaf993c0d1342bb5cbc1e3b925d8, type: 3}
+      propertyPath: 'warningFrames.Array.data[4]'
+      value: 
+      objectReference: {fileID: 21300000, guid: 24c5df784e014f578448513dcc388cfc, type: 3}
+    - target: {fileID: -2293950044047699410, guid: 586adaf993c0d1342bb5cbc1e3b925d8, type: 3}
+      propertyPath: 'warningFrames.Array.data[5]'
+      value: 
+      objectReference: {fileID: 21300000, guid: 113a398e404d40c49794c1df23df28b4, type: 3}
+    - target: {fileID: -2293950044047699410, guid: 586adaf993c0d1342bb5cbc1e3b925d8, type: 3}
+      propertyPath: 'collapseFrames.Array.data[0]'
+      value: 
+      objectReference: {fileID: 21300000, guid: 267620e02dad42e99463e33a8c51fc24, type: 3}
+    - target: {fileID: -2293950044047699410, guid: 586adaf993c0d1342bb5cbc1e3b925d8, type: 3}
+      propertyPath: 'collapseFrames.Array.data[1]'
+      value: 
+      objectReference: {fileID: 21300000, guid: 0107a6c89b184a638f613af065823da4, type: 3}
+    - target: {fileID: -2293950044047699410, guid: 586adaf993c0d1342bb5cbc1e3b925d8, type: 3}
+      propertyPath: 'collapseFrames.Array.data[2]'
+      value: 
+      objectReference: {fileID: 21300000, guid: 3e6fd45535de45fda686fadee6ebf180, type: 3}
+    - target: {fileID: -2293950044047699410, guid: 586adaf993c0d1342bb5cbc1e3b925d8, type: 3}
+      propertyPath: 'collapseFrames.Array.data[3]'
+      value: 
+      objectReference: {fileID: 21300000, guid: 5e89cc38f2d9411da9d0b6ed9f51f77c, type: 3}
+    - target: {fileID: -2293950044047699410, guid: 586adaf993c0d1342bb5cbc1e3b925d8, type: 3}
+      propertyPath: 'collapseFrames.Array.data[4]'
+      value: 
+      objectReference: {fileID: 21300000, guid: 636f569678964f3093a4b5a98fdc27a4, type: 3}
+    - target: {fileID: -2293950044047699410, guid: 586adaf993c0d1342bb5cbc1e3b925d8, type: 3}
+      propertyPath: 'collapseFrames.Array.data[5]'
+      value: 
+      objectReference: {fileID: 21300000, guid: d453727219334236a55ee260f9f4742c, type: 3}
+    - target: {fileID: -2293950044047699410, guid: 586adaf993c0d1342bb5cbc1e3b925d8, type: 3}
+      propertyPath: 'collapseFrames.Array.data[6]'
+      value: 
+      objectReference: {fileID: 21300000, guid: c4e23be634f44127b74869ad70a357a9, type: 3}
+    - target: {fileID: -2293950044047699410, guid: 586adaf993c0d1342bb5cbc1e3b925d8, type: 3}
+      propertyPath: 'collapseFrames.Array.data[7]'
+      value: 
+      objectReference: {fileID: 21300000, guid: 4dce58716f3145d4b5b5c6c59edeaea9, type: 3}
+    - target: {fileID: -2293950044047699410, guid: 586adaf993c0d1342bb5cbc1e3b925d8, type: 3}
+      propertyPath: 'collapseFrames.Array.data[8]'
+      value: 
+      objectReference: {fileID: 21300000, guid: 523aea86dc8d47afbae42a3621e4b52a, type: 3}
+    - target: {fileID: -2293950044047699410, guid: 586adaf993c0d1342bb5cbc1e3b925d8, type: 3}
+      propertyPath: 'collapseFrames.Array.data[9]'
+      value: 
+      objectReference: {fileID: 21300000, guid: 012b42741e244c61ba36a76bda4a0704, type: 3}
+    - target: {fileID: -2293950044047699410, guid: 586adaf993c0d1342bb5cbc1e3b925d8, type: 3}
+      propertyPath: 'collapseFrames.Array.data[10]'
+      value: 
+      objectReference: {fileID: 21300000, guid: 1ffe952c4d524976ab3504b01b3b568b, type: 3}
+    - target: {fileID: -2293950044047699410, guid: 586adaf993c0d1342bb5cbc1e3b925d8, type: 3}
+      propertyPath: 'collapseFrames.Array.data[11]'
+      value: 
+      objectReference: {fileID: 21300000, guid: 88ce71d1d81d479e8cb367919afb58ff, type: 3}
+    - target: {fileID: -2293950044047699410, guid: 586adaf993c0d1342bb5cbc1e3b925d8, type: 3}
+      propertyPath: 'collapseFrames.Array.data[12]'
+      value: 
+      objectReference: {fileID: 21300000, guid: 947617dde1cf4f92996b6fc7cc1120a4, type: 3}
+    - target: {fileID: -2293950044047699410, guid: 586adaf993c0d1342bb5cbc1e3b925d8, type: 3}
+      propertyPath: 'collapseFrames.Array.data[13]'
+      value: 
+      objectReference: {fileID: 21300000, guid: 32271f1235db4b38a39ae1a9985e6459, type: 3}
+    - target: {fileID: -2293950044047699410, guid: 586adaf993c0d1342bb5cbc1e3b925d8, type: 3}
+      propertyPath: 'collapseFrames.Array.data[14]'
+      value: 
+      objectReference: {fileID: 21300000, guid: aa6c6880dfbd4df1b36e17431b8587e8, type: 3}
+    - target: {fileID: -2293950044047699410, guid: 586adaf993c0d1342bb5cbc1e3b925d8, type: 3}
+      propertyPath: 'collapseFrames.Array.data[15]'
+      value: 
+      objectReference: {fileID: 21300000, guid: cec7ced9898a490fa75833d567dd0f2c, type: 3}
+    - target: {fileID: -2293950044047699410, guid: 586adaf993c0d1342bb5cbc1e3b925d8, type: 3}
+      propertyPath: 'collapseFrames.Array.data[16]'
+      value: 
+      objectReference: {fileID: 21300000, guid: c8065c742da9485b8fbea6af81eac267, type: 3}
+    - target: {fileID: -2293950044047699410, guid: 586adaf993c0d1342bb5cbc1e3b925d8, type: 3}
+      propertyPath: 'collapseFrames.Array.data[17]'
+      value: 
+      objectReference: {fileID: 21300000, guid: 1af91792dcfe411a84ef691e12ee922f, type: 3}
+    - target: {fileID: -2293950044047699410, guid: 586adaf993c0d1342bb5cbc1e3b925d8, type: 3}
+      propertyPath: 'collapseFrames.Array.data[18]'
+      value: 
+      objectReference: {fileID: 21300000, guid: 6ecb2ef613ae470989a351433e693d09, type: 3}
+    - target: {fileID: -2293950044047699410, guid: 586adaf993c0d1342bb5cbc1e3b925d8, type: 3}
+      propertyPath: 'collapseFrames.Array.data[19]'
+      value: 
+      objectReference: {fileID: 21300000, guid: 977067b11bf14a4da53fb305be076229, type: 3}
+    - target: {fileID: -2293950044047699410, guid: 586adaf993c0d1342bb5cbc1e3b925d8, type: 3}
+      propertyPath: 'collapseFrames.Array.data[20]'
+      value: 
+      objectReference: {fileID: 21300000, guid: 46ca142d00e34c67b925aa16326e48a0, type: 3}
+    - target: {fileID: -2293950044047699410, guid: 586adaf993c0d1342bb5cbc1e3b925d8, type: 3}
+      propertyPath: 'collapseFrames.Array.data[21]'
+      value: 
+      objectReference: {fileID: 21300000, guid: 6ced4781d6884cf09c1426d82b102fd8, type: 3}
+    - target: {fileID: -2293950044047699410, guid: 586adaf993c0d1342bb5cbc1e3b925d8, type: 3}
+      propertyPath: 'collapseFrames.Array.data[22]'
+      value: 
+      objectReference: {fileID: 21300000, guid: 983f14a0486547fb97197b7cdd4153c7, type: 3}
+    - target: {fileID: -2293950044047699410, guid: 586adaf993c0d1342bb5cbc1e3b925d8, type: 3}
+      propertyPath: 'collapseFrames.Array.data[23]'
+      value: 
+      objectReference: {fileID: 21300000, guid: b62533dda3234c0c9bd008753e8efbec, type: 3}
+    - target: {fileID: -2293950044047699410, guid: 586adaf993c0d1342bb5cbc1e3b925d8, type: 3}
+      propertyPath: 'collapseFrames.Array.data[24]'
+      value: 
+      objectReference: {fileID: 21300000, guid: 0abba15c09604606ba583c7e18b76b21, type: 3}
+    - target: {fileID: -2293950044047699410, guid: 586adaf993c0d1342bb5cbc1e3b925d8, type: 3}
+      propertyPath: 'collapseFrames.Array.data[25]'
+      value: 
+      objectReference: {fileID: 21300000, guid: 319ccc3f6d3640d3b97852b672da53e0, type: 3}
+    - target: {fileID: -2293950044047699410, guid: 586adaf993c0d1342bb5cbc1e3b925d8, type: 3}
+      propertyPath: 'collapseFrames.Array.data[26]'
+      value: 
+      objectReference: {fileID: 21300000, guid: 06a14fbaf923414e879b1d3515d1d517, type: 3}
+    - target: {fileID: -2293950044047699410, guid: 586adaf993c0d1342bb5cbc1e3b925d8, type: 3}
+      propertyPath: 'collapseFrames.Array.data[27]'
+      value: 
+      objectReference: {fileID: 21300000, guid: aa65db8253ac49ffa8a502e112bed2cc, type: 3}
+    - target: {fileID: 7880525159653594, guid: 586adaf993c0d1342bb5cbc1e3b925d8, type: 3}
+      propertyPath: m_Sprite
+      value: 
+      objectReference: {fileID: 21300000, guid: 160eeeb7fc29421089b5fc394658e7dd, type: 3}
+    - target: {fileID: 1995379903192823539, guid: 586adaf993c0d1342bb5cbc1e3b925d8, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1995379903192823539, guid: 586adaf993c0d1342bb5cbc1e3b925d8, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1995379903192823539, guid: 586adaf993c0d1342bb5cbc1e3b925d8, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1995379903192823539, guid: 586adaf993c0d1342bb5cbc1e3b925d8, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 1995379903192823539, guid: 586adaf993c0d1342bb5cbc1e3b925d8, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1995379903192823539, guid: 586adaf993c0d1342bb5cbc1e3b925d8, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1995379903192823539, guid: 586adaf993c0d1342bb5cbc1e3b925d8, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1995379903192823539, guid: 586adaf993c0d1342bb5cbc1e3b925d8, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1995379903192823539, guid: 586adaf993c0d1342bb5cbc1e3b925d8, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1995379903192823539, guid: 586adaf993c0d1342bb5cbc1e3b925d8, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3392300579659870944, guid: 586adaf993c0d1342bb5cbc1e3b925d8, type: 3}
+      propertyPath: m_Name
+      value: Winter_Bridge_Falling
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 586adaf993c0d1342bb5cbc1e3b925d8, type: 3}

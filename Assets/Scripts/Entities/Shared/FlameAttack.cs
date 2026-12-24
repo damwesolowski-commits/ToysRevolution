@@ -54,6 +54,9 @@ public static class FlameAttack
             GameHistory.RegisterFx(fx);
             Object.Destroy(fx, ab.flameLifetime);
         }
+        if (proto && !s.started)
+            ActionMotion55.Effect("FX_Flame", fromWorld + (Vector3)(Vector2)dir * (ab.lengthTiles * .5f), dir,
+                ab.secondsPerTile * ab.lengthTiles + .2f, Mathf.Max(1f, ab.lengthTiles));
         s.started = true;
 
         Vector3 prev = s.prev;
@@ -82,8 +85,7 @@ public static class FlameAttack
                 if (proto)
                 {
                     Vector3 head = Vector3.Lerp(prev, center, Mathf.Clamp01(t / ab.secondsPerTile));
-                    SpawnFlame(head);
-                    SpawnFlame(Vector3.Lerp(fromWorld, head, Random.value));
+                    // The accepted directional stream above supplies the visual; damage still advances per tile.
                 }
                 yield return null;
             }

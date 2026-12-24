@@ -45,7 +45,7 @@ public sealed partial class MapEditor
             for (int i = objs.Count - 1; i >= 0; i--)
             {
                 var other = MapElements.Find(objs[i].prefab);
-                if (other == null || other.layer != MapElements.Bridges || objs[i].prefab == piece.key) continue;
+                if (!MapElements.OnLayer(other, MapElements.Bridges) || objs[i].prefab == piece.key) continue;
                 if (objs[i] == selected) selected = null;
                 model.RemoveObject(objs[i]);
             }
@@ -103,7 +103,7 @@ public sealed partial class MapEditor
         foreach (var o in model.ObjectsAt(n))
         {
             var e = MapElements.Find(o.prefab);
-            if (e != null && e.layer == MapElements.Bridges) return true;
+            if (MapElements.OnLayer(e, MapElements.Bridges)) return true;
         }
         return false;
     }

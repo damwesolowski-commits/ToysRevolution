@@ -23,11 +23,13 @@ public class BridgeCyclic : MonoBehaviour, IUndoAware
     [Tooltip("Dźwięk odtwarzany przy otwieraniu/zamykaniu mostu")]
     public AudioClip bridgeSound;
 
+    [SerializeField, UndoIgnore] private Sprite[] chasmTrapdoorFrames;
     [SerializeField] private Sprite[] submersionFrames;
     [SerializeField] private Sprite[] emergenceFrames;
 
     private const float SubmersionSeconds = 0.34f;
     private const float EmergenceSeconds = 0.37f;
+    private const float TrapdoorSeconds = 0.375f;
 
     private float submersion;
     private SpriteRenderer spriteRenderer;
@@ -167,26 +169,45 @@ public class BridgeCyclic : MonoBehaviour, IUndoAware
 
     private void Update()
     {
-        if (!Application.isPlaying || GameHistory.IsPaused || spriteRenderer == null ||
-            submersionFrames == null || submersionFrames.Length == 0) return;
+        if (!Application.isPlaying || GameHistory.IsPaused || spriteRenderer == null) return;
 
         float target = isVisible ? 0f : 1f;
         if (submersion == target) return;
+        Sprite[] frames = CurrentFrames(out bool trapdoor);
+        if (frames == null || frames.Length == 0) return;
+
         float phaseLength = isVisible ? visibleTime : hiddenTime;
-        float duration = Mathf.Clamp(phaseLength, 0.01f, isVisible ? EmergenceSeconds : SubmersionSeconds);
+        float transition = trapdoor ? TrapdoorSeconds : (isVisible ? EmergenceSeconds : SubmersionSeconds);
+        float duration = Mathf.Clamp(phaseLength, 0.01f, transition);
         submersion = Mathf.MoveTowards(submersion, target, Time.deltaTime / duration);
-        ApplyVisual();
+        ApplyVisualFrame(frames);
+    }
+
+    private Sprite[] CurrentFrames(out bool trapdoor)
+    {
+        var terrain = TileLogicManager.Instance;
+        trapdoor = chasmTrapdoorFrames != null && chasmTrapdoorFrames.Length > 0 &&
+            terrain != null && terrain.IsChasmAt(bridgeWorldPos);
+
+        // The chasm animation uses the same frames in reverse for closing.
+        if (trapdoor) return chasmTrapdoorFrames;
+        if (submersionFrames == null || submersionFrames.Length == 0) return submersionFrames;
+        return isVisible && emergenceFrames != null && emergenceFrames.Length > 0
+            ? emergenceFrames
+            : submersionFrames;
     }
 
     private void ApplyVisual()
     {
+        ApplyVisualFrame(CurrentFrames(out _));
+    }
+
+    private void ApplyVisualFrame(Sprite[] frames)
+    {
         if (spriteRenderer == null) return;
         Color color = spriteRenderer.color;
-        if (submersionFrames != null && submersionFrames.Length > 0)
+        if (frames != null && frames.Length > 0)
         {
-            Sprite[] frames = isVisible && emergenceFrames != null && emergenceFrames.Length > 0
-                ? emergenceFrames
-                : submersionFrames;
             int index = Mathf.RoundToInt(submersion * (frames.Length - 1));
             spriteRenderer.sprite = frames[index];
             color.a = 1f;

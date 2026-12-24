@@ -23,6 +23,7 @@ public class StarPickup : GridPickupBase
 
         if (unit.TryGetComponent<GridMoverAnimatorDriver>(out var visuals))
             visuals.PlayStarPickup();
+        UnitVoice.StarTaken(inv);
 
         StageGoals.Instance.StarFound();
         ProtoFx.Burst(transform.position, new Color(1f, 0.85f, 0.3f), Color.white, 10, 1.4f, 0.12f, 0.45f, 2004);

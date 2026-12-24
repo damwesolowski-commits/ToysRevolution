@@ -58,6 +58,51 @@ MonoBehaviour:
     swings: 2
     damagedStages: []
     destroysTool: 0
+  - label: Zimowa mala skala
+    tile: {fileID: 11400000, guid: a8fb0e6f4bb440fb81b01ad29baa1ccb, type: 2}
+    swings: 2
+    damagedStages: []
+    destroysTool: 0
+  - label: Zimowa mala skala 1
+    tile: {fileID: 11400000, guid: 1c00577d667d4e78bffb9a83c60c25f1, type: 2}
+    swings: 2
+    damagedStages: []
+    destroysTool: 0
+  - label: Zimowa mala skala 2
+    tile: {fileID: 11400000, guid: 51a19e0406eb4e7b9f9d52d20d52ec08, type: 2}
+    swings: 2
+    damagedStages: []
+    destroysTool: 0
+  - label: Zimowa mala skala 3
+    tile: {fileID: 11400000, guid: 069f8cec87a944af94284c58b72a9fa0, type: 2}
+    swings: 2
+    damagedStages: []
+    destroysTool: 0
+  - label: Zimowa mala skala 4
+    tile: {fileID: 11400000, guid: 15f28c1f9c904e3997633b02c3c33e59, type: 2}
+    swings: 2
+    damagedStages: []
+    destroysTool: 0
+  - label: Zimowa mala skala 5
+    tile: {fileID: 11400000, guid: 91d5ddf6dcfc4534a51db17baedc27f8, type: 2}
+    swings: 2
+    damagedStages: []
+    destroysTool: 0
+  - label: Zimowa mala skala 6
+    tile: {fileID: 11400000, guid: 8704db4705824dbab605297d22b10750, type: 2}
+    swings: 2
+    damagedStages: []
+    destroysTool: 0
+  - label: Zimowa mala skala 7
+    tile: {fileID: 11400000, guid: d9e12560325f496eb251a59f069dfc65, type: 2}
+    swings: 2
+    damagedStages: []
+    destroysTool: 0
+  - label: Zimowa mala skala 8
+    tile: {fileID: 11400000, guid: 67b8822b1dd84ad28a5b7c026b1e1a0a, type: 2}
+    swings: 2
+    damagedStages: []
+    destroysTool: 0
   - label: Beton
     tile: {fileID: 11400000, guid: 9a64ef6caff62964aa47a1e23250fe2d, type: 2}
     swings: 3
@@ -67,6 +112,9 @@ MonoBehaviour:
     destroysTool: 1
   - label: Mur
     tile: {fileID: 11400000, guid: 594aaa3484164afda88f6ff41ef390dc, type: 2}
-    swings: 1
-    damagedStages: []
-    destroysTool: 0
+    swings: 3
+    damagedStages:
+    - {fileID: 11400000, guid: fbb10782cd764c60b649a69e8760a5bd, type: 2}
+    - {fileID: 11400000, guid: 4c0dce04f4a94ca6930c5f9ca57ed4ea, type: 2}
+    destroysTool: 1
+    debrisColor: {r: 0.82, g: 0.3, b: 0.13, a: 1}

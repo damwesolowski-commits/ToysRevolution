@@ -55,6 +55,7 @@ public class Health : MonoBehaviour, IUndoAware
         {
             OnDied?.Invoke();
         }
+        else UnitVoice.Hurt(this);
     }
 
     // --- Cofnij / Ponów: po odtworzeniu życia pasek ma pokazać nową wartość (bez zdarzeń obrażeń i śmierci) ---
@@ -74,6 +75,7 @@ public class Health : MonoBehaviour, IUndoAware
 
         CurrentHP = Mathf.Min(MaxHP, CurrentHP + amount);
         OnHealthChanged?.Invoke(CurrentHP, MaxHP);
+        UnitVoice.Healed(this);
 
         // (opcjonalnie) jeśli chcesz też pokazywać pasek przy leczeniu:
         // if (healthBar != null) healthBar.Show();

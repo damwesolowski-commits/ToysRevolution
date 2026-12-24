@@ -7,6 +7,7 @@ public enum MapHighlight
 {
     Blocked,   // pola, na które nie może wejść jednostka (przeszkody, skarpy, puste pole)
     Deadly,    // pola zabijające (woda, przepaść, lawa, bagno, smar, płyta) – bez mostu
+    ArrowPaths, // droga przez strzałki – linie, nie kolor pól (MapEditorView.ArrowPaths.cs)
 }
 
 /// <summary>
@@ -37,6 +38,7 @@ public sealed partial class MapEditorView
     /// <summary>Co klatkę: odświeża podświetlenie, gdy zmieniła się mapa albo wybrany rodzaj pól.</summary>
     public void UpdateHighlight()
     {
+        UpdateArrowPaths();
         if (hlModel != model)
         {
             if (hlModel != null) { hlModel.TileChanged -= OnHighlightTile; hlModel.BoundsChanged -= OnHighlightBounds; }
@@ -98,7 +100,8 @@ public static class MapHighlights
     public static readonly List<Option> All = new List<Option>
     {
         new Option { kind = MapHighlight.Deadly, name = "Pola zabijające", shortName = "Zabijające", color = new Color(0.95f, 0.12f, 0.1f, 0.5f) },
-        new Option { kind = MapHighlight.Blocked, name = "Pola, na które nie może wejść jednostka", shortName = "Nie wejdzie", color = new Color(0.62f, 0.12f, 0.95f, 0.55f) },
+        new Option { kind = MapHighlight.Blocked, name = "Blokady", shortName = "Blokady", color = new Color(0.62f, 0.12f, 0.95f, 0.55f) },
+        new Option { kind = MapHighlight.ArrowPaths, name = "Strzałki", shortName = "Strzałki", color = new Color(0.78f, 0.51f, 0.17f, 0.9f) },
     };
 
     public static Option Of(MapHighlight kind)
@@ -132,10 +135,50 @@ public static class MapHighlights
         return false;
     }
 
+    /// <summary>Dekoracja z „Przejście: zablokowane” na polu (w grze dostaje tam niewidoczną blokadę miękką).</summary>
+    private static bool DecorationBlocks(MapModel m, Vector2Int c)
+    {
+        foreach (var o in m.Data.objects)
+        {
+            var k = MapObjects.Of(o);
+            if (!k.decoration || k.decorationCells == null) continue;
+            var at = MapModel.CellOf(o.position);
+            bool covers = false;
+            foreach (var off in k.decorationCells)
+                if (at + off == c) { covers = true; break; }
+            if (!covers) continue;
+            foreach (var s in k.settings)
+                if (s.field == "blocksUnits")
+                {
+                    object v = MapObjects.Get(o, s);
+                    if (!(v is bool) || (bool)v) return true;
+                }
+        }
+        return false;
+    }
+
+    private static bool FortBlocks(MapModel m, Vector2Int c)
+    {
+        for (int y = -1; y <= 1; y++)
+            for (int x = -1; x <= 1; x++)
+            {
+                var offset = new Vector2Int(x, y);
+                foreach (var o in m.ObjectsAt(c - offset))
+                {
+                    var fort = MapObjects.Of(o).fort;
+                    if (fort != null && GeneralTitFort.ReadBlocksUnits(o, fort.blocksUnits)
+                        && GeneralTitFort.Blocks(offset, GeneralTitFort.ReadFacing(o, fort.direction)))
+                        return true;
+                }
+            }
+        return false;
+    }
+
     private static bool Blocked(MapModel m, Vector2Int c)
     {
         foreach (string l in BlockLayers)
             if (m.GetTile(l, c) != null) return true;
+        if (FortBlocks(m, c) || DecorationBlocks(m, c)) return true;
         foreach (string l in GroundLayers)
             if (m.GetTile(l, c) != null) return false;
         return true;   // puste pole – nie ma na czym stanąć

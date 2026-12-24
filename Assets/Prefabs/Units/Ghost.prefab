@@ -10,6 +10,7 @@ GameObject:
   m_Component:
   - component: {fileID: 5280009856181987102}
   - component: {fileID: 4595590134079550596}
+  - component: {fileID: 4595590134079550601}
   m_Layer: 0
   m_Name: Visual
   m_TagString: Untagged
@@ -58,7 +59,7 @@ SpriteRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: a97c105638bdf8b4a8650670310a4cd3, type: 2}
+  - {fileID: 2100000, guid: 189559f4bdb3481693e16c94385b49af, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -142,7 +143,28 @@ MonoBehaviour:
   speedLevel: 3
   routeMode: 1
   routeRoot: {fileID: 1073274508513931766}
-  rotateToDirection: 0
+  rotateToDirection: 1
+  motionFrames:
+  - {fileID: 107000001, guid: 110019758fb04bb8a84e9f82ffee12c3, type: 3}
+  - {fileID: 107000002, guid: 110019758fb04bb8a84e9f82ffee12c3, type: 3}
+  - {fileID: 107000003, guid: 110019758fb04bb8a84e9f82ffee12c3, type: 3}
+  - {fileID: 107000004, guid: 110019758fb04bb8a84e9f82ffee12c3, type: 3}
+  - {fileID: 107000005, guid: 110019758fb04bb8a84e9f82ffee12c3, type: 3}
+  - {fileID: 107000006, guid: 110019758fb04bb8a84e9f82ffee12c3, type: 3}
+  - {fileID: 107000007, guid: 110019758fb04bb8a84e9f82ffee12c3, type: 3}
+  - {fileID: 107000008, guid: 110019758fb04bb8a84e9f82ffee12c3, type: 3}
+  - {fileID: 107000009, guid: 110019758fb04bb8a84e9f82ffee12c3, type: 3}
+  - {fileID: 107000010, guid: 110019758fb04bb8a84e9f82ffee12c3, type: 3}
+  - {fileID: 107000011, guid: 110019758fb04bb8a84e9f82ffee12c3, type: 3}
+  - {fileID: 107000012, guid: 110019758fb04bb8a84e9f82ffee12c3, type: 3}
+  - {fileID: 107000013, guid: 110019758fb04bb8a84e9f82ffee12c3, type: 3}
+  - {fileID: 107000014, guid: 110019758fb04bb8a84e9f82ffee12c3, type: 3}
+  - {fileID: 107000015, guid: 110019758fb04bb8a84e9f82ffee12c3, type: 3}
+  - {fileID: 107000016, guid: 110019758fb04bb8a84e9f82ffee12c3, type: 3}
+  - {fileID: 107000017, guid: 110019758fb04bb8a84e9f82ffee12c3, type: 3}
+  - {fileID: 107000018, guid: 110019758fb04bb8a84e9f82ffee12c3, type: 3}
+  - {fileID: 107000019, guid: 110019758fb04bb8a84e9f82ffee12c3, type: 3}
+  - {fileID: 107000020, guid: 110019758fb04bb8a84e9f82ffee12c3, type: 3}
   leavesTrail: 0
   trailLifetime: 5
   trailSprite: {fileID: 0}
@@ -255,3 +277,15 @@ Transform:
   m_Children: []
   m_Father: {fileID: 1073274508513931766}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &4595590134079550601
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 508077358000033836}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fafc14621cee44c4bf04236b9d3c6de8, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::GhostWallPhase

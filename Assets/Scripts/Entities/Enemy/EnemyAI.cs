@@ -552,7 +552,7 @@ public class EnemyAI : MonoBehaviour, IUndoAware
                     windupWeapon = null;
                     if (weapon != null)
                     {
-                        animatorDriver.ShowPickaxeImpact(UnitMotion55.PickaxeRecoverySeconds);
+                        animatorDriver.ShowWeaponImpact();
                         DoAttack(swingAnimated: true);
                     }
                     else
@@ -592,7 +592,7 @@ public class EnemyAI : MonoBehaviour, IUndoAware
             stuckTime = 0f;
             if (attackCooldownLeft <= 0f && hitDelayLeft <= 0f)
             {
-                if (weapon == null || weapon.HasAbility<PickaxeAbility>())
+                if (weapon == null || weapon.HasAbility<PickaxeAbility>() || ActionMotion55.WeaponAction(weapon) != null)
                 {
                     if (mover.IsMoving()) return;
                     if (BeginMeleeWindup(weapon, WeaponAttacks.Dir8(tt.position - transform.position)))
@@ -622,7 +622,7 @@ public class EnemyAI : MonoBehaviour, IUndoAware
         float windup = UnitMotion55.PickaxeWindupSeconds;
         bool started = weapon == null
             ? animatorDriver.BeginFistSwing(out windup)
-            : animatorDriver.BeginPickaxeSwing(windup);
+            : animatorDriver.BeginWeaponSwing(weapon, out windup);
         if (!started) return false;
 
         windupTarget = target;

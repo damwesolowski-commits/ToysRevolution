@@ -1434,8 +1434,10 @@ public class GameHud : MonoBehaviour
         var manager = SelectionManager.Instance;
         if (sel == null || manager == null) return;
 
+        bool wasSelected = sel.IsSelected;
         if (shift) manager.ToggleSelection(sel);
         else manager.SelectOnly(sel);
+        if (!wasSelected && sel.IsSelected) UnitVoice.Selected(sel);
     }
 
     private void ClickSlot(SlotKind kind, int index)

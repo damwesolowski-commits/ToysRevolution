@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 216f58c35efe57399ffe4c36ef4ac2a5, type: 3}
+  m_Name: Wall_Built_Cracked
+  m_EditorClassIdentifier: Assembly-CSharp::DamageTransitionTile
+  m_DefaultSprite: {fileID: 21300000, guid: 6ae68691e4b549269b177328e55737db, type: 3}
+  m_DefaultGameObject: {fileID: 0}
+  m_DefaultColliderType: 2
+  m_TilingRules: []
+  damageFrames:
+  - {fileID: 21300000, guid: d0ba691d7c9d4ea0ace32d97d303c1d8, type: 3}
+  - {fileID: 21300000, guid: 1ad757781d2744999f6ac191c9b6aa1e, type: 3}
+  - {fileID: 21300000, guid: df826bc18f6e4117a05b95cbd0374543, type: 3}
+  - {fileID: 21300000, guid: 03ddebee5b1e4de292d515a81b2db1ef, type: 3}
+  - {fileID: 21300000, guid: 159b51a4c64f4db186b02305dd051cba, type: 3}
+  - {fileID: 21300000, guid: 4c86410f2d4d46e88f931293edae1721, type: 3}
+  - {fileID: 21300000, guid: 9cc24b7949ef446ca4d305e7055aa183, type: 3}
+  - {fileID: 21300000, guid: 00b0c36f71ca497badfb1f08e08f28c2, type: 3}
+  - {fileID: 21300000, guid: 6ae68691e4b549269b177328e55737db, type: 3}

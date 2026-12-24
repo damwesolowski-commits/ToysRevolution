@@ -37,7 +37,7 @@ public sealed partial class MapEditor
         if (k.family == null) return;
         if (!k.family.StartsWith("tp", System.StringComparison.Ordinal))
         {
-            // przyciski (poza czasowym): kolejne przyciski tej samej grupy, aż do ponownego wyboru z palety (21.12.2026)
+            // przyciski (poza czasowym) stawiane serią, z Shiftem: ta sama grupa, aż do ponownego wyboru z palety (21.12.2026)
             if (k.role != LinkRole.Controller || k.family == "time") return;
             teleChain = new TeleChain { family = k.family, loop = true };
             teleChain.steps.Add(e);
@@ -80,45 +80,71 @@ public sealed partial class MapEditor
         return teleChain != null && e != null && teleChain.index < teleChain.steps.Count && teleChain.steps[teleChain.index] == e;
     }
 
-    /// <summary>Przed postawieniem obiektu: false = w tym pociągnięciu część teleportu (albo przycisk czasowy / niespodzianka) już stoi.</summary>
+    /// <summary>Przed postawieniem obiektu: false = w tym pociągnięciu część teleportu (albo element, którego ustawienia zaraz się otworzą) już stoi.</summary>
     private bool TeleChainMayPlace(MapElement e)
     {
-        if (afterPlace != null) return false;
+        if (afterPlace != null || afterHide != null) return false;
         return !TeleChainHolds(e) || !telePlacedInStroke;
     }
 
     // ------------------------------------------------------------------
-    //  Po postawieniu przycisku czasowego albo niespodzianki (prośba Damiana z 21.12.2026)
+    //  Po postawieniu: element odłożony, a na panelu ustawienia tego, co stanęło (prośba Damiana z 23.12.2026).
+    //  Shift + LPM i prostokąt większy niż jedno pole zostawiają element w ręku (seria).
     // ------------------------------------------------------------------
 
-    private StageObject afterPlace;   // postawiony przycisk; po pociągnięciu: niespodzianka → ustawienia, czasowy → klocki
+    private StageObject afterPlace;    // postawiony obiekt – po pociągnięciu zostanie zaznaczony
+    private Vector2Int? afterHide;     // pole, w którym schowany został przedmiot – po pociągnięciu zaznacza się kopiec albo skała
 
-    private void NoteAfterPlace(StageObject o)
+    /// <summary>
+    /// Elementy, które po postawieniu od razu się edytuje: przyciski, jednostki (z fortem), bronie, przedmioty bez gwiazdki,
+    /// kula, duch, karaluch, pająk i pola rozbrojenia.
+    /// </summary>
+    private static bool EditsAfterPlace(MapElement e)
     {
-        if (o == null) return;
-        var k = MapObjects.Of(o);
-        if (k.secretComponent != null || (k.family == "time" && k.role == LinkRole.Controller)) afterPlace = o;
+        if (e == null || e.isTile) return false;
+        if (e.category == MapElements.CatButtons || e.category == MapElements.CatUnits || e.category == MapElements.CatWeapons) return true;
+        if (e.category == MapElements.CatItems) return !MapObjects.Of(e.key).star;
+        if (e.category != MapElements.CatHazards) return false;
+        string file = MapElements.FileName(e.key);
+        return e.group == "ball" || e.group == "unit" || file == DisarmSingle || file == DisarmReusable;
+    }
+
+    private bool PlacesSeries
+    {
+        get
+        {
+            return Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift) || (tool == Tool.Rect && strokeStart != strokeLast);
+        }
+    }
+
+    private void NoteAfterPlace(StageObject o, MapElement e)
+    {
+        if (o != null && EditsAfterPlace(e) && !PlacesSeries) afterPlace = o;
+    }
+
+    private void NoteAfterHide(MapElement e, Vector2Int cell)
+    {
+        if (EditsAfterPlace(e) && !PlacesSeries) afterHide = cell;
     }
 
     private void UpdateAfterPlace()
     {
-        if (afterPlace == null || stroke != Stroke.None) return;
+        if (stroke != Stroke.None || (afterPlace == null && afterHide == null)) return;
         var o = afterPlace;
+        var hidden = afterHide;
         afterPlace = null;
-        if (!model.Data.objects.Contains(o)) return;
-        var k = MapObjects.Of(o);
-        if (k.secretComponent != null)
+        afterHide = null;
+        Hold(null);
+        if (o != null)
         {
-            Hold(null);
+            if (!model.Data.objects.Contains(o)) return;
             Select(o);
-            Toast("Przycisk niespodzianka postawiony – ustaw zmiany kafelków w panelu.");
+            if (MapObjects.Of(o).secretComponent != null) Toast("Przycisk niespodzianka postawiony – ustaw zmiany kafelków w panelu.");
+            return;
         }
-        else
-        {
-            var target = LinkedTargetFor(k);
-            if (target == null) { Hold(null); Select(o); return; }
-            StartAddLinked(o, target);
-        }
+        foreach (var other in model.ObjectsAt(hidden.Value))
+            if (MapObjects.Of(other).mound) { Select(other); return; }
+        TrySelectTile(hidden.Value);
     }
 
     /// <summary>Po postawieniu obiektu: numer grupy łańcucha i przejście do następnej części (po pociągnięciu).</summary>
@@ -180,9 +206,10 @@ public sealed partial class MapEditor
     {
         if (teleChain == null || held == null || !TeleChainHolds(held)) return null;
         string g = teleChain.group > 0 ? " (grupa " + teleChain.group + ")" : "";
+        if (teleChain.loop && teleChain.family == "tp2")
+            return "Każde kliknięcie stawia teleport dwukierunkowy tej samej grupy" + g + ". Wybierz go z palety jeszcze raz, żeby zacząć następną grupę.";
         if (teleChain.loop)
-            return "Każde kliknięcie stawia " + (teleChain.family == "tp2" ? "teleport dwukierunkowy" : "przycisk") +
-                   " tej samej grupy" + g + ". Wybierz go z palety jeszcze raz, żeby zacząć następną grupę.";
+            return "Po postawieniu przycisku otworzą się jego ustawienia. Shift + LPM stawia kolejne przyciski tej samej grupy" + g + ".";
         var parts = new List<string>();
         foreach (var s in teleChain.steps) parts.Add(PartName(s));
         return "Kliknij, gdzie ma stanąć " + PartName(held) + g + ". Kolejno: " + string.Join(" → ", parts.ToArray()) +

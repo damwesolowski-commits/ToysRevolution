@@ -222,11 +222,13 @@ public class TntCarrier : MonoBehaviour, IUndoAware
                 float blink = Mathf.PingPong(atkIgnite * 8f, 1f);
                 for (int i = 0; i < srs.Length; i++)
                     if (srs[i] != null) srs[i].color = Color.Lerp(colors[i], new Color(1f, 0.3f, 0.2f, colors[i].a), blink);
+                ActionMotion55.Pose(gameObject, "TNT_Ignite", dir, atkIgnite / Mathf.Max(.05f, ability.igniteSeconds));
                 atkIgnite += Time.deltaTime;
                 yield return null;
             }
             RestoreColors(srs, colors);
 
+            ActionMotion55.Clear(gameObject);
             atkPhase = 3;
             atkDir = dir;
             atkFirst = true;
@@ -487,7 +489,6 @@ public static class TntExplosion
 {
     private class Runner : MonoBehaviour { }
     private static Runner runner;
-    private static Sprite fxSprite;
 
     public static void Run(TntCarrier source, Vector2Int center, int damage, TntAbility ability, float delay)
     {
@@ -702,43 +703,7 @@ public static class TntExplosion
 
     private static void SpawnFx(Vector3 pos)
     {
-        if (fxSprite == null)
-        {
-            const int size = 64;
-            var tex = new Texture2D(size, size) { filterMode = FilterMode.Bilinear };
-            var c = new Vector2(size / 2f, size / 2f);
-            for (int x = 0; x < size; x++)
-                for (int y = 0; y < size; y++)
-                {
-                    float r = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), c) / (size / 2f);
-                    float a = Mathf.Clamp01(1f - r);
-                    tex.SetPixel(x, y, new Color(1f, Mathf.Lerp(0.2f, 0.9f, a), 0.1f, a));
-                }
-            tex.Apply();
-            fxSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), size);
-        }
-
-        var go = new GameObject("TntExplosionFx");
-        GameHistory.RegisterFx(go);
-        go.transform.position = pos;
-        var sr = go.AddComponent<SpriteRenderer>();
-        sr.sprite = fxSprite;
-        sr.sortingLayerName = "UI";   // nad podłogą, obiektami i jednostkami (Default jest pod podłogą)
-        sr.sortingOrder = 5000;
-        runner.StartCoroutine(FxRoutine(go, sr));
+        ActionMotion55.Effect("FX_Explosion", pos, Vector2Int.up, 1.1f, 2.3f);
     }
 
-    private static IEnumerator FxRoutine(GameObject go, SpriteRenderer sr)
-    {
-        float t = 0f, dur = 0.45f;
-        while (t < dur && go != null)
-        {
-            float k = t / dur;
-            go.transform.localScale = Vector3.one * Mathf.Lerp(1f, 3.4f, k);   // 3x3 pola
-            var col = sr.color; col.a = 1f - k; sr.color = col;
-            t += Time.deltaTime;
-            yield return null;
-        }
-        if (go != null) Object.Destroy(go);
-    }
 }

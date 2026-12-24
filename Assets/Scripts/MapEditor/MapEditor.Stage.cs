@@ -290,7 +290,7 @@ public sealed partial class MapEditor
     private void BuildStageDialog()
     {
         var d = model.Data;
-        const float W = 790f, H = 430f;
+        const float W = 790f, H = 480f;
         var c = DialogBox("Ustawienia etapu", W, H);
         const float lx = 28f, fx = 230f, fw = W - 10f - 28f - fx;
         dialogEnter = CloseDialog;
@@ -300,11 +300,24 @@ public sealed partial class MapEditor
         TextField(c, "stage-name", fx, y, fw, 44f, d.name ?? "", false, 40, v => { model.Data.name = v; model.Touch(); });
         y += 62f;
 
+        // Kraina (22.12.2026, prośba Damiana): zmienia paletę – kafelki i ozdoby tej krainy; mapa zostaje bez zmian.
         RowLabel(c, "Kraina", lx, y);
-        var world = HudUi.Label("World", c, (Mathf.Clamp(d.world, 0, MapElements.WorldCount - 1) + 1) + ". " + MapElements.WorldName(d.world) +
-                                "  ·  " + SizeName(model.Size), 18, HudUi.LabelBrown);
-        HudUi.Place(world.rectTransform, fx, y, fw, 44f);
-        y += 62f;
+        int worlds = MapElements.WorldCount;
+        int cur = Mathf.Clamp(d.world, 0, worlds - 1);
+        const float ww = 300f;
+        Button("WorldPrev", c, fx, y, 44f, 44f, null, 16, HudUi.Cream, HudUi.Ink, () => SetWorld((cur + worlds - 1) % worlds), "left");
+        Image worldFill;
+        var worldBox = HudUi.BorderBox("World", c, Color.white, HudUi.Ink, 3, 12, out worldFill);
+        HudUi.Place(worldBox, fx + 50f, y, ww - 100f, 44f);
+        var worldText = HudUi.Label("Text", worldBox.transform, (cur + 1) + ". " + MapElements.WorldName(cur), 20, HudUi.Ink, TextAnchor.MiddleCenter);
+        HudUi.Stretch(worldText.rectTransform);
+        Button("WorldNext", c, fx + ww - 44f, y, 44f, 44f, null, 16, HudUi.Cream, HudUi.Ink, () => SetWorld((cur + 1) % worlds), "right");
+        var size = HudUi.Label("Size", c, "Rozmiar: " + SizeName(model.Size), 18, HudUi.LabelBrown);
+        HudUi.Place(size.rectTransform, fx + ww + 16f, y, fw - ww - 16f, 44f);
+        y += 50f;
+        Paragraph(c, "Kraina decyduje, co jest w palecie (podłoże, drogi, woda, ozdoby). To, co już leży na mapie, zostaje.",
+                  fx, y, fw, 40f, 15, HudUi.LabelBrown);
+        y += 44f;
 
         bool manual = d.hasCamera && !d.cameraAuto;
         RowLabel(c, "Początek kamery", lx, y);
@@ -330,6 +343,24 @@ public sealed partial class MapEditor
         Paragraph(c, info, fx, y, fw, 70f, 15, HudUi.LabelBrown);
 
         DialogButton(c, W - 10f - 28f - 190f, H - 10f - 26f - 52f, 190f, "Gotowe", 1, CloseDialog);
+    }
+
+    /// <summary>Zmiana krainy etapu odświeża zasoby i paletę.</summary>
+    private void SetWorld(int world)
+    {
+        if (model.Data.world == world) return;
+        model.Data.world = world;
+        MapElements.FitToWorld(model.Data);
+        RefreshWorldAssets();
+        model.Touch();
+        dialogDirty = true;
+        Toast("Kraina: " + MapElements.WorldName(world) + " – paleta pokazuje elementy tej krainy.");
+    }
+
+    private void RefreshWorldAssets()
+    {
+        MapObjects.SetWorld(model.Data.world);
+        view?.Rebuild();
     }
 
     /// <summary>Początek kamery w grze = obecny widok edytora (przybliżenie w zakresie, na jaki pozwala gra).</summary>
@@ -491,6 +522,7 @@ public sealed partial class MapEditor
             dialogDirty = true;
             return;
         }
+        if (oldWorld != d.world) RefreshWorldAssets();
         CloseDialog();
         Toast("Zapisano w kampanii: " + CampaignData.StageTitle(dlgSlotWorld, dlgSlotStage) + ".");
     }

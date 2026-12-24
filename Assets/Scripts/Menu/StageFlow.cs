@@ -26,12 +26,14 @@ public class StageFlow : MonoBehaviour
     }
 
     private const float LossDelay = 1.5f;     // czas na animację śmierci ostatniego żołnierza
+    private const float VictoryWaitLimit = 9f; // obejmuje obrót i celebrację
     private const float WinDelay = 1.2f;      // czas na zobaczenie komunikatu „Etap ukończony!”
 
     private State state = State.Playing;
     private bool hadSoldiers;
     private float lossSince = -1f;
     private float winAt = -1f;
+    private float victoryWaitUntil = -1f;
     private float nextCheck;
     private Canvas canvas;
     private GameObject panel;
@@ -45,8 +47,21 @@ public class StageFlow : MonoBehaviour
     {
         SceneManager.sceneLoaded -= OnSceneLoaded;
         SceneManager.sceneLoaded += OnSceneLoaded;
+        if (instance == null) instance = FindFirstObjectByType<StageFlow>();
         OnSceneLoaded(SceneManager.GetActiveScene(), LoadSceneMode.Single);   // scena uruchomiona wprost (Play w edytorze)
     }
+
+#if UNITY_EDITOR
+    [UnityEditor.InitializeOnLoadMethod]
+    private static void RestoreAfterScriptReload()
+    {
+        UnityEditor.EditorApplication.delayCall += () =>
+        {
+            // Scene callbacks are cleared by a domain reload while Play continues.
+            if (Application.isPlaying) Init();
+        };
+    }
+#endif
 
     private static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
@@ -69,6 +84,7 @@ public class StageFlow : MonoBehaviour
         hadSoldiers = false;
         lossSince = -1f;
         winAt = -1f;
+        victoryWaitUntil = -1f;
         nextCheck = 0f;
         lastLoggedCount = -1;
         busyPrev = false;
@@ -113,10 +129,28 @@ public class StageFlow : MonoBehaviour
         var goals = StageGoals.Exists ? StageGoals.Instance : null;
         if (goals != null && goals.StageCompleted)
         {
-            if (winAt < 0f) winAt = Time.unscaledTime + WinDelay;
-            else if (Time.unscaledTime >= winAt) ShowWin(goals);
+            if (winAt < 0f)
+            {
+                winAt = Time.unscaledTime + WinDelay;
+                victoryWaitUntil = Time.unscaledTime + VictoryWaitLimit;
+                UnitVoice.Victory();
+            }
+            // A queued or interrupted visual must not prevent stage completion indefinitely.
+            if (Time.unscaledTime < victoryWaitUntil)
+            {
+                foreach (var carrier in QuestCarrier.All)
+                {
+                    if (carrier != null && carrier.TryGetComponent<GridMoverAnimatorDriver>(out var visuals) &&
+                        visuals.IsPlayingMapVictory)
+                        return;
+                }
+            }
+            if (Time.unscaledTime >= winAt) ShowWin(goals);
             return;
         }
+
+        winAt = -1f;
+        victoryWaitUntil = -1f;
 
         if (Time.unscaledTime < nextCheck) return;
         nextCheck = Time.unscaledTime + 0.2f;

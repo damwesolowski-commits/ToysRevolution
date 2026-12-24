@@ -41,7 +41,7 @@ public sealed partial class MapEditor
     {
         EndStroke(false);
         OpenStep(prefabKey != null ? "Przedmiot w kopcu: " + MapElements.NameOf(prefabKey) : "Wyjęcie przedmiotu z kopca");
-        model.SetHidden(cell, prefabKey);
+        model.SetHidden(cell, catalog.SharedKey(prefabKey) ?? prefabKey);
         CloseStep();
         RefreshAll();
     }
@@ -62,7 +62,7 @@ public sealed partial class MapEditor
         foreach (string cat in MapElements.Categories)
             foreach (var e in MapElements.InCategory(cat))
             {
-                if (e.isTile || !MapObjects.Of(e.key).pickup) continue;
+                if (e.isTile || !MapElements.AppliesToWorld(e, model.Data.world) || !MapObjects.Of(e.key).pickup) continue;
                 groups[PickerGroup(e)].Value.Add(e);
                 total++;
             }
@@ -142,7 +142,7 @@ public sealed partial class MapEditor
         {
             var img = HudUi.Img("Icon", cellBox.transform, sprite, tint);
             img.preserveAspect = true;
-            HudUi.Place(img, (cw - 54f) / 2f, 8f, 54f, 54f);
+            HudUi.PlaceCentered(img, (cw - 54f) / 2f, 8f, 54f, 54f);
         }
         var name = HudUi.Label("Name", cellBox.transform, e.name, 12, on ? HudUi.Cream : HudUi.Ink, TextAnchor.UpperCenter, false);
         HudUi.Place(name.rectTransform, 4f, 64f, cw - 8f, ch - 66f);

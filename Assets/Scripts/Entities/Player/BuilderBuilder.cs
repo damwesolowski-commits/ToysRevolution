@@ -9,7 +9,7 @@ using UnityEngine.Tilemaps;
 /// (secondsPerBuild), a potem pasek ładowania zaczyna się od zera.
 /// PPM na to pole to zwykły ruch (żołnierz wchodzi na pole).
 /// </summary>
-public class BuilderBuilder : MonoBehaviour, IUndoAware
+public partial class BuilderBuilder : MonoBehaviour, IUndoAware
 {
     [Header("Ustawienia")]
     [Tooltip("Maks. czas (sek.) na podejście do pola")]
@@ -27,7 +27,7 @@ public class BuilderBuilder : MonoBehaviour, IUndoAware
     private Coroutine routine;
     private bool finishing;   // true w trakcie stawiania muru – wtedy nie wolno przerwać
 
-    public bool IsBuilding => routine != null;
+    public bool IsBuilding => routine != null || wallJobActive;
 
     private void Awake()
     {
@@ -43,7 +43,7 @@ public class BuilderBuilder : MonoBehaviour, IUndoAware
     /// </summary>
     public bool TryStartBuilding(Vector3 worldClick)
     {
-        if (!CanUseAt(worldClick))
+        if (finishing || IsRecoveringWall || !CanUseAt(worldClick))
             return false;
 
         var tl = TileLogicManager.Instance;
@@ -59,6 +59,7 @@ public class BuilderBuilder : MonoBehaviour, IUndoAware
         // budowanie przerywa walkę
         if (melee != null) melee.StopCombat();
 
+        if (!IsHoleAt(cell) && !IsBridgeRebuild(cell)) UnitVoice.WorkOrdered(this, VoiceSituation.Build);   // dziury i mosty na razie bez głosu
         routine = StartCoroutine(Tracked(cell));
         return true;
     }
@@ -75,11 +76,21 @@ public class BuilderBuilder : MonoBehaviour, IUndoAware
         undoActive = false;
     }
 
-    public void OnUndoBeforeRestore() { }
+    public void OnUndoBeforeRestore()
+    {
+        GetComponent<GridMoverAnimatorDriver>()?.EndBuilderTerrain();
+        ReleaseWallPresentation();
+    }
 
     public void OnUndoRestored()
     {
         routine = null;
+        if (wallJobActive && undoActive && isActiveAndEnabled && !IsUnitDead())
+        {
+            finishing = wallPlaced;
+            routine = StartCoroutine(Tracked(undoCell));
+            return;
+        }
         bool wasFinishing = finishing;
         finishing = false;
         if (!undoActive || !isActiveAndEnabled) return;
@@ -100,6 +111,9 @@ public class BuilderBuilder : MonoBehaviour, IUndoAware
     /// <summary>Czy ta jednostka może teraz zbudować mur na polu we wskazanym miejscu (używane też do zmiany kursora).</summary>
     public bool CanUseAt(Vector3 worldPos)
     {
+        if (IsRecoveringWall || IsUnitDead() ||
+            (gridMover != null && (gridMover.IsInForcedMotion || (gridMover.CommandsLocked && !wallJobActive))))
+            return false;
         var tl = TileLogicManager.Instance;
         if (tl == null || tl.groundTilemap == null || tl.obstaclesHardTilemap == null ||
             inventory == null || gridMover == null)
@@ -123,15 +137,16 @@ public class BuilderBuilder : MonoBehaviour, IUndoAware
     /// <summary>Przerywa budowanie (np. przy nowym rozkazie ruchu lub ataku).</summary>
     public void Cancel()
     {
-        if (finishing) return;
+        if (finishing || IsRecoveringWall) return;
+        if (routine == null && !wallJobActive) return;
         undoActive = false;
+        StopAllCoroutines();
+        routine = null;
+        ResetWallJob();
+        GetComponent<GridMoverAnimatorDriver>()?.EndBuilderTerrain();
+        ActionMotion55.Clear(gameObject);
 
-        if (routine != null)
-        {
-            StopAllCoroutines();
-            routine = null;
-            if (logDebug) Debug.Log("[BuilderBuilder] Przerwano budowanie.");
-        }
+        if (logDebug) Debug.Log("[BuilderBuilder] Przerwano budowanie.");
     }
 
     // ------------------------------------------------------------------
@@ -140,6 +155,12 @@ public class BuilderBuilder : MonoBehaviour, IUndoAware
     {
         var tl = TileLogicManager.Instance;
         Vector2Int target = (Vector2Int)cell;
+        if (wallJobActive)
+        {
+            yield return BuildWallRoutine(cell,null,resume:true);
+            routine = null;
+            yield break;
+        }
 
         // 1) PODEJŚCIE do pola
         if (!IsInRange(target))
@@ -181,6 +202,15 @@ public class BuilderBuilder : MonoBehaviour, IUndoAware
             }
         }
 
+        // Finish an in-progress step even if the target was already in range when clicked.
+        gridMover.StopMoving();
+        gridMover.ClearQueuedCommands();
+        while (gridMover.IsMoving())
+        {
+            if (IsUnitDead() || gridMover.IsInForcedMotion) { routine = null; yield break; }
+            yield return null;
+        }
+
         // 2) PASEK AKCJI musi być naładowany
         while (melee != null && !melee.IsActionReady())
         {
@@ -199,79 +229,93 @@ public class BuilderBuilder : MonoBehaviour, IUndoAware
             yield break;
         }
 
-        float perBuild = Mathf.Max(0.1f, IsHoleAt(cell) ? ability.secondsPerDig : ability.secondsPerBuild);
-        float t = 0f;
-        while (t < perBuild)
-        {
-            if (!StillValid(tl, cell))
-            {
-                routine = null;
-                yield break;
-            }
-            t += Time.deltaTime;
-            yield return null;
-        }
-
-        // ostatnie sprawdzenie tuż przed postawieniem muru
-        if (!StillValid(tl, cell, out ability))
-        {
-            routine = null;
-            yield break;
-        }
-
-        // 4b) DZIURA: zasyp otwartą albo odkop zasypaną
         var hole = Hole.GetAt((Vector2Int)cell);
-        if (hole != null)
+        var bridge = hole == null ? BridgeFalling.GetCollapsedAt((Vector2Int)cell) : null;
+        if (hole == null && bridge == null)
         {
-            finishing = true;
-            // kopiec z ukrytym przedmiotem znika i odsłania przedmiot; zwykły kopiec / dziura – jak dotąd
-            if (!hole.TryDigOutHiddenItem()) hole.Toggle();
-
-            if (logDebug) Debug.Log($"[BuilderBuilder] Dziura na polu {cell}: {(hole.IsOpen ? "odkopana" : "zasypana")}.");
-
-            if (melee != null) melee.StartActionCooldown();
-
-            finishing = false;
+            yield return BuildWallRoutine(cell, ability, resume:false);
             routine = null;
             yield break;
         }
 
-        // 4a) ODBUDUJ MOST (pole po zawalonym moście)
-        var collapsed = BridgeFalling.GetCollapsedAt((Vector2Int)cell);
-        if (collapsed != null)
-        {
-            finishing = true;
-            collapsed.Rebuild();
-
-            if (logDebug) Debug.Log($"[BuilderBuilder] Odbudowano most na polu {cell}.");
-
-            if (melee != null) melee.StartActionCooldown();
-
-            finishing = false;
-            routine = null;
-            yield break;
-        }
-
-        // 4) POSTAW MUR: kafelek, dane siatki, graf A*
-        finishing = true;
-        tl.obstaclesHardTilemap.SetTile(cell, ability.wallTile);
-
-        // Poczekaj, aż Unity przebuduje collidery kafelków (jak przy rozbijaniu kilofem).
-        yield return null;
-        yield return new WaitForFixedUpdate();
-
-        GraphCellUpdater.OnCellChanged(tl, cell);
-
-        if (logDebug) Debug.Log($"[BuilderBuilder] Postawiono mur na polu {cell}.");
-
-        // pasek akcji zaczyna ładowanie od zera
-        if (melee != null) melee.StartActionCooldown();
-
-        finishing = false;
+        float workSeconds = Mathf.Max(0.1f, hole != null ? ability.secondsPerDig : ability.secondsPerBuild);
+        Vector2Int facing = WeaponAttacks.Dir8(tl.groundTilemap.GetCellCenterWorld(cell) - transform.position);
+        yield return WorkTerrainRoutine(tl, cell, hole, bridge, facing, workSeconds);
         routine = null;
     }
 
     // ------------------------------------------------------------------
+
+    private IEnumerator WorkTerrainRoutine(TileLogicManager tl, Vector3Int cell, Hole hole,
+        BridgeFalling bridge, Vector2Int facing, float workSeconds)
+    {
+        bool repair = bridge != null;
+        bool wasOpen = hole != null && hole.IsOpen;
+        string action = repair ? ActionMotion55.BuilderRepairBridge :
+            wasOpen ? ActionMotion55.BuilderFill : ActionMotion55.BuilderDig;
+        var clip = repair ? ActionMotion55.RepairBridgeClip :
+            wasOpen ? ActionMotion55.FillClip : ActionMotion55.DigClip;
+        var driver = GetComponent<GridMoverAnimatorDriver>();
+        driver?.PrepareBuilderAction(facing);
+        var origin = transform.position;
+        const float turnSeconds = .2f;
+        float elapsed = -turnSeconds;
+        bool committed = false;
+        try
+        {
+            while (elapsed < workSeconds + clip.RecoverySeconds)
+            {
+                if (tl == null || IsUnitDead() || gridMover.IsMoving() || gridMover.IsInForcedMotion ||
+                    (transform.position - origin).sqrMagnitude > .0001f ||
+                    !inventory.TryGetWeaponAbility<BuilderAbility>(out _))
+                    yield break;
+
+                if (!committed)
+                {
+                    bool targetValid = repair
+                        ? bridge != null && BridgeFalling.GetCollapsedAt((Vector2Int)cell) == bridge
+                        : hole != null && hole.IsOpen == wasOpen && Hole.GetAt((Vector2Int)cell) == hole;
+                    if (!targetValid || !StillValid(tl, cell))
+                        yield break;
+                    if (elapsed >= workSeconds && !GameHistory.IsPaused)
+                    {
+                        finishing = true;
+                        if (repair)
+                        {
+                            bridge.Rebuild();
+                            if (logDebug) Debug.Log($"[BuilderBuilder] Odbudowano most na polu {cell}.");
+                        }
+                        else
+                        {
+                            if (wasOpen || !hole.TryDigOutHiddenItem()) hole.Toggle();
+                            if (logDebug)
+                                Debug.Log($"[BuilderBuilder] Dziura na polu {cell}: {(wasOpen ? "zasypana" : "odkopana")}.");
+                        }
+                        committed = true;
+                        if (melee != null) melee.StartActionCooldown();
+                    }
+                }
+
+                if (elapsed >= 0f)
+                {
+                    int frame = clip.FrameAt(elapsed, workSeconds);
+                    if (!committed) frame = Mathf.Min(frame, clip.CommitFrame - 1);
+                    driver?.ShowBuilderTerrainFrame(action, facing, frame);
+                }
+                if (!GameHistory.IsPaused)
+                    elapsed = elapsed < 0f ? Mathf.Min(0f, elapsed + Time.deltaTime) : elapsed + Time.deltaTime;
+                yield return null;
+            }
+
+            driver?.ShowBuilderTerrainFrame(action, facing, clip.FrameCount - 1);
+            yield return null;
+        }
+        finally
+        {
+            driver?.EndBuilderTerrain();
+            finishing = false;
+        }
+    }
 
     private bool StillValid(TileLogicManager tl, Vector3Int cell) => StillValid(tl, cell, out _);
 

@@ -184,16 +184,8 @@ public class ColorBlock : MonoBehaviour
             new Vector3Int(gridPos.x, gridPos.y, 0)
         ) + new Vector3(0.5f, 0.5f, 0);
 
-        var bounds = new Bounds(worldCenter, Vector3.one);
-        var guo = new Pathfinding.GraphUpdateObject(bounds)
-        {
-            updatePhysics = false,
-            modifyWalkability = true,
-            setWalkability = walkableForAstar
-        };
-
-        AstarPath.active.UpdateGraphs(guo);
-        AstarPath.active.FlushGraphUpdates();
+        // z zachowaniem kar i tagów sąsiednich pól (przeszkody, woda)
+        GraphCellUpdater.SetWalkable(worldCenter, walkableForAstar);
     }
 
     public void Toggle()

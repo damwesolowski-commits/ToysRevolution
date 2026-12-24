@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 using Pathfinding;
 
 public class ClickToMove2D : MonoBehaviour
@@ -65,6 +65,12 @@ public class ClickToMove2D : MonoBehaviour
 
     private void Update()
     {
+        if (builderBuilder != null && builderBuilder.IsRecoveringWall)
+        {
+            leftPressOverUi = true;
+            tntPressed = false;
+            return;
+        }
         // Panel gry właśnie obsługuje kliknięcie w mapę (np. przydzielanie przedmiotu z plecaka)
         if (GameHud.BlocksWorldInput)
             return;
@@ -113,11 +119,44 @@ public class ClickToMove2D : MonoBehaviour
             if (pickaxeBreaker != null) pickaxeBreaker.Cancel();
             if (builderBuilder != null) builderBuilder.Cancel();
             if (cookSummoner != null) cookSummoner.Cancel();
+            UnitVoice.AttackOrdered(this);
             return;
         }
 
-        // 2) Jeśli nie kliknęliśmy w wroga → rozkaz ruchu na wskazane pole
+        // 2) Jeśli nie kliknęliśmy w wroga → rozkaz ruchu na wskazane pole.
+        //    Pole, na które nie wejdzie → odmawia głosem.
+        var grid = TileLogicManager.Instance != null ? TileLogicManager.Instance.groundTilemap : null;
+        if (grid != null)
+        {
+            var cell = (Vector2Int)grid.WorldToCell(clickPos);
+            UnitVoice.MoveOrdered(this, cell, FindReaction(cell, clickPos));
+        }
         IssueMoveCommand(clickPos);
+    }
+
+    /// <summary>Co żołnierz od razu powie o klikniętym polu: odmowa i jej powód albo strach (null = zwykłe „Idę!”).</summary>
+    private VoiceSituation? FindReaction(Vector2Int cell, Vector3 clickPos)
+    {
+        if (AbilityCursor.IsForbiddenCell(cell))
+        {
+            // przeszkoda do rozbicia: podpowiedź; żołnierz z kilofem sam proponuje rozbicie (LPM)
+            if (PickaxeBreaker.IsBreakableAt((Vector3Int)cell, UnitVoice.BreakableTiles))
+                return pickaxeBreaker != null && pickaxeBreaker.CanUseAt(clickPos)
+                    ? VoiceSituation.BreakableReady : VoiceSituation.Breakable;
+            if (PickaxeBreaker.IsSolidWallAt((Vector3Int)cell)) return VoiceSituation.Wall;
+            if (ColorBlock.IsDeadlyBlockAt(cell)) return VoiceSituation.Block;
+            return VoiceSituation.Refuse;                                                      // skarpa, ozdoba, poza mapą
+        }
+        if (gridMover != null && gridMover.IsWaterClosed(cell)) return VoiceSituation.Water;   // woda bez dętki
+
+        if (gridMover != null && gridMover.IsDeadlyFor(cell)) return VoiceSituation.Fear;      // idzie, ale się boi
+
+        // kolega stoi na tym polu; gdy właśnie idzie, pole może się zwolnić – wtedy bez odmowy
+        var other = GridMover.GetOccupantOrReserver(cell);
+        if (other != null && other != gridMover && other.moverType != GridMover.GridMoverType.Chest &&
+            other.CompareTag("Player") && !other.IsMoving())
+            return VoiceSituation.Occupied;
+        return null;
     }
 
     /// <summary>
@@ -204,7 +243,8 @@ public class ClickToMove2D : MonoBehaviour
         if (tl == null || tl.groundTilemap == null) return;
 
         Vector2Int tile = (Vector2Int)tl.groundTilemap.WorldToCell(GetWorldClickPosition());
-        tntCarrier.StartAttack(tile);   // StartAttack kończy też celowanie
+        if (tntCarrier.StartAttack(tile))   // StartAttack kończy też celowanie
+            UnitVoice.AttackOrdered(this);
     }
 
     /// <summary>

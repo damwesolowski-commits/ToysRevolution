@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ItemConfig
   id: Item_Solvent
   displayName: Puszka z rozpuszczalnikiem
-  icon: {fileID: 21300000, guid: c1962dd246b316f46a824b09a5516f91, type: 3}
+  icon: {fileID: 21300000, guid: a45761029a1b4c07a51255052d59dba2, type: 3}
   itemType: 8
   stackable: 0
   intValue: 0

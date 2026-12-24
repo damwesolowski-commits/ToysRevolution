@@ -24,6 +24,44 @@ public static class GraphCellUpdater
         }
     }
 
+    /// <summary>
+    /// Zmienia tylko przejezdność jednego pola w A* (wysunięty / schowany klocek). Aktualizacja grafu zeruje kary i tagi
+    /// sąsiednich pól (przeszkody, woda), więc je zapamiętujemy i przywracamy – inaczej po naciśnięciu przycisku
+    /// trasy prowadziły przez przeszkody obok klocków (22.12.2026). Nie czyta danych pola z TileLogicManager.
+    /// </summary>
+    public static void SetWalkable(Vector3 center, bool walkable)
+    {
+        if (AstarPath.active == null || AstarPath.active.data == null) return;
+
+        var saved = new System.Collections.Generic.List<(GraphNode node, uint penalty, uint tag)>();
+        foreach (var graph in AstarPath.active.data.graphs)
+        {
+            var gg = graph as GridGraph;
+            if (gg == null || gg.nodes == null) continue;
+            var own = gg.GetNearest(center).node;
+            for (int dy = -3; dy <= 3; dy++)
+                for (int dx = -3; dx <= 3; dx++)
+                {
+                    var n = gg.GetNearest(center + new Vector3(dx, dy, 0)).node;
+                    if (n != null && n != own) saved.Add((n, n.Penalty, n.Tag));
+                }
+        }
+
+        AstarPath.active.UpdateGraphs(new GraphUpdateObject(new Bounds(center, new Vector3(0.4f, 0.4f, 1f)))
+        {
+            updatePhysics = false,
+            modifyWalkability = true,
+            setWalkability = walkable
+        });
+        FlushSafely();
+
+        foreach (var s in saved)
+        {
+            s.node.Penalty = s.penalty;
+            s.node.Tag = s.tag;
+        }
+    }
+
     public static void OnCellChanged(TileLogicManager tl, Vector3Int cell)
     {
         tl.RefreshTileLogic(cell);

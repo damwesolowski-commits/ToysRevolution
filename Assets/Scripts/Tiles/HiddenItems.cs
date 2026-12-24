@@ -89,6 +89,7 @@ public class HiddenItems : MonoBehaviour
         foreach (var q in go.GetComponentsInChildren<QuestPickupBase>(true)) q.MarkGoalAlreadyRegistered();
         foreach (var st in go.GetComponentsInChildren<StarPickup>(true)) st.MarkGoalAlreadyRegistered();
         ProtoFx.Burst(pos, new Color(1f, 0.92f, 0.45f), Color.white, 14, 1.8f, 0.09f, 0.5f, 2004);
+        UnitVoice.HiddenItemFound(pos);
         return true;
     }
 

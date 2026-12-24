@@ -58,6 +58,7 @@ public class SharedBackpack : MonoBehaviour
         var weapon = weapons[index];
         weapons.RemoveAt(index);
         inv.EquipWeapon(weapon);   // stara broń znika
+        UnitVoice.WeaponTaken(inv);
         return weapon.displayName;
     }
 
@@ -74,6 +75,7 @@ public class SharedBackpack : MonoBehaviour
         ItemConfig old = inv.HasItem() ? inv.CarriedItem : null;
         inv.ClearItem();
         inv.TryAddItem(item, 1);
+        UnitVoice.ItemTaken(inv, item);
 
         // kawałek mapy / kod zajmuje to samo miejsce co przybór – ląduje na ziemi pod żołnierzem (albo obok)
         var qc = unit.GetComponent<QuestCarrier>();

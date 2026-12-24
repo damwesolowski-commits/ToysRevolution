@@ -43,7 +43,9 @@ public class RollingBall : MonoBehaviour, IUndoAware
             case BallDirection.Prawo: direction = Vector2Int.right; break;
         }
 
-        currentTile = Vector2Int.RoundToInt(transform.position);
+        var tilemap = tileLogic.GameplayTilemap;
+        currentTile = (Vector2Int)tilemap.WorldToCell(transform.position);
+        transform.position = tilemap.GetCellCenterWorld((Vector3Int)currentTile);
         StartCoroutine(MoveRoutine());
     }
 
@@ -75,8 +77,7 @@ public class RollingBall : MonoBehaviour, IUndoAware
             float moveRadius;
             if (stepActive) goto MoveStep;
 
-            // 🔸 Oblicz aktualną komórkę z lekkim marginesem (eliminuje błędy zaokrągleń)
-            Vector3Int currentCell = tileLogic.groundTilemap.WorldToCell(transform.position + new Vector3(0.01f, 0.01f, 0));
+            Vector3Int currentCell = tileLogic.GameplayTilemap.WorldToCell(transform.position);
             currentTile = (Vector2Int)currentCell;
 
             Vector2Int nextTile = currentTile + direction;
@@ -86,7 +87,8 @@ public class RollingBall : MonoBehaviour, IUndoAware
                 GridMover occupier = GetOccupier(nextTile);
                 if (occupier != null && occupier.moverType == GridMover.GridMoverType.Chest)
                 {
-                    DestroyBall("Kula wjechała na skrzynię");
+                    DestroyBall("Kula wjechała na skrzynię", BallEnd.Crushed,
+                        ImpactPoint(tileLogic.GameplayTilemap.GetCellCenterWorld((Vector3Int)nextTile)));
                     yield break;
                 }
             }
@@ -96,7 +98,7 @@ public class RollingBall : MonoBehaviour, IUndoAware
             {
                 // kula dotacza się do krawędzi klocka i się o niego rozbija
                 DestroyBall("Kula wjechała na wysunięty śmiercionośny klocek", BallEnd.Crushed,
-                    Vector3.Lerp(transform.position, tileLogic.groundTilemap.CellToWorld((Vector3Int)nextTile) + new Vector3(0.5f, 0.5f, 0), 0.4f));
+                    ImpactPoint(tileLogic.GameplayTilemap.GetCellCenterWorld((Vector3Int)nextTile)));
                 yield break;
             }
 
@@ -108,7 +110,7 @@ public class RollingBall : MonoBehaviour, IUndoAware
                 continue;
             }
 
-            Vector3 nextWorld = tileLogic.groundTilemap.CellToWorld((Vector3Int)nextTile) + new Vector3(0.5f, 0.5f, 0);
+            Vector3 nextWorld = tileLogic.GameplayTilemap.GetCellCenterWorld((Vector3Int)nextTile);
             var cell = tileLogic.GetCellDataAt(nextWorld);
 
             if (cell == null)
@@ -169,7 +171,8 @@ public class RollingBall : MonoBehaviour, IUndoAware
             }
 
             // 🔸 Reakcje na kafelek
-            bool deadlyButNotProtected = cell.isDeadly && !tileLogic.IsTileNeutralized(nextWorld);
+            bool deadlyButNotProtected = (cell.isDeadly || tileLogic.IsChasmAt(nextWorld)) &&
+                !tileLogic.IsTileNeutralized(nextWorld) && !tileLogic.IsBridgeAt(nextWorld);
 
             // 🕳️💧 Dziura, przepaść, woda i inne pola zabijające: kula wtacza się na pole i wpada
             if (!cell.isObstacleHard && !cell.isObstacleSoft && !cell.isSpike && deadlyButNotProtected)
@@ -179,9 +182,10 @@ public class RollingBall : MonoBehaviour, IUndoAware
                 yield break;
             }
 
-            if (cell.isObstacleHard || cell.isObstacleSoft || deadlyButNotProtected)
+            // 🩸 Kolce kuli nie niszczą – przejeżdża po nich jak po zwykłym polu (Damian, 22.12.2026)
+            if (cell.isObstacleHard || cell.isObstacleSoft)
             {
-                DestroyBall("Zderzenie z przeszkodą (Hard/Soft) lub deadly polem (bez ochrony mostu)");
+                DestroyBall("Zderzenie z przeszkodą (Hard/Soft)", BallEnd.Crushed, ImpactPoint(nextWorld));
                 yield break;
             }
 
@@ -214,6 +218,7 @@ public class RollingBall : MonoBehaviour, IUndoAware
                 float distance = Vector2.Distance(transform.position, position);
                 transform.position = position;
                 UpdateRoll(stepTo - stepFrom, distance, Mathf.Min(stepElapsed, moveDelay) - previousElapsed);
+                tileLogic.AdvanceBallTrail(this, stepFrom, stepTo, previousElapsed / moveDelay, t);
 
                 Collider2D[] midHits = Physics2D.OverlapCircleAll(transform.position, moveRadius);
                 if (stepElapsed < Time.deltaTime * 2f) { yield return null; continue; }
@@ -355,7 +360,7 @@ public class RollingBall : MonoBehaviour, IUndoAware
     public void PredictTiles(float seconds, System.Collections.Generic.List<Vector2Int> into)
     {
         if (!isActiveAndEnabled || tileLogic == null || tileLogic.gridData == null) return;
-        Vector2Int t = (Vector2Int)tileLogic.groundTilemap.WorldToCell(transform.position);
+        Vector2Int t = (Vector2Int)tileLogic.GameplayTilemap.WorldToCell(transform.position);
         into.Add(t);
         float time = 0f;
         if (stepActive)
@@ -370,7 +375,7 @@ public class RollingBall : MonoBehaviour, IUndoAware
         {
             Vector2Int next = t + dir;
             if (tileLogic.gridData.GetCell(next) == null) break;
-            var cell = tileLogic.GetCellDataAt(new Vector3(next.x + 0.5f, next.y + 0.5f, 0f));
+            var cell = tileLogic.GetCellDataAt(tileLogic.GameplayTilemap.GetCellCenterWorld((Vector3Int)next));
             if (cell == null || cell.isObstacleHard || cell.isObstacleSoft) break;
             into.Add(next);
             t = next;
@@ -383,17 +388,26 @@ public class RollingBall : MonoBehaviour, IUndoAware
     public bool OccupiesTile(Vector2Int tile)
     {
         if (!isActiveAndEnabled || tileLogic == null) return false;
-        if ((Vector2Int)tileLogic.groundTilemap.WorldToCell(transform.position) == tile) return true;
+        if ((Vector2Int)tileLogic.GameplayTilemap.WorldToCell(transform.position) == tile) return true;
         return stepActive && stepTile == tile;
     }
 
     /// <summary>Wysunął się pod kulą śmiercionośny klocek.</summary>
     public void DestroyByBlock() { DestroyBall("Wysunął się śmiercionośny klocek", BallEnd.Crushed, transform.position); }
 
+    private Vector3 ImpactPoint(Vector3 obstacle)
+    {
+        return Vector3.Lerp(transform.position, obstacle, 0.22f);
+    }
+
     private void DestroyBall(string reason, BallEnd end = BallEnd.None, Vector3 at = default)
     {
         // animacja końca kuli (kopia wizualna); sama kula znika z gry od razu
-        if (end != BallEnd.None) BallFx.Play(this, end, at);
+        if (end != BallEnd.None)
+        {
+            bool winterWater = end == BallEnd.Drown && tileLogic != null && tileLogic.IsWinterWaterAt(at);
+            BallFx.Play(this, end, at, direction, winterWater);
+        }
 
        // Debug.Log($"💥 Kula zniszczona: {reason}");
         // kula znika z gry, ale nie jest niszczona – „Cofnij” może ją przywrócić
@@ -406,12 +420,25 @@ public class RollingBall : MonoBehaviour, IUndoAware
     private Vector2Int stepTile;
     private float stepElapsed;
 
-    public void OnUndoBeforeRestore() { }
+    private void OnDisable()
+    {
+        if (tileLogic != null) tileLogic.ClearBallTrailProgress(this);
+    }
+
+    public void OnUndoBeforeRestore()
+    {
+        if (tileLogic != null) tileLogic.ClearBallTrailProgress(this);
+    }
 
     public void OnUndoRestored()
     {
         // pozycja, kierunek i krok w toku są już odtworzone – kula toczy się dalej
         if (!isActiveAndEnabled || tileLogic == null) return;
+        if (stepActive)
+        {
+            float progress = Mathf.Clamp01(stepElapsed / moveDelay);
+            tileLogic.AdvanceBallTrail(this, stepFrom, stepTo, progress, progress);
+        }
         ApplyRoll();
         StartCoroutine(MoveRoutine());
     }

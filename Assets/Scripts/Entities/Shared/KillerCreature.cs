@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 public enum CreatureKind { Spider, Roach, Ghost }
 public enum CreatureRouteMode { Loop, PingPong }
@@ -38,6 +39,10 @@ public class KillerCreature : MonoBehaviour, IUndoAware
     [Tooltip("Obraca obrazek w kierunku ruchu (obrazek ma głowę u góry). Wyłączone = tylko odbicie lewo/prawo.")]
     public bool rotateToDirection = true;
 
+    [FormerlySerializedAs("spiderWalkFrames")]
+    [FormerlySerializedAs("walkFrames")]
+    [SerializeField, UndoIgnore] private Sprite[] motionFrames;
+
     [Header("Ślady (pająk)")]
     public bool leavesTrail = true;
     [Tooltip("Po ilu sekundach ślad znika")]
@@ -56,6 +61,13 @@ public class KillerCreature : MonoBehaviour, IUndoAware
     private Vector3 stepFrom, stepTo;
     private Vector2Int stepTile;
     private float stepElapsed;
+    private float walkPhase;
+    private float hoverPhase;
+
+    private const float StrideLength = 0.8f;
+    private const float HoverCycleSeconds = 1f;
+    private bool HasMotionAnimation => motionFrames != null && motionFrames.Length > 0;
+    private bool RotatesVisual => rotateToDirection && (!IsGhost || HasMotionAnimation);
 
     [UndoIgnore] private SpriteRenderer sr;
     [UndoIgnore] private Vector2Int visualFacing;
@@ -168,7 +180,11 @@ public class KillerCreature : MonoBehaviour, IUndoAware
             balls = FindObjectsByType<RollingBall>(FindObjectsSortMode.None);
         }
 
-        if (Time.deltaTime > 0f) Move(tl);
+        if (Time.deltaTime > 0f)
+        {
+            Move(tl);
+            if (IsGhost && HasMotionAnimation) AdvanceHoverAnimation(Time.deltaTime);
+        }
         UpdateVisualTurn();
 
         // pająk stoi (np. przed przeszkodą): ślad na jego polu jest odnawiany, żeby nie zbladł
@@ -223,7 +239,10 @@ public class KillerCreature : MonoBehaviour, IUndoAware
 
         stepElapsed += Time.deltaTime;
         float k = Mathf.Clamp01(stepElapsed / SecondsPerTile);
-        transform.position = Vector3.Lerp(stepFrom, stepTo, k);
+        Vector3 nextPosition = Vector3.Lerp(stepFrom, stepTo, k);
+        if (!IsGhost && HasMotionAnimation)
+            AdvanceWalkAnimation(Vector2.Distance(transform.position, nextPosition));
+        transform.position = nextPosition;
 
         if (k >= 1f)
         {
@@ -302,6 +321,34 @@ public class KillerCreature : MonoBehaviour, IUndoAware
         return false;
     }
 
+    private void AdvanceWalkAnimation(float distance)
+    {
+        walkPhase = Mathf.Repeat(walkPhase + distance / StrideLength, 1f);
+        ApplyMotionFrame(walkPhase);
+    }
+
+    private void AdvanceHoverAnimation(float elapsed)
+    {
+        hoverPhase = Mathf.Repeat(hoverPhase + elapsed / HoverCycleSeconds, 1f);
+        ApplyMotionFrame(hoverPhase);
+    }
+
+    private float attackVisualRemaining;
+    private void LateUpdate()
+    {
+        if (attackVisualRemaining <= 0f || sr == null) return;
+        if (!GameHistory.IsPaused) attackVisualRemaining -= Time.deltaTime;
+        var frames = ActionMotion55.Frames(kind + "_Attack", Vector2Int.up);
+        if (frames.Length != 0)
+            sr.sprite = frames[Mathf.Clamp((int)((1f - attackVisualRemaining / .65f) * frames.Length), 0, frames.Length - 1)];
+    }
+    private void ApplyMotionFrame(float phase)
+    {
+        int frame = Mathf.Min((int)(phase * motionFrames.Length), motionFrames.Length - 1);
+        Sprite sprite = motionFrames[frame];
+        if (sr != null && sprite != null && sr.sprite != sprite) sr.sprite = sprite;
+    }
+
     private void Face(Vector2Int d)
     {
         if (sr == null || d == Vector2Int.zero || d == visualFacing) return;
@@ -314,10 +361,15 @@ public class KillerCreature : MonoBehaviour, IUndoAware
         visualTurnStart = Time.time;
         if (turnOverlay != null) turnOverlay.enabled = false;
 
-        if (rotateToDirection && !IsGhost)
+        if (RotatesVisual)
         {
             turnFromAngle = sr.transform.localEulerAngles.z;
             turnToAngle = targetAngle;
+            if (HasMotionAnimation && steps > 0)
+            {
+                float angle = Mathf.Abs(Mathf.DeltaAngle(turnFromAngle, turnToAngle));
+                visualTurnDuration = Mathf.Lerp(0.125f, 0.25f, Mathf.InverseLerp(45f, 180f, angle));
+            }
             if (steps == 0) sr.transform.localRotation = Quaternion.Euler(0f, 0f, targetAngle);
         }
         else if (d.x != 0 && sr.flipX != (d.x < 0))
@@ -342,8 +394,11 @@ public class KillerCreature : MonoBehaviour, IUndoAware
     {
         if (visualTurnDuration <= 0f) return;
         float progress = Mathf.Clamp01((Time.time - visualTurnStart) / visualTurnDuration);
-        if (rotateToDirection && !IsGhost)
-            sr.transform.localRotation = Quaternion.Euler(0f, 0f, Mathf.LerpAngle(turnFromAngle, turnToAngle, progress));
+        if (RotatesVisual)
+        {
+            float blend = HasMotionAnimation ? Mathf.SmoothStep(0f, 1f, progress) : progress;
+            sr.transform.localRotation = Quaternion.Euler(0f, 0f, Mathf.LerpAngle(turnFromAngle, turnToAngle, blend));
+        }
         else if (turnOverlay != null && turnOverlay.enabled)
         {
             Color tint = sr.color;
@@ -358,12 +413,16 @@ public class KillerCreature : MonoBehaviour, IUndoAware
 
     public void OnUndoBeforeRestore()
     {
+        attackVisualRemaining = 0f;
         visualFacing = Vector2Int.zero;
         visualTurnDuration = 0f;
         if (turnOverlay != null) turnOverlay.enabled = false;
     }
 
-    public void OnUndoRestored() { }
+    public void OnUndoRestored()
+    {
+        if (HasMotionAnimation) ApplyMotionFrame(IsGhost ? hoverPhase : walkPhase);
+    }
 
     // ---------------- zabijanie ----------------
 
@@ -381,7 +440,11 @@ public class KillerCreature : MonoBehaviour, IUndoAware
             if (!touch) continue;
 
             var hp = u.GetComponent<Health>();
-            if (hp != null && hp.CurrentHP > 0) UnitDeathHandler.Kill(hp, DeathCause.Other);
+            if (hp != null && hp.CurrentHP > 0)
+            {
+                attackVisualRemaining = .65f;
+                UnitDeathHandler.Kill(hp, DeathCause.Other);
+            }
         }
     }
 

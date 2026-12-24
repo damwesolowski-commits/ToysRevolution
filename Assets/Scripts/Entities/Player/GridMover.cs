@@ -1,8 +1,9 @@
-﻿using Pathfinding;
+using Pathfinding;
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.Tilemaps;
 using static GridData;
 
 public class GridMover : MonoBehaviour, IUndoAware
@@ -15,6 +16,10 @@ public class GridMover : MonoBehaviour, IUndoAware
     }
     [Header("Typ obiektu")]
     public GridMoverType moverType = GridMoverType.Player;
+
+    [SerializeField, Tooltip("Most tworzony przez tę skrzynię po wpadnięciu do wody.")]
+    private TileBase chestWaterBridgeTile;
+    internal TileBase ChestWaterBridgeTile => chestWaterBridgeTile;
 
     [Header("Ruch")]
     public float tilesPerSecond = 1.666f;
@@ -270,11 +275,13 @@ public class GridMover : MonoBehaviour, IUndoAware
                         // nie da się popchnąć → zatrzymaj playera
                         moving = false;
                         ClearAllReservationsOwnedBy(this);
+                        UnitVoice.BoxStuck(this);
                         return;
                     }
                     else
                     {
                         justPushedBox = true;
+                        ActionMotion55.Play(gameObject, "Player_Push", direction, .7f, moving: true);
                         // ✅ skrzynia zaczęła się ruszać – zwolnij JEJ STARY kafel,
                         // żeby player mógł wejść na miejsce po skrzyni
                         ReleaseIfOccupiedBy(candidate, mover);
@@ -387,6 +394,7 @@ public class GridMover : MonoBehaviour, IUndoAware
                         moving = false;
                         ClearAllReservationsOwnedBy(this);
                         Debug.LogWarning($"{name}: Stopped after too many blocked attempts.");
+                        UnitVoice.MoveFailed(this);
                         return;
                     }
 
@@ -732,6 +740,7 @@ public class GridMover : MonoBehaviour, IUndoAware
         if (repathAttempts > maxRepathAttempts)
         {
             Debug.LogWarning($"{name}: Stopped after too many blocked attempts.");
+            UnitVoice.MoveFailed(this);
             return;
         }
 
@@ -805,7 +814,8 @@ public class GridMover : MonoBehaviour, IUndoAware
         if (CommandsLocked)
         {
             var tnt = GetComponent<TntCarrier>();
-            if (tnt == null || !tnt.IsCommitted)
+            var builder = GetComponent<BuilderBuilder>();
+            if ((tnt == null || !tnt.IsCommitted) && (builder == null || !builder.IsAnimatingWall))
             {
                 CommandsLocked = false;
                 externalSpeedMultiplier = 1f;
@@ -872,6 +882,7 @@ public class GridMover : MonoBehaviour, IUndoAware
             moving = false;
             Debug.LogWarning($"{name}: Pathfinding error: {p.errorLog}");
             ClearAllReservationsOwnedBy(this);
+            UnitVoice.MoveFailed(this);
             return;
         }
 
@@ -1056,6 +1067,28 @@ public class GridMover : MonoBehaviour, IUndoAware
 
         return softA && softB;
     }
+    /// <summary>Pole jest wodą (bez mostu), a ta jednostka na nią nie wejdzie: nie ma dętki ani jetpacka z paliwem.</summary>
+    public bool IsWaterClosed(Vector2Int tile)
+    {
+        var tl = TileLogicManager.Instance;
+        return tl != null && tl.IsWaterTile(tile) && !CanEnterNonWalkableTile(null, tile);
+    }
+
+    /// <summary>
+    /// Pole zabije tę jednostkę, gdy na nie wejdzie: lawa, przepaść, bagno, dziura… bez mostu i bez jetpacka z paliwem.
+    /// Woda osobno (IsWaterClosed), kolce tylko ranią.
+    /// </summary>
+    public bool IsDeadlyFor(Vector2Int tile)
+    {
+        var tl = TileLogicManager.Instance;
+        if (tl == null || tl.IsWaterTile(tile)) return false;
+        Vector3 world = TileToWorld(tile);
+        var cell = tl.GetCellDataAt(world);
+        if (cell == null || !cell.isDeadly || cell.isSpike) return false;
+        if (tl.IsTileNeutralized(world) || tl.IsBridgeAt(world)) return false;
+        return Jet == null || !Jet.CanFlyInto(tile);
+    }
+
     private bool CanEnterNonWalkableTile(CellData cell, Vector2Int tile)
     {
         // tylko Player/Enemy (skrzynia ma swoje zasady)
@@ -1202,6 +1235,7 @@ public class GridMover : MonoBehaviour, IUndoAware
         }
 
         // jedziemy do ustalonego kafelka (ostatni po lodzie lub pierwszy poza nim)
+        if (!isSliding) UnitVoice.SlideStarted(this);
         isSliding = true;
         atTileCenter = false;
         InternalRequestPathTo(TileToWorld(lastValid));

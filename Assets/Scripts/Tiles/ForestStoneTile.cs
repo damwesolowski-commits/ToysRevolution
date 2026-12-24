@@ -5,25 +5,29 @@ using UnityEngine.Tilemaps;
 public sealed class ForestStoneTile : RuleTile
 {
     private const int ForestWorld = 0;
-    private const string StoneKey = "Tiles/Objects/Stone";
-    private const string VariantPrefix = "Resources/Forest_Stone_Small_";
-    private const int PlacementVariantCount = 8;
+    private const int WinterWorld = 1;
+    internal const string StoneKey = "Tiles/Objects/Stone";
+    internal const string WinterStoneKey = "Tiles/Objects/Winter_Stone_Small";
+    internal const string ForestVariantFilePrefix = "Forest_Stone_Small_";
+    internal const string WinterVariantFilePrefix = "Winter_Stone_Small_";
+    internal const int PlacementVariantCount = 8;
     private static readonly System.Random placementRandom = new();
 
     [SerializeField] private Sprite[] variants;
 
     public static string PlacementKey(int world, string key, string current, StageCatalog catalog)
     {
-        if (world != ForestWorld || key != StoneKey) return key;
+        string filePrefix;
+        if (world == ForestWorld && key == StoneKey) filePrefix = ForestVariantFilePrefix;
+        else if (world == WinterWorld && key == WinterStoneKey) filePrefix = WinterVariantFilePrefix;
+        else return key;
 
+        string prefix = "Resources/" + filePrefix;
         // Dragging the same brush over an existing variant must not reroll it.
-        if (IsPlacementVariant(current)) return current;
-        string variantKey = VariantPrefix + placementRandom.Next(1, PlacementVariantCount + 1).ToString("D2");
+        if (current != null && current.StartsWith(prefix, System.StringComparison.Ordinal)) return current;
+        string variantKey = prefix + placementRandom.Next(1, PlacementVariantCount + 1).ToString("D2");
         return catalog.Find<TileBase>(variantKey) != null ? variantKey : key;
     }
-
-    private static bool IsPlacementVariant(string key) =>
-        key != null && key.StartsWith(VariantPrefix, System.StringComparison.Ordinal);
 
     public override void GetTileData(Vector3Int position, ITilemap tilemap, ref TileData tileData)
     {

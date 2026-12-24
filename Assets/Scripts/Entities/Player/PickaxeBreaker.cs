@@ -52,7 +52,7 @@ public class PickaxeBreaker : MonoBehaviour, IUndoAware
 
         Vector3Int cell = tl.groundTilemap.WorldToCell(worldClick);
 
-        if (!FindBreakable(tl, cell, ability, out _, out _, out _))
+        if (!FindBreakable(tl, cell, ability.breakableTiles, out _, out _, out _))
             return false;
 
         GameHistory.BeforeOrder(this);   // rozkaz gracza: zapis stanu gry dla „Cofnij”
@@ -61,6 +61,7 @@ public class PickaxeBreaker : MonoBehaviour, IUndoAware
         // rozbijanie przerywa walkę
         if (melee != null) melee.StopCombat();
 
+        UnitVoice.WorkOrdered(this, VoiceSituation.Break);
         routine = StartCoroutine(Tracked(cell));
         return true;
     }
@@ -126,8 +127,24 @@ public class PickaxeBreaker : MonoBehaviour, IUndoAware
         shakeUntil = -1f;
     }
 
+    [UndoIgnore] private DamageTransitionTile damageTransition;
+    [UndoIgnore] private Tilemap damageMap;
+    [UndoIgnore] private Vector3Int damageCell;
+    [UndoIgnore] private float damageStartedAt;
+
+    private void StopDamageTransition()
+    {
+        if (damageTransition != null)
+            damageTransition.StopAt(damageMap, damageCell, damageStartedAt);
+        damageTransition = null;
+        damageMap = null;
+    }
+
+    private void OnDisable() => ClearVisuals();
+
     private void ClearVisuals()
     {
+        StopDamageTransition();
         ResetShake();
         if (progress != null) progress.Destroy();
         progress = null;
@@ -161,6 +178,21 @@ public class PickaxeBreaker : MonoBehaviour, IUndoAware
         routine = StartCoroutine(Tracked(undoCell));
     }
 
+    /// <summary>Czy na polu stoi przeszkoda, którą da się rozbić – bez względu na to, czy ktoś ma teraz kilof.</summary>
+    public static bool IsBreakableAt(Vector3Int cell, BreakableTilesConfig tiles)
+    {
+        var tl = TileLogicManager.Instance;
+        return tl != null && tiles != null && FindBreakable(tl, cell, tiles, out _, out _, out _);
+    }
+
+    /// <summary>Czy na polu stoi mur (kafelek twardej przeszkody z „Wall” w nazwie). Rozbijalne sprawdzaj wcześniej (IsBreakableAt).</summary>
+    public static bool IsSolidWallAt(Vector3Int cell)
+    {
+        var map = TileLogicManager.Instance != null ? TileLogicManager.Instance.obstaclesHardTilemap : null;
+        var tile = map != null ? map.GetTile(cell) : null;
+        return tile != null && tile.name.IndexOf("Wall", System.StringComparison.OrdinalIgnoreCase) >= 0;
+    }
+
     /// <summary>Czy ta jednostka może teraz rozbić przeszkodę na polu we wskazanym miejscu (używane też do zmiany kursora).</summary>
     public bool CanUseAt(Vector3 worldPos)
     {
@@ -171,7 +203,7 @@ public class PickaxeBreaker : MonoBehaviour, IUndoAware
         if (!inventory.TryGetWeaponAbility(out PickaxeAbility ability) || ability.breakableTiles == null)
             return false;
 
-        return FindBreakable(tl, tl.groundTilemap.WorldToCell(worldPos), ability, out _, out _, out _);
+        return FindBreakable(tl, tl.groundTilemap.WorldToCell(worldPos), ability.breakableTiles, out _, out _, out _);
     }
 
     /// <summary>Przerywa rozbijanie (np. przy nowym rozkazie ruchu lub ataku).</summary>
@@ -254,7 +286,7 @@ public class PickaxeBreaker : MonoBehaviour, IUndoAware
             yield break;
         }
 
-        if (!FindBreakable(tl, cell, ability, out Tilemap map, out var entry, out int swingsDone))
+        if (!FindBreakable(tl, cell, ability.breakableTiles, out Tilemap map, out var entry, out int swingsDone))
         {
             routine = null;
             yield break;
@@ -294,6 +326,8 @@ public class PickaxeBreaker : MonoBehaviour, IUndoAware
                         PickaxeFx.Chop(gameObject, center, icon, perSwing - t, ability.swingPrefab, ability.swingLifetime);
                 }
                 t += Time.deltaTime;
+                if (damageTransition != null && Time.time - damageStartedAt >= damageTransition.Duration)
+                    StopDamageTransition();
                 UpdateShake();
                 yield return null;
             }
@@ -311,16 +345,29 @@ public class PickaxeBreaker : MonoBehaviour, IUndoAware
                 last ? entry.breakFxPrefab : entry.hitFxPrefab, fxLife);
             if (progress != null) progress.Set(swing);
 
-            // po machnięciu (ale nie po ostatnim) pokaż "rozkruszony" wygląd, jeśli jest zdefiniowany
+            StopDamageTransition();
+            // Zmień stan kafelka od razu, a przejście odtwórz tylko jako efekt wizualny.
             if (!last &&
                 entry.damagedStages != null &&
                 swing - 1 < entry.damagedStages.Length &&
                 entry.damagedStages[swing - 1] != null)
             {
                 ResetShake();
-                map.SetTile(cell, entry.damagedStages[swing - 1]);
+                var damagedTile = entry.damagedStages[swing - 1];
+                if (damagedTile is DamageTransitionTile transition && transition.Duration > 0f)
+                {
+                    damageTransition = transition;
+                    damageMap = map;
+                    damageCell = cell;
+                    damageStartedAt = Time.time;
+                    transition.SetAfterHit(map, cell, damageStartedAt);
+                }
+                else
+                {
+                    map.SetTile(cell, damagedTile);
+                }
             }
-            if (!last) StartShake(map, cell);
+            if (!last && damageTransition == null) StartShake(map, cell);
         }
 
         // 3) ROZBITE: usuń kafelek, odśwież logikę mapy i graf A*
@@ -342,7 +389,10 @@ public class PickaxeBreaker : MonoBehaviour, IUndoAware
 
         // beton psuje kilof
         if (entry.destroysTool)
+        {
             inventory.ClearWeapon();
+            UnitVoice.PickaxeBroken(this);
+        }
 
         finishing = false;
         routine = null;
@@ -371,7 +421,7 @@ public class PickaxeBreaker : MonoBehaviour, IUndoAware
     /// Szuka rozbijalnego kafelka na polu w warstwach przeszkód.
     /// Jeśli na polu jest przeszkoda spoza listy (np. duża skała) → false.
     /// </summary>
-    private bool FindBreakable(TileLogicManager tl, Vector3Int cell, PickaxeAbility ability,
+    private static bool FindBreakable(TileLogicManager tl, Vector3Int cell, BreakableTilesConfig tiles,
                                out Tilemap map, out BreakableTilesConfig.Entry entry, out int swingsDone)
     {
         map = null;
@@ -391,7 +441,7 @@ public class PickaxeBreaker : MonoBehaviour, IUndoAware
             if (tile == null) continue;
 
             // pierwszy napotkany kafelek przeszkody decyduje
-            if (ability.breakableTiles.TryGetEntry(tile, out entry, out swingsDone))
+            if (tiles.TryGetEntry(tile, out entry, out swingsDone))
             {
                 map = m;
                 return true;

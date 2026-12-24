@@ -1,0 +1,707 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 972437f4e2094e4d924f8578453516b4, type: 3}
+  m_Name: VoiceLibrary
+  m_EditorClassIdentifier: Assembly-CSharp::VoiceLibrary
+  volume: 0.85
+  breakableTiles: {fileID: 11400000, guid: 0328abdb4d054d2f833e989437ed1175, type: 2}
+  groups:
+  - situation: 0
+    chance: 1
+    noRepeat: 3
+    lines:
+    - clip: {fileID: 8300000, guid: af80f939055340c4b393413eb2b82b35, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: 632e25be24044afaa728d8c30b6f36ee, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: 2305734dc3164415b941ed76d85d5405, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: 119e22992ac546b7b41d42cfdf4883f7, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: 1b4853a61b8c4f5ca37a80b07974849e, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: 2e816c4924024fa4a45d0d8e800a1630, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: 1bb366f83832443eba8a3cd24dd4961e, type: 3}
+      weight: 1
+  - situation: 1
+    chance: 1
+    noRepeat: 4
+    lines:
+    - clip: {fileID: 8300000, guid: e7866d1c647d44afb33ff385175568cc, type: 3}
+      weight: 3
+    - clip: {fileID: 8300000, guid: 27c09a53d40e49558227c1cadc10a22c, type: 3}
+      weight: 3
+    - clip: {fileID: 8300000, guid: 0687c6a13e4d4f148c37644b63f1ab3f, type: 3}
+      weight: 3
+    - clip: {fileID: 8300000, guid: 375d45f6b5d9408791d2daa81a1048c8, type: 3}
+      weight: 3
+    - clip: {fileID: 8300000, guid: 2cb4e080e7a04f74b44fa6fd455dc115, type: 3}
+      weight: 3
+    - clip: {fileID: 8300000, guid: 43a4f60103ce48d2acf8e28afb1419c2, type: 3}
+      weight: 3
+    - clip: {fileID: 8300000, guid: 00cd3cd8d00b43589be51aa17421da85, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: df335c3f5d7b4f958c10e9323d29cc24, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: 1ce31eb1518348549c040c89917f2673, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: 229eb58008da4cfe91b02b8940d81ef7, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: 9d64dcc8d6054080958daabb2f5cf30e, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: 3760aa98e17b4dc2b89a28ab2528011a, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: 297a040a95de4a82a5d835ef10d538ac, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: 724989d421e54eae8a0366e0b2834aa6, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: e7a260990f864da099ab49ff28fb35b5, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: 74e6389cf7604e8db0a74c2d04ca4088, type: 3}
+      weight: 3
+  - situation: 2
+    chance: 1
+    noRepeat: 2
+    lines:
+    - clip: {fileID: 8300000, guid: 129e6978e03c43418600556527d67169, type: 3}
+      weight: 2
+    - clip: {fileID: 8300000, guid: c83a80b577b1436fbaabe9094d6d317a, type: 3}
+      weight: 3
+    - clip: {fileID: 8300000, guid: 398c564676cf47cc9e07990f7fe3e9cf, type: 3}
+      weight: 3
+    - clip: {fileID: 8300000, guid: c559b9c0e1f44cdf8d1e42b4ef8c2149, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: ff0a6624d4c7499fb8677ee9c96e9647, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: e39aafd8b5004e44b480c3857e82df2b, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: 245da43e7d1c466f8a928b9565ada54c, type: 3}
+      weight: 1
+  - situation: 3
+    chance: 1
+    noRepeat: 3
+    lines:
+    - clip: {fileID: 8300000, guid: 98b525c074d045dd9bd2af2f2c8bfda4, type: 3}
+      weight: 3
+    - clip: {fileID: 8300000, guid: 329d607f63654b38b8799d078876b4a9, type: 3}
+      weight: 3
+    - clip: {fileID: 8300000, guid: 5b98cb1584b048098096ca1a4f4faced, type: 3}
+      weight: 3
+    - clip: {fileID: 8300000, guid: d3e1e737f5b34f0a8f7135b26c3474bc, type: 3}
+      weight: 3
+    - clip: {fileID: 8300000, guid: 94793dbe373b47aaa772de4bfa819a7c, type: 3}
+      weight: 3
+    - clip: {fileID: 8300000, guid: a77ffebea9e443849a85e5aeb48699c5, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: c920b0307cf842f09f923e1472f865be, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: 84afb10220b14d34b626ce9b9f110df9, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: e9b4ca63c5904aefad0726a1c2df7773, type: 3}
+      weight: 1
+  - situation: 4
+    chance: 1
+    noRepeat: 1
+    lines:
+    - clip: {fileID: 8300000, guid: 61d692c4243447e1b0130dc58fd9ea87, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: 43de6790af4349e0b36774a32b465226, type: 3}
+      weight: 1
+  - situation: 5
+    chance: 1
+    noRepeat: 3
+    lines:
+    - clip: {fileID: 8300000, guid: 0d18db186a60463399a1071846f943b9, type: 3}
+      weight: 3
+    - clip: {fileID: 8300000, guid: 6ee87dbbc7484ddebc26d14f33a37c26, type: 3}
+      weight: 3
+    - clip: {fileID: 8300000, guid: 1ab9d0bd360e482f989fd1691bf298b8, type: 3}
+      weight: 3
+    - clip: {fileID: 8300000, guid: 940682f90c1b4f84aa367c4dcc8ddcdf, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: 386b4a2e6399434fb1dad41c8ea028a5, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: 131ded4e92744b3e958417aaa07f1e25, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: 42c1486827b94cd288ab5c2c7a11c377, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: bf695d6bc5f84f868b75004bf991e70a, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: 1ea2646371ba42b4bb561e8ab1988891, type: 3}
+      weight: 1
+  - situation: 6
+    chance: 1
+    noRepeat: 1
+    lines:
+    - clip: {fileID: 8300000, guid: 1d02da4b648e410d8f99991ab1af94b2, type: 3}
+      weight: 3
+    - clip: {fileID: 8300000, guid: 2d6f18d11eb44047bebab12312a98f55, type: 3}
+      weight: 3
+    - clip: {fileID: 8300000, guid: 937fa6b188594d9db84559734860b3ba, type: 3}
+      weight: 2
+  - situation: 10
+    chance: 1
+    noRepeat: 2
+    lines:
+    - clip: {fileID: 8300000, guid: 6aa6117cd9604e7d9213d8d3fe6ac707, type: 3}
+      weight: 3
+    - clip: {fileID: 8300000, guid: 42e6eead5bb24e1abf248967a8de0038, type: 3}
+      weight: 3
+    - clip: {fileID: 8300000, guid: 3b42dbdd2ca74d5eab80c2d60271bb28, type: 3}
+      weight: 3
+    - clip: {fileID: 8300000, guid: 1ddd6c923899400a9dab4f7d30d866b9, type: 3}
+      weight: 3
+    - clip: {fileID: 8300000, guid: 4a30a6a7ce274da48913d6cd34693edd, type: 3}
+      weight: 3
+    - clip: {fileID: 8300000, guid: ca16fd38986b480784ebefe401a68cad, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: 718e63c5c0744ca488c4595495f2225a, type: 3}
+      weight: 1
+  - situation: 11
+    chance: 1
+    noRepeat: 0
+    lines:
+    - clip: {fileID: 8300000, guid: 57c4c360466c42028ec4cef4ebbdbb45, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: 1d396cc3ce6e40229b1766b516a3a9b0, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: 5d1fca8e4d904fdda30e21fa882423c0, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: 176d0ee394734efcaaccff3c9b74ea9f, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: 1175f3e62cf0412a8f9c46fc9b36bd19, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: d068392300ac482da97b16b3f143d429, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: 9898c928c92d46bcacf3b45d0caa39c6, type: 3}
+      weight: 1
+  - situation: 7
+    chance: 1
+    noRepeat: 1
+    lines:
+    - clip: {fileID: 8300000, guid: 53a1210c3dd34b688c9ff6a5c075b1c3, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: 65ac2b58b3cd4a14887bbd4e10f6b26f, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: 58994963424a4e5c9c796976b4ec16b0, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: d6bca007713145018889f763b110f9a7, type: 3}
+      weight: 1
+  - situation: 8
+    chance: 1
+    noRepeat: 1
+    lines:
+    - clip: {fileID: 8300000, guid: 00c10312dac042cfa8290e720ea67a08, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: 10fb27c0de2342219dccf0a648da6242, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: 0085b66f99584904a567bce14e94f0f8, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: 32e95306ff96478d8fc6d5f339f27b71, type: 3}
+      weight: 1
+  - situation: 9
+    chance: 1
+    noRepeat: 1
+    lines:
+    - clip: {fileID: 8300000, guid: 46750f2e1cbd4cb48373e2f04d323cfd, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: 7ae42ad52a6e46e4909d6ef69ede245d, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: 48ae9ed329fe4c099277f946a388bcde, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: ec505631679846178c68379e75e1c625, type: 3}
+      weight: 1
+  - situation: 12
+    chance: 1
+    noRepeat: 2
+    lines:
+    - clip: {fileID: 8300000, guid: af3c9f97ccc4453c8e3bf451feaa8ec0, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: d3c7a49861524828b044a0700cbd59ce, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: 2cce4eed679748a4956863ce61ec9cc5, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: ae0f585638af4a1990ea21a252dcd2ab, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: 6e75341627b94ba0af39f5a8a33b62f9, type: 3}
+      weight: 1
+  - situation: 13
+    chance: 1
+    noRepeat: 5
+    lines:
+    - clip: {fileID: 8300000, guid: da2b734540c34bfa9d9fdf083f5d9228, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: b1c7aac72808454aa97b25a6e3acc63e, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: 8a9e5b696972441f823ae6a6cba5cb94, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: 566d35f40ef2452c8b9e9853d24589f0, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: 10c020f3c3a64052b475fbbb6262c773, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: 11bb4c44c05642ed912a990de036bcd1, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: d041429d49cf44f2841ae22910304b6b, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: 3cb57543319e4e51841056babb0449aa, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: 90a0f7e5a1f54064a7b5f4072f9d6b6f, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: 49f859d76b064433813ca3e05d9ee1ce, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: 393c69a21a1747adbf5d7736f8f8b05c, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: ce2210db97e84d909ec4f7e548381bec, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: bc980b077d2b4abd85bb53e9279f12df, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: 669598c5912740efbce3adc376227c0e, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: ad0f3c3bcd454bc48fe07a3401069265, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: db9e6a3200964ac1b4821036a97bd51f, type: 3}
+      weight: 1
+  - situation: 14
+    chance: 1
+    noRepeat: 3
+    lines:
+    - clip: {fileID: 8300000, guid: d6704e6767554958b8075787a5adeba5, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: 27dc3ce8676a4b78ab4486f193dc36c5, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: 4f2ae7fd2e11487bac24ac6ac3b772de, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: 224e9507354043268dcbd150113a571a, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: 8dc7c19ad2c241af84e6a0fccd6ac765, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: 09944bea9d2b4c81bb84647d29bf82b1, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: e4c3576ac60b45039e4596a4982819b3, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: 155ad2fec7f34f7bb0649d963b909df2, type: 3}
+      weight: 1
+  - situation: 15
+    chance: 1
+    noRepeat: 2
+    lines:
+    - clip: {fileID: 8300000, guid: 297b63c2f2e345a1873e1dc6e9c24f64, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: 16a7827db3494a2fa5854d14b9bd94eb, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: dc51adde1d514132a4c279bfb9faf044, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: 333ce22d272549ee9405428099d6ff97, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: 25cf09cf3ce1487d86d8053483dca4b1, type: 3}
+      weight: 1
+  - situation: 16
+    chance: 1
+    noRepeat: 1
+    lines:
+    - clip: {fileID: 8300000, guid: d1db8cdfabf44a86bd3e48cee00a0bca, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: 9854501ab0ae4bb2a4b3be193ade8698, type: 3}
+      weight: 1
+  - situation: 17
+    chance: 1
+    noRepeat: 2
+    lines:
+    - clip: {fileID: 8300000, guid: 8bf94cf48cb948b7aa439de08182ba08, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: 9547d510ba8e4c9292a51388dd1bd250, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: 2861de3c4e424e19a9dde807162d4e3d, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: f2c13e5a545d4dffb76528fb8b729966, type: 3}
+      weight: 1
+  - situation: 18
+    chance: 1
+    noRepeat: 3
+    lines:
+    - clip: {fileID: 8300000, guid: ca7683a0b5194cebb3e9177cf2d87ed0, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: efc55ac17da0479c9abf4fb31fdde542, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: 3c886b531f7a44a7999e1537caf98570, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: 5e915407add0411bb2c4d574e54078bd, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: b603ad82c2004c69a5d4c37ae5d51cc5, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: 623b14267e0646ca909fb0fc429c7275, type: 3}
+      weight: 1
+  - situation: 19
+    chance: 1
+    noRepeat: 1
+    lines:
+    - clip: {fileID: 8300000, guid: df11757089f84be398e5aa03b64bd264, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: bb0f7b42356c407886addf9102528bd2, type: 3}
+      weight: 1
+  - situation: 20
+    chance: 1
+    noRepeat: 1
+    lines:
+    - clip: {fileID: 8300000, guid: 9a34050ffaa648349c3ca61e8749377c, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: 21678a6dffec4f8c95c0d263641ed942, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: d291688318e747e18d1cb4066ca766cd, type: 3}
+      weight: 1
+  - situation: 21
+    chance: 1
+    noRepeat: 2
+    lines:
+    - clip: {fileID: 8300000, guid: 8f7b0f4126144309ad7c6aecf83ac14a, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: 8479c089f085476badabb167a5ecc228, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: 6fa9252fbbf645a998b8732bba423c72, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: 256ddda9091e4dafb8e44faabbed0a89, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: 46682f1551e047c78fbc03167eb443e9, type: 3}
+      weight: 1
+  - situation: 22
+    chance: 1
+    noRepeat: 0
+    lines:
+    - clip: {fileID: 8300000, guid: ca156be5d447416cad165e6d032eadc9, type: 3}
+      weight: 1
+  - situation: 23
+    chance: 1
+    noRepeat: 1
+    lines:
+    - clip: {fileID: 8300000, guid: ed27635cd0d040c4a8bdd522cdbd653e, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: 4c2b4dccde684f0f8ade009c7b6bb7d8, type: 3}
+      weight: 1
+  - situation: 24
+    chance: 1
+    noRepeat: 1
+    lines:
+    - clip: {fileID: 8300000, guid: 4e3bb63b94c245d0927e19112cde8a3e, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: 5e991cb3bd9d4514bb69fa9a34d69fe5, type: 3}
+      weight: 1
+  - situation: 25
+    chance: 1
+    noRepeat: 1
+    lines:
+    - clip: {fileID: 8300000, guid: 4ee0779e4d8c42a7b2e7b5bbe8d65b9b, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: f32b1ed52b364aabb094063f71b6d3ab, type: 3}
+      weight: 1
+  - situation: 26
+    chance: 1
+    noRepeat: 1
+    lines:
+    - clip: {fileID: 8300000, guid: 77f1f29a03f445c0bd4dc78abc6e10d7, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: bea1ba5fdfe3425ab7fd7db8f10715aa, type: 3}
+      weight: 1
+  - situation: 27
+    chance: 1
+    noRepeat: 2
+    lines:
+    - clip: {fileID: 8300000, guid: 562afdc67e8a46debf2781ccf55bce61, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: 7648c6c6d4c142f0a51d0a7576eeea0f, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: 1ed7e36d76474c668f9331ef4f366464, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: 440d6662eb954a69aca003e684412487, type: 3}
+      weight: 1
+  - situation: 28
+    chance: 1
+    noRepeat: 1
+    lines:
+    - clip: {fileID: 8300000, guid: 30c9b50f31a54403b9cb664d7dff632d, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: 81a99c0f72a74d8e883ebbb035291926, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: 29565b9bd25a44b88adf61bc31208981, type: 3}
+      weight: 1
+  - situation: 29
+    chance: 1
+    noRepeat: 1
+    lines:
+    - clip: {fileID: 8300000, guid: feb8f79d15574b6394bc61278b2fe1f4, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: d74a9b746beb458abcf9c41cca3b51bb, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: bc1c9e8cc4284cb691e4130c937f0b23, type: 3}
+      weight: 1
+  - situation: 30
+    chance: 1
+    noRepeat: 2
+    lines:
+    - clip: {fileID: 8300000, guid: 5eaf63de414941688e92e8da8f70e0a2, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: 0075907d926c4e2facbbfb1b6bdfa66b, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: 156dc3a3052c4fbab936b7709293f41b, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: d32e4a5d066044eca2bb246369429b98, type: 3}
+      weight: 1
+  - situation: 31
+    chance: 1
+    noRepeat: 0
+    lines:
+    - clip: {fileID: 8300000, guid: dbfef370805c4461ab4e7c65d00fce3a, type: 3}
+      weight: 1
+  - situation: 32
+    chance: 1
+    noRepeat: 2
+    lines:
+    - clip: {fileID: 8300000, guid: 59a0d819604b432eb28458f8bc5404f7, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: 787c9cda57e6400797e0acba5550b5dd, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: 7f0ce507010d41aa8a94a3a1b35338d0, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: 527fdf9ae14d4d59acb65eb6d8a13951, type: 3}
+      weight: 1
+  - situation: 33
+    chance: 1
+    noRepeat: 3
+    lines:
+    - clip: {fileID: 8300000, guid: b2ccae3e35404be1baa277e9ce3f44bb, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: 634759661ec94d6f9d560b6456a3d68b, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: 851f94e42cf64f6486455fc47a76ab12, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: d0fcc2b224fd4638a11ba9478ad1f9c3, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: bab4228eebf34b3aa830f43dd7ed43ca, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: 2762f9e4a1f14b0fbb07e36c93df2117, type: 3}
+      weight: 1
+  - situation: 34
+    chance: 1
+    noRepeat: 2
+    lines:
+    - clip: {fileID: 8300000, guid: 334787b09388432694d61929af8df1bc, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: c0edd0b577f846de8034cdb1a6f9c93e, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: 0e1cbedc57bf400dab74c26423f58186, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: 38cc35f8c48d4cb187a86f98d4839dac, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: d5a4cfc3d3dd40f3b17bae701ac07ec2, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: d3bdc99018ce4cacb4284a9d6110a4c8, type: 3}
+      weight: 1
+  - situation: 35
+    chance: 1
+    noRepeat: 1
+    lines:
+    - clip: {fileID: 8300000, guid: f692cf7758b148a5aa924c92c301121e, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: 25d3728108e14053ad7f6982338887f5, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: f4543a57525748d39af30d8d4761c0ce, type: 3}
+      weight: 1
+  - situation: 36
+    chance: 1
+    noRepeat: 1
+    lines:
+    - clip: {fileID: 8300000, guid: a2510c0a6c1a4d17ac1e62e4372bef80, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: ec55f74255a64a7f9c9db65c6b4a4c60, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: 8c92795c6173454d9778fa4db591a84e, type: 3}
+      weight: 1
+  - situation: 37
+    chance: 1
+    noRepeat: 1
+    lines:
+    - clip: {fileID: 8300000, guid: c34fcbc009644555837f19f1b68678fe, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: 53bde4d5eb8e4b469ea6f8fe08c04f6a, type: 3}
+      weight: 1
+  - situation: 38
+    chance: 1
+    noRepeat: 1
+    lines:
+    - clip: {fileID: 8300000, guid: c85773a0f51c4c5f8801d71368fb0655, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: 965d9459fe474574a639477b135d20da, type: 3}
+      weight: 1
+  - situation: 39
+    chance: 1
+    noRepeat: 1
+    lines:
+    - clip: {fileID: 8300000, guid: a7e467ba430b48dda43d525e2caa546b, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: 6e85bb658e9e40d780994f3d495e2cd9, type: 3}
+      weight: 1
+  - situation: 40
+    chance: 1
+    noRepeat: 1
+    lines:
+    - clip: {fileID: 8300000, guid: e817e48eebbb4def9365b3787a4d9846, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: 27e83bc502434afea16ec74fff39c9c3, type: 3}
+      weight: 1
+  - situation: 41
+    chance: 1
+    noRepeat: 1
+    lines:
+    - clip: {fileID: 8300000, guid: 9044abed1def4232a7e8d905fdfe392b, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: dffd5681f90c40db9fb2c2ddd1df451d, type: 3}
+      weight: 1
+  - situation: 42
+    chance: 1
+    noRepeat: 1
+    lines:
+    - clip: {fileID: 8300000, guid: f72ea8e75a084bd7a5bb6da38b46b9ca, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: d3a23ef9b18a460e95deb73f9a3b8715, type: 3}
+      weight: 1
+  - situation: 43
+    chance: 1
+    noRepeat: 1
+    lines:
+    - clip: {fileID: 8300000, guid: 5fdd055724c2495c9a7afff9ba1a9613, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: 7168339b8e00491daeff193c47121b22, type: 3}
+      weight: 1
+  - situation: 44
+    chance: 1
+    noRepeat: 1
+    lines:
+    - clip: {fileID: 8300000, guid: 3f9b63a3e7c64ffe903dc6a6533b47f2, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: ad48b16ae7d843459c407a01faddfa47, type: 3}
+      weight: 1
+  - situation: 45
+    chance: 1
+    noRepeat: 1
+    lines:
+    - clip: {fileID: 8300000, guid: 5fd5f233a9604e1eb505a6ca585e0c76, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: 39117c0e23ee4ded96c00538c57db58e, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: adc6aa768c034d0abc9165fbe45eb723, type: 3}
+      weight: 1
+  - situation: 46
+    chance: 1
+    noRepeat: 1
+    lines:
+    - clip: {fileID: 8300000, guid: 13e53eb89b244dc9839164f42aae78d6, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: c62ccd2c962a4b7c86af5cd39d97d12b, type: 3}
+      weight: 1
+  - situation: 47
+    chance: 1
+    noRepeat: 1
+    lines:
+    - clip: {fileID: 8300000, guid: 5b2efa2f20794c2ab6b19c340ee871cf, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: e02120f15f0649e8a851e71c6c376828, type: 3}
+      weight: 1
+  - situation: 48
+    chance: 1
+    noRepeat: 1
+    lines:
+    - clip: {fileID: 8300000, guid: d8d5aa43612845d7b88b606bd2196cbb, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: 5005dd0cebf8491689dacefcd04c778d, type: 3}
+      weight: 1
+  - situation: 49
+    chance: 1
+    noRepeat: 1
+    lines:
+    - clip: {fileID: 8300000, guid: 527b04dc0372417bbcf55f33dd36e935, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: 407501a3d1724e7280553112b1f3f77c, type: 3}
+      weight: 1
+  - situation: 50
+    chance: 1
+    noRepeat: 1
+    lines:
+    - clip: {fileID: 8300000, guid: 2214704fc59d491ca374816f225e7033, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: 970d0129fd42484e9eb8273cd584f1ac, type: 3}
+      weight: 1
+  - situation: 51
+    chance: 1
+    noRepeat: 1
+    lines:
+    - clip: {fileID: 8300000, guid: 61b00554600642b683cce34a5f9d3cd1, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: d82724ceebe24ea09bc33a694b277fda, type: 3}
+      weight: 1
+  - situation: 52
+    chance: 1
+    noRepeat: 1
+    lines:
+    - clip: {fileID: 8300000, guid: 79e7b208255a4ec9b936df5d63bdd77e, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: 6610d17f23f14e6ba95601944ff647b7, type: 3}
+      weight: 1
+  - situation: 53
+    chance: 1
+    noRepeat: 1
+    lines:
+    - clip: {fileID: 8300000, guid: fa66767a9acf43588fa21cdc3e294c21, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: 37ff767b086949a8978672e8b69d72c7, type: 3}
+      weight: 1
+  - situation: 54
+    chance: 1
+    noRepeat: 1
+    lines:
+    - clip: {fileID: 8300000, guid: 51993bae796b4573b70a0dd6483f52f1, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: dbdb5ab7dacd42fb908274ee43232d19, type: 3}
+      weight: 1
+  - situation: 55
+    chance: 1
+    noRepeat: 1
+    lines:
+    - clip: {fileID: 8300000, guid: cd3f6031dd5e49ce95f1c85af3403587, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: 3135ff910faa4797a76bf2294339e4cb, type: 3}
+      weight: 1
+  - situation: 56
+    chance: 1
+    noRepeat: 1
+    lines:
+    - clip: {fileID: 8300000, guid: 76b7e58c2ed04734861b3a6553ff2d77, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: 028d7f7f34ad444f9c155d3589b04ec4, type: 3}
+      weight: 1
+  - situation: 57
+    chance: 1
+    noRepeat: 1
+    lines:
+    - clip: {fileID: 8300000, guid: b771e2d1b50e41efb201cf9e754e5ef3, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: a406609d0a6f4250bfa786997ac2ab42, type: 3}
+      weight: 1
+  - situation: 58
+    chance: 1
+    noRepeat: 1
+    lines:
+    - clip: {fileID: 8300000, guid: 61678ac8f1a642c395a9c09eaa6923df, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: b6d843b3f6e24848b629b91d3371d3b2, type: 3}
+      weight: 1
+    - clip: {fileID: 8300000, guid: 9f9b2de527ed45e39e8d137034c03fac, type: 3}
+      weight: 1

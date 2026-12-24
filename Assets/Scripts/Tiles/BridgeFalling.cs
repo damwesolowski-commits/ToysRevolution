@@ -22,9 +22,16 @@ public class BridgeFalling : MonoBehaviour, IUndoAware
 
     [SerializeField] private Sprite[] warningFrames;
     [SerializeField] private Sprite[] collapseFrames;
+    [SerializeField, UndoIgnore] private Sprite[] chasmCollapseFrames;
     private const float WarningFramesPerSecond = 48f;
     private const float WarningSeconds = 0.56f;
     private const float CollapseAnimationSeconds = 0.73f;
+    private const float ChasmCollapseSeconds = 0.62f;
+
+    private bool UsesChasmAnimation => chasmCollapseFrames != null && chasmCollapseFrames.Length > 0 &&
+        tileLogic != null && tileLogic.IsChasmAt(transform.position);
+
+    private Sprite[] ActiveCollapseFrames => UsesChasmAnimation ? chasmCollapseFrames : collapseFrames;
     private float collapseProgress = 1f;
     [UndoIgnore] private SpriteRenderer bridgeRenderer;
 
@@ -125,7 +132,8 @@ public class BridgeFalling : MonoBehaviour, IUndoAware
         {
             if (collapseProgress < 1f)
             {
-                collapseProgress = Mathf.MoveTowards(collapseProgress, 1f, Time.deltaTime / CollapseAnimationSeconds);
+                float duration = UsesChasmAnimation ? ChasmCollapseSeconds : CollapseAnimationSeconds;
+                collapseProgress = Mathf.MoveTowards(collapseProgress, 1f, Time.deltaTime / duration);
                 DrawCollapseFrame();
             }
             return;
@@ -166,53 +174,36 @@ public class BridgeFalling : MonoBehaviour, IUndoAware
 
     private void DrawCollapseFrame()
     {
-        if (bridgeRenderer == null || collapseFrames == null || collapseFrames.Length == 0) return;
-        int index = Mathf.RoundToInt(collapseProgress * (collapseFrames.Length - 1));
-        Sprite frame = collapseFrames[index];
+        Sprite[] frames = ActiveCollapseFrames;
+        if (bridgeRenderer == null || frames == null || frames.Length == 0) return;
+        int index = Mathf.RoundToInt(collapseProgress * (frames.Length - 1));
+        Sprite frame = frames[index];
         if (frame == null) return;
         bridgeRenderer.enabled = true;
         bridgeRenderer.sprite = frame;
     }
 
-    private bool IsSomethingOnBridge()
+    private static readonly string[] OccupantTags = { "Player", "Enemy", "Ball", "Chest" };
+
+    private IEnumerable<GameObject> GetBridgeOccupants()
     {
-        Vector3Int bridgeCell = tileLogic.groundTilemap.WorldToCell(transform.position);
-
-        // 🟦 Player
-        foreach (var player in GameObject.FindGameObjectsWithTag("Player"))
+        var ground = tileLogic.groundTilemap;
+        Vector3Int bridgeCell = ground.WorldToCell(transform.position);
+        foreach (string occupantTag in OccupantTags)
         {
-            Vector3Int playerCell = tileLogic.groundTilemap.WorldToCell(player.transform.position);
-            if (playerCell == bridgeCell)
-                return true;
+            foreach (var occupant in GameObject.FindGameObjectsWithTag(occupantTag))
+            {
+                if (ground.WorldToCell(occupant.transform.position) == bridgeCell)
+                    yield return occupant;
+            }
         }
-
-        // 🔴 Enemy
-        foreach (var enemy in GameObject.FindGameObjectsWithTag("Enemy"))
-        {
-            Vector3Int enemyCell = tileLogic.groundTilemap.WorldToCell(enemy.transform.position);
-            if (enemyCell == bridgeCell)
-                return true;
-        }
-
-        // 🔵 Ball (kula)
-        foreach (var ball in GameObject.FindGameObjectsWithTag("Ball"))
-        {
-            Vector3Int ballCell = tileLogic.groundTilemap.WorldToCell(ball.transform.position);
-            if (ballCell == bridgeCell)
-                return true;
-        }
-
-        // 🟫 Box (skrzynia)
-        foreach (var chest in GameObject.FindGameObjectsWithTag("Chest"))
-        {
-            Vector3Int chestCell = tileLogic.groundTilemap.WorldToCell(chest.transform.position);
-            if (chestCell == bridgeCell)
-                return true;
-        }
-
-        return false;
     }
 
+    private bool IsSomethingOnBridge()
+    {
+        using var occupants = GetBridgeOccupants().GetEnumerator();
+        return occupants.MoveNext();
+    }
 
     private void StartCollapse()
     {
@@ -258,27 +249,13 @@ public class BridgeFalling : MonoBehaviour, IUndoAware
             GraphPenaltySetter.Instance.RefreshPenaltyAtPosition(transform.position);
         }
 
-        // 🔹 Zniszcz jednostki, które stoją na moście
-        Vector2 size = new Vector2(0.9f, 0.9f);
-        var hits = Physics2D.OverlapBoxAll(transform.position, size, 0f);
-        foreach (var h in hits)
+        // Sprawdź te same pola siatki co przy uruchamianiu mostu, także dla wrogów.
+        foreach (var occupant in GetBridgeOccupants())
         {
-            if (h.CompareTag("Player") || h.CompareTag("Ball"))
-            {
-                TileLogicManager.Instance.HandlePlayerOnTile(h.gameObject);
-            }
-        }
-
-        // 🟫 Sprawdź skrzynie na tym samym polu co most (bez użycia fizyki)
-        Vector3Int bridgeCell = tileLogic.groundTilemap.WorldToCell(transform.position);
-
-        foreach (var chest in GameObject.FindGameObjectsWithTag("Chest"))
-        {
-            Vector3Int chestCell = tileLogic.groundTilemap.WorldToCell(chest.transform.position);
-            if (chestCell == bridgeCell)
-            {
-                TileLogicManager.Instance.HandleUnitOnTile(chest);
-            }
+            if (occupant.CompareTag("Player") || occupant.CompareTag("Ball"))
+                tileLogic.HandlePlayerOnTile(occupant);
+            else
+                tileLogic.HandleUnitOnTile(occupant);
         }
 
         // 🔹 Zamień sprite na „zawalony most” (ustawiany w prefabie)
@@ -287,7 +264,8 @@ public class BridgeFalling : MonoBehaviour, IUndoAware
             sr.enabled = true;
             sr.sprite = brokenSprite;
         }
-        if (collapseFrames != null && collapseFrames.Length > 0)
+        Sprite[] frames = ActiveCollapseFrames;
+        if (frames != null && frames.Length > 0)
         {
             collapseProgress = 0f;
             DrawCollapseFrame();
@@ -313,8 +291,9 @@ public class BridgeFalling : MonoBehaviour, IUndoAware
         if (col) col.enabled = false;
         if (sr != null)
         {
-            if (brokenSprite != null) { sr.enabled = true; sr.sprite = brokenSprite; }
-            else sr.enabled = false;
+            Sprite collapsedSprite = UsesChasmAnimation ? chasmCollapseFrames[chasmCollapseFrames.Length - 1] : brokenSprite;
+            sr.enabled = collapsedSprite != null;
+            if (sr.enabled) sr.sprite = collapsedSprite;
         }
 
         var cell = tileLogic.GetCellDataAt(transform.position);

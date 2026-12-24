@@ -102,6 +102,18 @@ public sealed class MapModel
         return byCell.TryGetValue(c, out l) ? l : none;
     }
 
+    /// <summary>Fort zajmujący pole, również poza jego środkowym kafelkiem.</summary>
+    internal StageObject FortAt(Vector2Int cell)
+    {
+        StageObject found = null;
+        for (int y = -1; y <= 1; y++)
+            for (int x = -1; x <= 1; x++)
+                foreach (var o in ObjectsAt(cell + new Vector2Int(x, y)))
+                    if (MapObjects.Of(o).fort != null && (found == null || o.id > found.id))
+                        found = o;
+        return found;
+    }
+
     public StageObject Find(int id)
     {
         foreach (var o in Data.objects) if (o.id == id) return o;
@@ -113,7 +125,11 @@ public sealed class MapModel
     {
         var list = new List<StageObject>();
         foreach (var o in Data.objects)
-            if (!Inside(CellOf(o.position), origin, size)) list.Add(o);
+        {
+            var cell = CellOf(o.position);
+            var extent = MapObjects.Of(o).fort != null ? Vector2Int.one : Vector2Int.zero;
+            if (!Inside(cell - extent, origin, size) || !Inside(cell + extent, origin, size)) list.Add(o);
+        }
         return list;
     }
 

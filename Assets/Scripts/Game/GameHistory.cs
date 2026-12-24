@@ -87,6 +87,7 @@ public sealed partial class GameHistory : MonoBehaviour
         var h = instance;
         if (h == null || h.restoring) return;
         if (unit != null && !unit.CompareTag("Player")) return;
+        UnitVoice.PlayerActive();
         if (h.lastOrderFrame == Time.frameCount) return;   // kilka jednostek dostało ten sam rozkaz
         h.lastOrderFrame = Time.frameCount;
 

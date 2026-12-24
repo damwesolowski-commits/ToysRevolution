@@ -13,7 +13,7 @@ using UnityEngine.Tilemaps;
 ///
 /// Jak dodać kafelek do zestawu: obrazek PNG wrzucić do Assets/Art/Sprites/Ground z nazwą zaczynającą się jak reszta
 /// zestawu (np. „Forest_Road_41.png”, „Forest_ChasmWater_MojBrzeg.png”) i użyć tej opcji. Dla każdego takiego obrazka,
-/// którego nie używa jeszcze żaden kafelek, powstaje kafelek w Assets/Tiles/Ground o tej samej nazwie: kopia innego
+/// którego nie używa jeszcze żaden kafelek, powstaje kafelek w folderze krainy (Assets/Tiles/Ground/…) o tej samej nazwie: kopia innego
 /// kafelka z tego zestawu z podmienionym obrazkiem. Obrazek dostaje te same ustawienia importu co obrazek tamtego
 /// kafelka (wielkość pola, filtrowanie, kompresja). Kształt kafelka edytor map rozpoznaje potem sam, po obrazku.
 /// Istniejących kafelków i obrazków ta opcja nie zmienia.
@@ -82,7 +82,7 @@ public static class TerrainTileBuilder
                 var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(png);
                 if (sprite == null) { Debug.LogWarning("[Edytor] Obrazek „" + png + "” nie dał się wczytać jako pojedynczy sprite – pomijam."); continue; }
 
-                string tilePath = TileFolder + "/" + name + ".asset";
+                string tilePath = Path.GetDirectoryName(from).Replace('\\', '/') + "/" + name + ".asset";   // obok wzorca, czyli w folderze krainy
                 if (!AssetDatabase.CopyAsset(from, tilePath)) { Debug.LogWarning("[Edytor] Nie udało się utworzyć kafelka „" + tilePath + "”."); continue; }
                 var made1 = AssetDatabase.LoadAssetAtPath<TileBase>(tilePath);
                 if (made1 == null || !SetSprite(made1, sprite))

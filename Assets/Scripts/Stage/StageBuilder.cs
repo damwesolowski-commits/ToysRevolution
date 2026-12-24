@@ -95,6 +95,8 @@ public static class StageBuilder
         var b = new Built { data = data, index = SceneIndex.Build(host.gameObject.scene) };
 
         PaintTiles(b, catalog);
+        BlockDecorations(b, catalog);
+        BlockForts(b, catalog);
         BakeGrid(b);
         SetupCamera(b);
         SetupHiddenItems(b, catalog);
@@ -129,7 +131,7 @@ public static class StageBuilder
                 TileBase tile;
                 if (!cache.TryGetValue(kv.Value, out tile))
                 {
-                    tile = catalog.Find<TileBase>(kv.Value);
+                    tile = catalog.FindForWorld<TileBase>(kv.Value, b.data.world);
                     cache[kv.Value] = tile;
                     if (tile == null) b.Warn("Brak kafelka „" + kv.Value + "” w katalogu zasobów.");
                 }
@@ -181,7 +183,7 @@ public static class StageBuilder
             if (name.Contains("decor")) continue;
 
             bool isGround = name.Contains("ground");
-            bool isHard = name.Contains("obstacles hard");
+            bool isHard = name.Contains("obstacles hard") || name.Contains("obstacleshard");
             bool isSoft = name.Contains("obstacles soft");
             bool isDeadly = name.Contains("deadly");
             bool isSlippery = name.Contains("slippery");
@@ -236,6 +238,78 @@ public static class StageBuilder
         return grid;
     }
 
+    /// <summary>
+    /// Dekoracje z „blocksUnits” (komponent Decoration, domyślnie tak) są przeszkodą miękką: na ich polu kładziemy
+    /// niewidoczną blokadę miękką, zanim powstaną dane siatki – gra traktuje to pole jak pole z przeszkodą (22.12.2026).
+    /// </summary>
+    private static void BlockDecorations(Built b, StageCatalog catalog)
+    {
+        const string blockKey = "Art/Sprites/Objects/ObstacleSoft_Editor";
+        const string layerPath = "Grid/Obstacles soft/ObstaclesSoftDebug";
+        TileBase block = null;
+        Tilemap tm = null;
+        foreach (var o in b.data.objects)
+        {
+            var prefab = catalog.FindForWorld<GameObject>(o.prefab, b.data.world);
+            var deco = prefab != null ? prefab.GetComponent<Decoration>() : null;
+            if (deco == null) continue;
+            bool blocks = deco.blocksUnits;
+            var p = o.FindProp("Decoration", "blocksUnits", "");
+            if (p != null && p.value is bool) blocks = (bool)p.value;
+            if (!blocks) continue;
+            if (tm == null)
+            {
+                var go = b.index.Find(layerPath);
+                tm = go != null ? go.GetComponent<Tilemap>() : null;
+                block = catalog.Find<TileBase>(blockKey);
+                if (tm == null || block == null)
+                {
+                    b.Warn("Dekoracje nie blokują przejścia: brak warstwy „" + layerPath + "” albo kafelka „" + blockKey + "”.");
+                    return;
+                }
+            }
+            var c = new Vector3Int(Mathf.FloorToInt(o.position.x), Mathf.FloorToInt(o.position.y), 0);
+            foreach (var off in deco.BlockedOffsets)   // także większe dekoracje: kilka pól (Decoration.blockedCells)
+            {
+                var p2 = c + new Vector3Int(off.x, off.y, 0);
+                if (tm.GetTile(p2) == null) tm.SetTile(p2, block);
+            }
+        }
+    }
+
+    private static void BlockForts(Built b, StageCatalog catalog)
+    {
+        Tilemap obstacles = null;
+        TileBase block = null;
+        foreach (var o in b.data.objects)
+        {
+            var prefab = catalog.FindForWorld<GameObject>(o.prefab, b.data.world);
+            if (prefab == null || !prefab.TryGetComponent<GeneralTitFort>(out var fort)
+                || !GeneralTitFort.ReadBlocksUnits(o, fort.blocksUnits)) continue;
+
+            if (obstacles == null)
+            {
+                obstacles = b.index.Find(MapElements.HardHidden)?.GetComponent<Tilemap>();
+                block = catalog.Find<TileBase>("Art/Sprites/Objects/ObstacleHard_Editor");
+                if (obstacles == null || block == null)
+                {
+                    b.Warn("Brak warstwy lub kafelka niewidocznej blokady twardej dla fortu Generała Tita.");
+                    return;
+                }
+            }
+
+            var center = obstacles.WorldToCell(o.position);
+            var direction = GeneralTitFort.ReadFacing(o, fort.direction);
+            for (int y = -1; y <= 1; y++)
+                for (int x = -1; x <= 1; x++)
+                {
+                    if (!GeneralTitFort.Blocks(new Vector2Int(x, y), direction)) continue;
+                    var cell = center + new Vector3Int(x, y, 0);
+                    if (!obstacles.HasTile(cell)) obstacles.SetTile(cell, block);
+                }
+        }
+    }
+
     private static void BakeGrid(Built b)
     {
         var grid = BakeGridData(b.index.All<Tilemap>());
@@ -288,7 +362,7 @@ public static class StageBuilder
         hidden.entries.Clear();
         foreach (var h in b.data.hidden)
         {
-            var prefab = catalog.Find<GameObject>(h.prefab);
+            var prefab = catalog.FindForWorld<GameObject>(h.prefab, b.data.world);
             if (prefab == null)
             {
                 b.Warn("Ukryty przedmiot na polu (" + h.cell.x + ", " + h.cell.y + "): brak prefabu „" + h.prefab + "” w katalogu zasobów.");
@@ -310,7 +384,7 @@ public static class StageBuilder
         var made = new List<KeyValuePair<StageObject, GameObject>>();
         foreach (var o in b.data.objects)
         {
-            var prefab = catalog.Find<GameObject>(o.prefab);
+            var prefab = catalog.FindForWorld<GameObject>(o.prefab, b.data.world);
             if (prefab == null)
             {
                 b.objectsMissing++;
@@ -319,7 +393,7 @@ public static class StageBuilder
             }
             var go = UnityEngine.Object.Instantiate(prefab, b.holder.transform);
             go.name = (string.IsNullOrEmpty(o.name) ? prefab.name : o.name) + " #" + o.id;
-            go.transform.position = o.position;
+            go.transform.position = go.TryGetComponent<Decoration>(out _) ? DepthSorting.DecorPosition(o.position, o.id) : o.position;
             b.objects.Add(go);
             b.parents.Add(o.parent ?? "");
             b.byId[o.id] = go;
@@ -330,6 +404,7 @@ public static class StageBuilder
         var ctx = new StageCodec.Context
         {
             catalog = catalog,
+            world = b.data.world,
             objectById = id => { GameObject g; return b.byId.TryGetValue(id, out g) ? g : null; },
             findInScene = b.index.Find,
             warnings = b.warnings
@@ -353,6 +428,17 @@ public static class StageBuilder
                 b.Warn(a.Label + ": ustawienia nie zostały nałożone (" + ex.GetType().Name + ": " + ex.Message + ")");
             }
         }
+
+        var slippery = b.index.Find(MapElements.Slippery)?.GetComponent<Tilemap>();
+        var buildFields = b.index.Find(MapElements.BuildFields)?.GetComponent<Tilemap>();
+        var animationVariants = new Dictionary<RuntimeAnimatorController, RuntimeAnimatorController>();
+        foreach (var go in b.objects)
+        {
+            WorldAssetVisuals.Apply(go, catalog, b.data.world, animationVariants);
+        }
+        foreach (var pair in b.byId)
+            if (pair.Value != null && pair.Value.TryGetComponent<Hole>(out var hole))
+                hole.ConfigureAppearance(HoleSurfaceAppearance.Resolve(catalog, b.data.world, pair.Value.transform.position, slippery, buildFields), pair.Key);
     }
 
     // ------------------------------------------------------------------

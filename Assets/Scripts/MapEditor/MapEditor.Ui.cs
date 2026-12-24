@@ -504,8 +504,11 @@ public sealed partial class MapEditor
     //  Paleta
     // ------------------------------------------------------------------
 
+    private int paletteWorld = int.MinValue;
+
     private void BuildPalette()
     {
+        paletteWorld = model != null ? model.Data.world : -1;
         for (int i = gridContentRt.childCount - 1; i >= 0; i--)
         {
             var g = gridContentRt.GetChild(i).gameObject;
@@ -518,6 +521,13 @@ public sealed partial class MapEditor
         if (categoryHot != null && categoryHot.label != null) categoryHot.label.text = category;
 
         var all = MapElements.InCategory(category);
+        all.RemoveAll(e => !MapElements.AppliesToWorld(e, paletteWorld));
+        var picked = MapElements.Find(typeId);
+        if (picked != null && !MapElements.AppliesToWorld(picked, paletteWorld))
+        {
+            typeId = null;
+            mode = Mode.None;
+        }
         float gridW = ContentW - 28f - ScrollW - 6f;
         float top = 0f;   // górna krawędź bieżącej części kategorii
 
@@ -562,7 +572,7 @@ public sealed partial class MapEditor
             {
                 var icon = HudUi.Img("Icon", border.transform, sprite, color);
                 icon.preserveAspect = true;
-                HudUi.Place(icon, (cw - iconSize) / 2f, iy, iconSize, iconSize);
+                HudUi.PlaceCentered(icon, (cw - iconSize) / 2f, iy, iconSize, iconSize);
             }
             else
             {
@@ -571,7 +581,7 @@ public sealed partial class MapEditor
             }
             if (!compact)
             {
-                var t = HudUi.Label("Name", border.transform, e.name, 12, HudUi.Ink, TextAnchor.UpperCenter);
+                var t = HudUi.Label("Name", border.transform, e.paletteName ?? e.name, 12, HudUi.Ink, TextAnchor.UpperCenter);
                 t.horizontalOverflow = HorizontalWrapMode.Wrap;
                 t.verticalOverflow = VerticalWrapMode.Truncate;
                 t.lineSpacing = 0.9f;
@@ -789,6 +799,7 @@ public sealed partial class MapEditor
     private void RefreshAll()
     {
         if (canvasGo == null || model == null) return;
+        if (paletteWorld != model.Data.world) BuildPalette();
         RefreshNotes();
         RefreshBar();
         RefreshTools();
@@ -800,6 +811,7 @@ public sealed partial class MapEditor
     /// <summary>Koniec klatki: to, co zmienia się samo (stan Cofnij / Ponów, nazwa, opis pola), i minimapa.</summary>
     private void EndFrame(Vector2 mouse, bool blocked)
     {
+        if (paletteWorld != model.Data.world) BuildPalette();
         if (model.CanUndo != shownCanUndo || model.CanRedo != shownCanRedo || model.UndoLabel != shownUndoLabel ||
             model.RedoLabel != shownRedoLabel || StageTitle(model.Data) != shownName ||
             (MapElements.WorldName(model.Data.world) + " · " + SizeName(model.Size) + (model.Dirty ? " · niezapisane zmiany" : "")) != shownSize)

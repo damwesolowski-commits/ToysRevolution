@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::WeaponConfig
   id: Weapon_Flamethrower
   displayName: Miotacz ognia
-  icon: {fileID: 21300000, guid: 0ae3bb1ae86ab2a469beee5c99401790, type: 3}
+  icon: {fileID: 21300000, guid: b3c1ac1d666e4ffa82509441e950d143, type: 3}
   holderSpriteOverride: {fileID: 0}
   damage: 75
   range: 2.9

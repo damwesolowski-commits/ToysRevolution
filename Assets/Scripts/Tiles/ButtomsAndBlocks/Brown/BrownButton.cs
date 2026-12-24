@@ -100,5 +100,5 @@ public class BrownButton : ButtonBase
 
         spriteRenderer.sprite = idleSprite;
     }
-}
 #endif
+}

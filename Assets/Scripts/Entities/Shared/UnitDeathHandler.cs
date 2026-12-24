@@ -17,6 +17,8 @@ public class UnitDeathHandler : MonoBehaviour, IUndoAware
     // przyczyna śmierci (animacja). Cios / wybuch ustawiają ją tuż przed śmiercią.
     private DeathCause pendingCause = DeathCause.Other;
     private int pendingCauseFrame = -1;
+    [UndoIgnore] private Transform lastAttacker;
+    private int attackedFrame = -1;     // kiedy ostatnio zraniła ją inna jednostka (głos: śmierć w walce)
 
     private void Awake()
     {
@@ -52,6 +54,8 @@ public class UnitDeathHandler : MonoBehaviour, IUndoAware
 
     private void HandleDamagedBy(Transform attacker)
     {
+        attackedFrame = Time.frameCount;
+        lastAttacker = attacker;
         // obrażenia od jednostki: cios albo jej wybuch (TntCarrier ustawia Explosion przed zadaniem obrażeń)
         if (pendingCauseFrame == Time.frameCount && pendingCause == DeathCause.Explosion) return;
         if (attacker != null && attacker.GetComponent<TntCarrier>() is TntCarrier t && t.IsExploding)
@@ -93,6 +97,8 @@ public class UnitDeathHandler : MonoBehaviour, IUndoAware
         // 🔹 Animacja śmierci (prototyp) – tylko gdy przyczyna jest z tej samej klatki.
         //    Przy walce wręcz kawałki lądują na polu resztek.
         DeathCause cause = pendingCauseFrame == Time.frameCount ? pendingCause : DeathCause.Other;
+        UnitVoice.Died(this, cause, attackedFrame == Time.frameCount || cause == DeathCause.Explosion);
+        if (CompareTag("Enemy") && attackedFrame == Time.frameCount) UnitVoice.EnemyKilled(lastAttacker);
         var tlm = TileLogicManager.Instance;
 
         // Śmierć na polu zabijającym: animacja i pole śmierci tam, gdzie jednostka faktycznie zginęła.

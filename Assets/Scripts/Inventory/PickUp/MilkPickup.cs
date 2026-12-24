@@ -25,6 +25,7 @@ public class MilkPickup : GridPickupBase
 
         if (unit.TryGetComponent<GridMoverAnimatorDriver>(out var visuals))
             visuals.PlayMilkPickup();
+        UnitVoice.MilkTaken(inv);
 
         // Leczenie trwa tylko podczas wypijania zawartości (klatki 10–18 / 20 fps).
         int amount = Mathf.Min(Mathf.Max(0, healAmount), health.MaxHP - health.CurrentHP);

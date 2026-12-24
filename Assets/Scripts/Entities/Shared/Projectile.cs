@@ -20,7 +20,8 @@ public static class Projectile
         return (Vector2Int)tl.groundTilemap.WorldToCell(t.position);
     }
 
-    public static void Launch(GameObject shooter, Vector2Int targetTile, int damage, RangedAbility ability)
+    public static void Launch(GameObject shooter, Vector2Int targetTile, int damage, RangedAbility ability,
+        bool slingshot = false)
     {
         var tl = TileLogicManager.Instance;
         if (tl == null || tl.groundTilemap == null || shooter == null || ability == null) return;
@@ -34,7 +35,8 @@ public static class Projectile
 
         ProtoFx.Host.StartCoroutine(Fly(new FlyState
         {
-            shooter = shooter, from = from, to = to, targetTile = targetTile, dir = dir, damage = damage, ab = ability
+            shooter = shooter, from = from, to = to, targetTile = targetTile, dir = dir, damage = damage, ab = ability,
+            slingshot = slingshot
         }));
     }
 
@@ -46,6 +48,7 @@ public static class Projectile
         public Vector2Int targetTile, dir;
         public int damage;
         public RangedAbility ab;
+        public bool slingshot;
         public float t;              // czas lotu do tej pory
     }
 
@@ -84,10 +87,17 @@ public static class Projectile
             proj = Object.Instantiate(ab.projectilePrefab, from, Quaternion.identity);
             GameHistory.RegisterFx(proj);
         }
-        else proj = MakePrototype(ab, from, out shadow);
+        else proj = MakePrototype(ab, from, out shadow, s.slingshot);
+
+        Vector3 muzzle = s.slingshot ? (Vector3)ActionMotion55.SlingshotMuzzle(dir) : Vector3.zero;
+        if (s.slingshot && s.t <= 0f && proj != null)
+        {
+            proj.transform.position = from + muzzle;
+            yield return null;
+        }
 
         bool faceDirection = custom ? ab.rotateToDirection : look == RangedAbility.ProtoLook.Rocket;
-        bool spin = !custom && look != RangedAbility.ProtoLook.Rocket && look != RangedAbility.ProtoLook.Balloon;
+        bool spin = !s.slingshot && !custom && look != RangedAbility.ProtoLook.Rocket && look != RangedAbility.ProtoLook.Balloon;
         float spinSpeed = look == RangedAbility.ProtoLook.Dynamite ? 720f : 540f;
         bool smokeTrail = !custom && look == RangedAbility.ProtoLook.Rocket;
         float trailTimer = 0f;
@@ -109,7 +119,7 @@ public static class Projectile
             float k = Mathf.Clamp01(t / duration);
             Vector3 ground = Vector3.Lerp(from, to, k);
             float h = Mathf.Sin(k * Mathf.PI) * arc;
-            Vector3 pos = ground + new Vector3(0f, h, 0f);
+            Vector3 pos = ground + new Vector3(0f, h, 0f) + muzzle * (1f - k);
 
             if (proj != null)
             {
@@ -329,7 +339,7 @@ public static class Projectile
     //  Wygląd prototypowy
     // ==================================================================
 
-    private static GameObject MakePrototype(RangedAbility ab, Vector3 from, out GameObject shadow)
+    private static GameObject MakePrototype(RangedAbility ab, Vector3 from, out GameObject shadow, bool slingshot)
     {
         GameObject proj;
         switch (ab.prototypeLook)
@@ -363,6 +373,12 @@ public static class Projectile
             }
             default:
             {
+                var sprite = slingshot ? Resources.Load<Sprite>("ActionMotion55/SlingshotStone") : null;
+                if (sprite != null)
+                {
+                    proj = ProtoFx.Make("SlingStone", sprite, from, Vector3.one, Color.white, 2000).gameObject;
+                    break;
+                }
                 var b = ProtoFx.Make("SlingStone", ProtoFx.Dot, from, Vector3.one * 0.2f, ab.projectileColor, 2000);
                 proj = b.gameObject;
                 ProtoFx.Make("Shine", ProtoFx.Dot, new Vector3(-0.15f, 0.15f, 0f), Vector3.one * 0.35f,

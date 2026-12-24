@@ -14,17 +14,53 @@ public class QuestCarrier : MonoBehaviour, IUndoAware
     public Sprite CarriedIcon { get; private set; }
 
     private QuestPickupBase held;
+    private GeneralTitMapDelivery mapDelivery;
+    public bool IsDeliveringMap => mapDelivery != null && mapDelivery.IsHolding(this);
+
+    internal void SetMapDelivery(GeneralTitMapDelivery delivery)
+    {
+        mapDelivery = delivery;
+        if (markerImage != null) DrawMarker();
+    }
     private Health health;
     [UndoIgnore] private GameObject marker;   // mała ikona nad żołnierzem (odtwarzana ze stanu po cofnięciu)
+    [UndoIgnore] private SpriteRenderer markerImage;
+    [UndoIgnore] private float markerScale = 1f;
+    [UndoIgnore] private float markerShown = 1f;   // 0 = niewidoczna, 1 = w pełni widoczna
+    [UndoIgnore] private GridMoverAnimatorDriver visuals;
+
+    private const float MarkerFadeSeconds = 0.5f;   // jak długo ikona się pojawia
 
     private void Awake()
     {
         health = GetComponent<Health>();
         if (health != null) health.OnDied += HandleDied;
+        visuals = GetComponent<GridMoverAnimatorDriver>();
+    }
+
+    /// <summary>Ikona czeka na koniec animacji podnoszenia (albo jej przerwanie), a potem stopniowo się pojawia.</summary>
+    private void Update()
+    {
+        if (markerImage == null || markerShown >= 1f) return;
+        if (markerShown <= 0f && visuals != null && visuals.IsPlayingPickup) return;
+        markerShown = Mathf.Min(1f, markerShown + Time.deltaTime / MarkerFadeSeconds);
+        DrawMarker();
+    }
+
+    private void DrawMarker()
+    {
+        if (markerImage == null) return;
+        float k = Mathf.SmoothStep(0f, 1f, markerShown);
+        markerImage.color = new Color(1f, 1f, 1f, IsDeliveringMap ? 0f : k);
+        markerImage.transform.localScale = Vector3.one * (markerScale * Mathf.Lerp(0.6f, 1f, k));
     }
 
     private void OnEnable() { if (!All.Contains(this)) All.Add(this); }
-    private void OnDisable() { All.Remove(this); }
+    private void OnDisable()
+    {
+        if (!GameHistory.IsRestoring && mapDelivery != null) mapDelivery.Cancel();
+        All.Remove(this);
+    }
 
     private void OnDestroy()
     {
@@ -44,7 +80,7 @@ public class QuestCarrier : MonoBehaviour, IUndoAware
         CarriedIcon = pickup.Icon;
         pickup.gameObject.SetActive(false);   // znika z mapy, ale nie jest niszczony
 
-        ShowMarker();
+        ShowMarker(gradually: true);
     }
 
     /// <summary>Niesiony przedmiot – kawałek mapy albo kod (null = nic).</summary>
@@ -53,6 +89,7 @@ public class QuestCarrier : MonoBehaviour, IUndoAware
     /// <summary>Oddaje niesiony przedmiot (bez kładzenia go na mapę) – do zamiany albo przekazania.</summary>
     public QuestPickupBase Release()
     {
+        if (IsDeliveringMap) return null;
         var p = held;
         Clear();
         return p;
@@ -61,7 +98,7 @@ public class QuestCarrier : MonoBehaviour, IUndoAware
     /// <summary>Odkłada niesiony przedmiot na pole (albo najbliższe wolne). Wołane przez „Odłóż” w plecaku.</summary>
     public bool DropAt(Vector2Int preferred)
     {
-        if (held == null) return false;
+        if (held == null || IsDeliveringMap) return false;
         var p = Release();
         PlaceOnMap(p, preferred, gameObject);
         return true;
@@ -70,7 +107,7 @@ public class QuestCarrier : MonoBehaviour, IUndoAware
     /// <summary>Przekazuje niesiony przedmiot innemu żołnierzowi (z pustym miejscem na mapę).</summary>
     public bool GiveTo(QuestCarrier other)
     {
-        if (held == null || other == null || other == this || other.Carried != QuestItem.None || !other.IsAlive) return false;
+        if (held == null || IsDeliveringMap || other == null || other.IsDeliveringMap || other == this || other.Carried != QuestItem.None || !other.IsAlive) return false;
         other.Take(Release());
         return true;
     }
@@ -89,10 +126,20 @@ public class QuestCarrier : MonoBehaviour, IUndoAware
     /// <summary>Oddanie przedmiotu generałowi Titowi.</summary>
     public void DeliverTo(Transform receiver)
     {
+        if (Carried == QuestItem.MapPiece && receiver != null &&
+            receiver.TryGetComponent<GeneralTitMapDelivery>(out var delivery) && delivery.TryBegin(this))
+            return;
+        if (Carried == QuestItem.MapPiece) UnitVoice.MapPieceDelivered(this);
+        CompleteMapDelivery(receiver);
+    }
+
+    internal void CompleteMapDelivery(Transform receiver)
+    {
         if (Carried == QuestItem.None) return;
 
+        bool deliveredMap = Carried == QuestItem.MapPiece;
         var goals = StageGoals.Instance;
-        if (Carried == QuestItem.MapPiece)
+        if (deliveredMap)
         {
             goals.MapPieceDelivered();
             GameHud.Toast(goals.StageCompleted
@@ -110,10 +157,13 @@ public class QuestCarrier : MonoBehaviour, IUndoAware
 
         if (held != null) GameHistory.Retire(held.gameObject);   // „Cofnij” może przywrócić niesiony przedmiot
         Clear();
+        if (deliveredMap && TryGetComponent<GridMoverAnimatorDriver>(out var visuals))
+            visuals.PlayMapVictory();
     }
 
     private void HandleDied()
     {
+        if (mapDelivery != null) mapDelivery.Cancel();
         if (Carried == QuestItem.None || held == null) { Clear(); return; }
 
         // gdzie przedmiot ląduje: pole śmierci, jeśli da się na nim stać; inaczej wraca na swoje miejsce
@@ -152,7 +202,7 @@ public class QuestCarrier : MonoBehaviour, IUndoAware
     {
         if (Carried != QuestItem.None && CarriedIcon != null)
         {
-            ShowMarker();
+            ShowMarker(gradually: false);
         }
         else if (marker != null)
         {
@@ -162,7 +212,7 @@ public class QuestCarrier : MonoBehaviour, IUndoAware
     }
 
     /// <summary>Prototyp: mała ikona niesionego przedmiotu przy żołnierzu.</summary>
-    private void ShowMarker()
+    private void ShowMarker(bool gradually)
     {
         if (marker != null) Destroy(marker);
         if (CarriedIcon == null) return;
@@ -172,12 +222,16 @@ public class QuestCarrier : MonoBehaviour, IUndoAware
         marker.transform.localPosition = new Vector3(0.32f, 0.38f, 0f);
 
         float size = Mathf.Max(CarriedIcon.bounds.size.x, CarriedIcon.bounds.size.y);
-        marker.transform.localScale = Vector3.one * (size > 0.001f ? 0.38f / size : 1f);
+        markerScale = size > 0.001f ? 0.38f / size : 1f;
 
         var sr = marker.AddComponent<SpriteRenderer>();
         sr.sprite = CarriedIcon;
         sr.sortingLayerName = "Units";
         var body = GetComponent<SpriteRenderer>();
         sr.sortingOrder = body != null ? body.sortingOrder + 3 : 3;
+
+        markerImage = sr;
+        markerShown = gradually ? 0f : 1f;
+        DrawMarker();
     }
 }

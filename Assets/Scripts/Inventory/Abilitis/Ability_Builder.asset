@@ -13,5 +13,5 @@ MonoBehaviour:
   m_Name: Ability_Builder
   m_EditorClassIdentifier: Assembly-CSharp::BuilderAbility
   wallTile: {fileID: 11400000, guid: 594aaa3484164afda88f6ff41ef390dc, type: 2}
-  secondsPerBuild: 1
+  secondsPerBuild: 7
   secondsPerDig: 2

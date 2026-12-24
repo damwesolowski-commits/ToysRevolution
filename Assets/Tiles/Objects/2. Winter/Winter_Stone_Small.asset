@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fc4c7108090e4e398cf49890382e9bf3, type: 3}
+  m_Name: Winter_Stone_Small
+  m_EditorClassIdentifier: Assembly-CSharp::ForestStoneTile
+  m_DefaultSprite: {fileID: 21300000, guid: d1533613a43c427681728729247f9032, type: 3}
+  m_DefaultGameObject: {fileID: 0}
+  m_DefaultColliderType: 2
+  m_TilingRules: []
+  variants:
+  - {fileID: 21300000, guid: d1533613a43c427681728729247f9032, type: 3}
+  - {fileID: 21300000, guid: 0608895de210439d997b161eaf9fa1cc, type: 3}
+  - {fileID: 21300000, guid: 20f41b06fecb44de8f86ed26aebf45e5, type: 3}
+  - {fileID: 21300000, guid: bfcb307f04b44d4da4e35970529e58b7, type: 3}
+  - {fileID: 21300000, guid: d3318c4d99c2404e93961e04364d1340, type: 3}
+  - {fileID: 21300000, guid: fc361766268c4369b1feaee58b95d53d, type: 3}
+  - {fileID: 21300000, guid: 1324c9ab0fb94f3a857cbbaada5d185c, type: 3}
+  - {fileID: 21300000, guid: f289ae4ced204d75b869c370c17a9218, type: 3}

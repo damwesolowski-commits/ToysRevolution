@@ -510,7 +510,7 @@ public sealed class MapTerrain
     /// </summary>
     public bool ApplyHeight(MapModel m, Vector2Int c, MapHeights map)
     {
-        if (!m.InBounds(c)) return false;
+        if (!m.InBounds(c) || !MapTerrains.AppliesToWorld(this, m.Data.world)) return false;
         heights = map;
         bool changed = false;
         string current = m.GetTile(layer, c);
@@ -600,7 +600,7 @@ public sealed class MapTerrain
     /// <summary>Dobiera kafelek na polu terenu do sąsiadów. Zwraca true, gdy pole się zmieniło.</summary>
     public bool Fit(MapModel m, Vector2Int c)
     {
-        if (!m.InBounds(c) || !Member(m, c)) return false;
+        if (!m.InBounds(c) || !MapTerrains.AppliesToWorld(this, m.Data.world) || !Member(m, c)) return false;
         string current = m.GetTile(layer, c);
         if (height)
         {
@@ -636,6 +636,7 @@ public sealed class MapTerrain
         first = Vector2Int.zero;
         firstShape = 0;
         int n = 0;
+        if (!MapTerrains.AppliesToWorld(this, m.Data.world)) return 0;
         if (height) ComputeHeights(m);
         string path = overlay ? baseLayer : layer;
         foreach (var l in m.Data.layers)
@@ -713,6 +714,16 @@ public sealed class MapHeights
 public static class MapTerrains
 {
     public const string IdPrefix = "auto:";
+    private const string ForestChasmId = IdPrefix + "Forest_Chasm";
+    private const string WinterChasmId = IdPrefix + "Winter_Chasm";
+    private const string ForestWaterId = IdPrefix + "Forest_ChasmWater";
+    private const string WinterWaterId = IdPrefix + "Winter_ChasmWater";
+    private const string WinterIceShoreName = "Winter_Ice_Shore";
+    private const string WinterIceShoreId = IdPrefix + WinterIceShoreName;
+    private const string ForestRoadId = IdPrefix + "Forest_Road";
+    private const string WinterRoadId = IdPrefix + "Winter_Road";
+    private const string ForestCliffId = IdPrefix + "Forest_Cliff";
+    private const string WinterCliffId = IdPrefix + "Winter_Cliff";
 
     /// <summary>Warstwy z danymi samego edytora (gra ich nie rysuje i o nich nie ostrzega) mają ścieżkę zaczynającą się tak.</summary>
     public const string EditorLayerPrefix = "Editor/";
@@ -756,6 +767,7 @@ public static class MapTerrains
         new Rule { marker = "_ChasmWater_", name = "Woda", overlay = true, baseName = "Water" },
         new Rule { marker = "_Chasm_", name = "Przepaść", overlay = true, baseName = "Chasm" },
         new Rule { marker = "_Cliff_", name = "Klif", height = true },
+        new Rule { marker = "_Ice_Shore_", name = "Lód", overlay = true, baseName = "Slippery_Tile_Ice" },
     };
 
     /// <summary>Czy kafelek to środek schodów któregoś klifu (kafelek „B”, po którym się chodzi).</summary>
@@ -827,6 +839,17 @@ public static class MapTerrains
     /// <summary>Czy kafelek jest nakładką brzegu któregoś terenu.</summary>
     public static bool IsOverlayTile(string key) { return key != null && overlayTiles.ContainsKey(key); }
 
+    /// <summary>Czy to klif krainy Zima (śnieżne ikony „Podnieś teren” i „Obniż teren”).</summary>
+    public static bool IsWinterCliff(MapTerrain terrain) { return terrain != null && terrain.id == WinterCliffId; }
+
+    /// <summary>Podłoże automatyczne używa wariantów drogi, przepaści i klifu właściwych dla krainy.</summary>
+    public static bool AppliesToWorld(MapTerrain terrain, int world)
+    {
+        int own = WorldAssetPath.WorldOfName(terrain.id.Substring(IdPrefix.Length));
+        if (own >= 0) return own == Mathf.Max(0, world);   // zestaw krainy tylko w niej (Damian, 23.12.2026)
+        return true;
+    }
+
     /// <summary>
     /// Szuka zestawów wśród kafelków palety i zwraca elementy palety dla znalezionych terenów
     /// (wołane przez MapElements.Build, zanim paleta zostanie posortowana).
@@ -851,16 +874,20 @@ public static class MapTerrains
                 int end = at + rule.marker.Length;
                 if (!rule.marker.EndsWith("_", StringComparison.Ordinal) && end < last.Length && last[end] != '_') continue;
 
-                string id = IdPrefix + last.Substring(0, at) + rule.marker.TrimEnd('_');
+                string biome = last.Substring(0, at);
+                string id = IdPrefix + biome + rule.marker.TrimEnd('_');
                 MapTerrain t;
                 if (!byId.TryGetValue(id, out t))
                 {
                     t = new MapTerrain { id = id, name = rule.name, overlay = rule.overlay, height = rule.height, layer = e.layer, order = r };
                     if (rule.overlay)
                     {
-                        MapElement b = null;
+                        MapElement b = null;   // najpierw kafelek krainy (np. „Winter_Water”), potem wspólny
                         foreach (var x in tiles)
-                            if (x != null && x.isTile && MapElements.FileName(x.key) == rule.baseName) { b = x; break; }
+                            if (x != null && x.isTile && MapElements.FileName(x.key) == biome + "_" + rule.baseName) { b = x; break; }
+                        if (b == null)
+                            foreach (var x in tiles)
+                                if (x != null && x.isTile && MapElements.FileName(x.key) == rule.baseName) { b = x; break; }
                         if (b == null) break;   // nie ma kafelka bazowego (np. wody) – brzegi zostają tylko do ręcznego kładzenia
                         t.baseKey = b.key;
                         t.baseLayer = b.layer;
@@ -868,7 +895,8 @@ public static class MapTerrains
                     byId[id] = t;
                     all.Add(t);
                     perRule[r]++;
-                    if (perRule[r] > 1) t.name = rule.name + " – " + last.Substring(0, at);
+                    // Zima ma te same nazwy co Las – paleta pokazuje tylko teren krainy etapu (Damian, 22.12.2026)
+                    if (WorldAssetPath.WorldOfName(biome + "_") < 0 && perRule[r] > 1) t.name = rule.name + " – " + biome;
                 }
                 t.Add(e.key);
                 if (t.overlay) overlayTiles[e.key] = t;
@@ -1002,6 +1030,7 @@ public static class MapTerrains
         bool flip = false;
         try { flip = ReadsUpsideDown(); }
         catch (Exception ex) { Debug.LogWarning("[Edytor] Sprawdzenie odczytu obrazków: " + ex.Message); }
+        var forestTerrainShapes = new Dictionary<string, int>(StringComparer.Ordinal);
         foreach (var t in all)
         {
             t.ClearShapes();
@@ -1009,6 +1038,17 @@ public static class MapTerrains
             foreach (string key in t.keys)
             {
                 int shape = -1;
+                // Brzegi lodu używają tej samej numeracji kształtów co brzegi wody.
+                string template = null;
+                if (t.id == WinterIceShoreId)
+                    template = "ChasmWater_" + MapElements.FileName(key).Substring(WinterIceShoreName.Length + 1);
+                else if (t.id == WinterChasmId || t.id == WinterWaterId || t.id == WinterRoadId)
+                    template = MapElements.FileName(key).Substring("Winter_".Length);
+                if (template != null && forestTerrainShapes.TryGetValue(template, out shape))
+                {
+                    t.SetShape(key, shape);
+                    continue;
+                }
                 if (t.height)
                 {
                     string last = MapElements.FileName(key);
@@ -1026,13 +1066,15 @@ public static class MapTerrains
                 catch (Exception ex) { Debug.LogWarning("[Edytor] Obrazek kafelka „" + key + "”: " + ex.Message); }
                 if (shape < 0) { unknown++; continue; }
                 t.SetShape(key, shape);
+                if (t.id == ForestChasmId || t.id == ForestWaterId || t.id == ForestRoadId)
+                    forestTerrainShapes[MapElements.FileName(key).Substring("Forest_".Length)] = shape;
             }
             if (!t.overlay && t.Exact(0) != null && elements != null)
                 foreach (var e in elements)
                     if (e != null && e.terrain == t) e.key = t.Exact(0);
 
             int full = t.overlay ? 46 : 47;
-            Debug.Log("[Edytor] Teren „" + t.name + "”: kafelków " + t.keys.Count + ", rozpoznanych kształtów " + t.ShapeCount +
+            Debug.Log("[Edytor] Teren „" + t.name + "” (" + t.id.Substring(IdPrefix.Length) + "): kafelków " + t.keys.Count + ", rozpoznanych kształtów " + t.ShapeCount +
                       (t.height ? " (z nazw kafelków)" : " z " + full) + (unknown > 0 ? ", nierozpoznanych: " + unknown : "") + ".");
         }
     }

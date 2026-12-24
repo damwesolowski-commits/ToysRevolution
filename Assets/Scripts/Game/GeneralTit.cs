@@ -11,6 +11,9 @@ public class GeneralTit : MonoBehaviour
     public int deliverDistanceTiles = 1;
 
     private float timer;
+    private GeneralTitFort fort;
+
+    private void Awake() => fort = GetComponent<GeneralTitFort>();
 
     private void Update()
     {
@@ -28,7 +31,10 @@ public class GeneralTit : MonoBehaviour
             if (c == null || c.Carried == QuestItem.None || !c.IsAlive) continue;
 
             Vector2Int t = Projectile.TileOf(c.transform);
-            if (Mathf.Max(Mathf.Abs(t.x - me.x), Mathf.Abs(t.y - me.y)) <= deliverDistanceTiles)
+            bool atTable = fort != null
+                ? fort.CanReceiveFrom(c.transform)
+                : Mathf.Max(Mathf.Abs(t.x - me.x), Mathf.Abs(t.y - me.y)) <= deliverDistanceTiles;
+            if (atTable)
                 c.DeliverTo(transform);
         }
     }

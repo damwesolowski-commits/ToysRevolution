@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 
 public class PlayerMeleeAttack : MonoBehaviour, IUndoAware
 {
@@ -29,6 +29,7 @@ public class PlayerMeleeAttack : MonoBehaviour, IUndoAware
     private UnitEffects unitEffects;
     private GridMoverAnimatorDriver animatorDriver;
     [UndoIgnore] private bool windingUp;
+    [UndoIgnore] private bool windingUpItem;
     [UndoIgnore] private WeaponConfig windingUpWeapon;
     [UndoIgnore] private float strikeImpactAt;
     [UndoIgnore] private Vector2Int strikeDirection;
@@ -144,7 +145,7 @@ public class PlayerMeleeAttack : MonoBehaviour, IUndoAware
         if (windingUp)
         {
             if (windingUpWeapon != weapon || direction != strikeDirection ||
-                !reacted || HasPendingItem() || (gridMover != null && gridMover.IsMoving()))
+                !reacted || HasPendingItem() != windingUpItem || (gridMover != null && gridMover.IsMoving()))
             {
                 CancelWindup();
                 return;
@@ -154,7 +155,8 @@ public class PlayerMeleeAttack : MonoBehaviour, IUndoAware
             {
                 windingUp = false;
                 bool overheadImpact = false;
-                if (weapon == null) overheadImpact = animatorDriver.ShowFistImpact();
+                if (windingUpItem) animatorDriver.ShowWeaponImpact();
+                else if (weapon == null) overheadImpact = animatorDriver.ShowFistImpact();
                 else animatorDriver.ShowWeaponImpact();
                 DoAttack(swingAnimated: true, overheadImpact: overheadImpact);
             }
@@ -162,8 +164,7 @@ public class PlayerMeleeAttack : MonoBehaviour, IUndoAware
         }
 
         if (Time.time < lastAttackTime + finalCooldown || !reacted) return;
-        if ((weapon == null || weapon.HasAbility<PickaxeAbility>() || UnitMotion55.HasEquippedAttackArt(weapon)) &&
-            !HasPendingItem())
+        if (HasPendingItem() || weapon == null || weapon.HasAbility<PickaxeAbility>() || UnitMotion55.HasEquippedAttackArt(weapon))
         {
             if (gridMover != null && gridMover.IsMoving()) return;
             if (animatorDriver == null) animatorDriver = GetComponent<GridMoverAnimatorDriver>();
@@ -171,12 +172,15 @@ public class PlayerMeleeAttack : MonoBehaviour, IUndoAware
             {
                 animatorDriver.FaceDirection(direction);
                 float windup;
-                bool started = weapon == null ? animatorDriver.BeginFistSwing(out windup) :
+                bool usingItem = HasPendingItem();
+                bool started = usingItem ? animatorDriver.BeginItemUse(out windup) :
+                    weapon == null ? animatorDriver.BeginFistSwing(out windup) :
                     animatorDriver.BeginWeaponSwing(weapon, out windup);
                 if (started)
                 {
                     windingUp = true;
                     windingUpWeapon = weapon;
+                    windingUpItem = usingItem;
                     strikeDirection = direction;
                     strikeImpactAt = Time.time + windup;
                     return;
@@ -196,7 +200,8 @@ public class PlayerMeleeAttack : MonoBehaviour, IUndoAware
     {
         if (!windingUp) return;
         windingUp = false;
-        if (windingUpWeapon == null) animatorDriver?.CancelFistSwing();
+        if (windingUpItem) animatorDriver?.CancelPickaxeSwing();
+        else if (windingUpWeapon == null) animatorDriver?.CancelFistSwing();
         else animatorDriver?.CancelPickaxeSwing();
         windingUpWeapon = null;
     }
@@ -221,6 +226,12 @@ public class PlayerMeleeAttack : MonoBehaviour, IUndoAware
     /// </summary>
     public void StartCombat(Transform target, bool allowChase)
     {
+        var builder = GetComponent<BuilderBuilder>();
+        if (builder != null)
+        {
+            if (builder.IsRecoveringWall) return;
+            if (builder.IsBuilding) builder.Cancel();
+        }
         if (target == null) return;
 
         // 🧨 z beczką TNT nie walczymy wręcz (atak TNT obsługuje TntCarrier)

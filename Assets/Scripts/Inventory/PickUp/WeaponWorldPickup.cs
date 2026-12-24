@@ -3,6 +3,7 @@ using UnityEngine;
 public class WeaponWorldPickup : GridPickupBase
 {
     [SerializeField] private WeaponConfig weapon;
+    public WeaponConfig Weapon => weapon;
     [SerializeField] private SpriteRenderer sr;
     [SerializeField] private Sprite worldSprite;
 
@@ -27,6 +28,7 @@ public class WeaponWorldPickup : GridPickupBase
         {
             if (unit.CompareTag("Player") && unit.TryGetComponent<GridMoverAnimatorDriver>(out var driver))
                 driver.PlayWeaponPickup(weapon, sr);
+            UnitVoice.WeaponTaken(unit.transform);
 
             GameHistory.Retire(gameObject);   // znika z gry, ale „Cofnij” może ją przywrócić
             return true;

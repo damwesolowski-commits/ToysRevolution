@@ -15,6 +15,9 @@ public abstract class QuestPickupBase : GridPickupBase
     /// <summary>Miejsce, w którym przedmiot leżał na początku etapu.</summary>
     public Vector3 HomePosition { get; private set; }
 
+    [Tooltip("Symbol w plecaku, na portrecie i przy żołnierzu. Puste = obrazek z mapy.")]
+    [UndoIgnore] [SerializeField] private Sprite symbol;
+
     private bool initialized;
     private bool foundCounted;
 
@@ -40,7 +43,11 @@ public abstract class QuestPickupBase : GridPickupBase
     protected abstract void OnRegisterGoal();
     protected abstract void OnFirstFound();
 
-    public Sprite Icon
+    /// <summary>Symbol przedmiotu (plecak, portret, kursor); bez symbolu – obrazek z mapy.</summary>
+    public Sprite Icon => symbol != null ? symbol : WorldSprite;
+
+    /// <summary>Obrazek przedmiotu leżącego na mapie.</summary>
+    public Sprite WorldSprite
     {
         get
         {
@@ -76,6 +83,8 @@ public abstract class QuestPickupBase : GridPickupBase
         // (zajęte → najbliższe wolne pole obok)
         QuestPickupBase old = carrier.Carried != QuestItem.None ? carrier.Release() : null;
         if (oldItem != null) inv.ClearItem();
+        if (Kind == QuestItem.MapPiece) UnitVoice.MapPieceTaken(carrier);
+        else if (Kind == QuestItem.SecretCode) UnitVoice.SecretCodeTaken(carrier);
         carrier.Take(this);   // ten przedmiot znika z pola – pole jest wolne dla odłożonej rzeczy
 
         var gm = unit.GetComponent<GridMover>();
@@ -88,7 +97,7 @@ public abstract class QuestPickupBase : GridPickupBase
             if (Kind == QuestItem.MapPiece)
                 visuals.PlayMapPiecePickup();
             else if (Kind == QuestItem.SecretCode)
-                visuals.PlayEnvelopePickup(Icon);
+                visuals.PlayEnvelopePickup(WorldSprite);
         }
 
         return true;

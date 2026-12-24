@@ -67,6 +67,19 @@ public class CyclicDeathTile : MonoBehaviour, IUndoAware
     private int phase;              // 0 = opóźnienie startu, 1 = spokój, 2 = ostatnia sekunda spokoju, 3 = pole zabija
     private float phaseRemaining;   // ile zostało do końca fazy
 
+    private bool hasErupted;        // był już co najmniej jeden wybuch (wygląd: opadanie wody po wybuchu)
+
+    // --- dla wyglądu (GeyserVisual): gdzie jesteśmy w cyklu ---
+    /// <summary>Pole właśnie zabija.</summary>
+    public bool IsErupting => isActive;
+    /// <summary>Ile sekund trwa już wybuch.</summary>
+    public float EruptionElapsed => Mathf.Max(0f, activeTime - phaseRemaining);
+    /// <summary>Ile sekund zostało do wybuchu (w czasie opóźnienia startu – bardzo dużo).</summary>
+    public float TimeToEruption => phase == 1 ? phaseRemaining + 1f : phase == 2 ? phaseRemaining : float.MaxValue;
+    /// <summary>Ile sekund minęło od końca ostatniego wybuchu (przed pierwszym – bardzo dużo).</summary>
+    public float TimeSinceEruption => hasErupted && (phase == 1 || phase == 2)
+        ? Mathf.Max(0f, inactiveTime - TimeToEruption) : float.MaxValue;
+
     private IEnumerator CycleRoutine()
     {
         while (true)
@@ -106,6 +119,7 @@ public class CyclicDeathTile : MonoBehaviour, IUndoAware
             {
                 // 🔥 Faza aktywna (zabójcza)
                 SetActiveState(true);
+                hasErupted = true;
                 phase = 3;
                 next = activeTime;
             }

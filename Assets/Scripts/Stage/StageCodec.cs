@@ -111,6 +111,7 @@ public static class StageCodec
     public sealed class Context
     {
         public StageCatalog catalog;
+        public int world = -1;
 
         /// <summary>Obiekt, którego ustawienia czytamy / ustawiamy (odwołania do jego podobiektów to „$self”).</summary>
         public Transform selfRoot;
@@ -474,7 +475,7 @@ public static class StageCodec
         if (d.TryGetValue("$asset", out v))
         {
             string key = v as string;
-            var asset = c.catalog != null ? c.catalog.Find(key) : null;
+            var asset = c.catalog != null ? c.catalog.FindForWorld(key, c.world, type) : null;
             if (asset == null) { c.Warn("brak zasobu „" + key + "” w katalogu"); return null; }
             var assetGo = asset as GameObject;
             if (assetGo == null) return type.IsInstanceOfType(asset) ? asset : MismatchedAsset(asset, type, c);

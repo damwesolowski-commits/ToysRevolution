@@ -147,6 +147,8 @@ public sealed partial class MapEditor : MonoBehaviour
         RestoreSession();
         model = m;
         MapEditorSession.Model = m;
+        MapElements.FitToWorld(m.Data);
+        MapObjects.SetWorld(m.Data.world);
         view.Bind(m);
 
         BuildUi();
@@ -248,6 +250,7 @@ public sealed partial class MapEditor : MonoBehaviour
         view.UpdateHighlight();
         CheckTileSelection();
         UpdateTeleChain();
+        UpdateTimePreview();
         view.SetSelection(selected != null || tileSelected,
                           selected != null ? MapModel.CellOf(selected.position) : tileSelected ? tileCell : Vector2Int.zero);
         SaveSession();
@@ -479,6 +482,8 @@ public sealed partial class MapEditor : MonoBehaviour
         mode = Mode.None;
         model = m;
         MapEditorSession.Model = m;
+        MapElements.FitToWorld(m.Data);
+        MapObjects.SetWorld(m.Data.world);
         view.Bind(m);
         FrameStage();
         RefreshAll();

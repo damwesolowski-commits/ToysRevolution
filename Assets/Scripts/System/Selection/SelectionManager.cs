@@ -116,6 +116,8 @@ public class SelectionManager : MonoBehaviour
                     DeselectAll(); // CZYSZCZENIE TYLKO PRZED selekcją boxem
 
                 SelectUnitsInCellsRect(dragStartCell, dragEndCell);
+                // odzywa się jeden z zaznaczonych żołnierzy
+                if (selectedUnits.Count > 0) UnitVoice.Selected(selectedUnits[0]);
                 // opcjonalnie „pewniak”:
                 // ForceIncludeStartCellUnit();
 
@@ -169,6 +171,7 @@ public class SelectionManager : MonoBehaviour
         //}
 
         bool shift = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
+        bool wasSelected = clicked.IsSelected;   // klik w już zaznaczonego żołnierza otwiera plecak – bez kwestii
 
         if (shift)
         {
@@ -192,6 +195,8 @@ public class SelectionManager : MonoBehaviour
             clicked.SetSelected(true);
             selectedUnits.Add(clicked);
         }
+
+        if (!wasSelected && clicked.IsSelected) UnitVoice.Selected(clicked);
     }
 
     private SelectableHighlight PickTopmostSelectable(Collider2D[] hits)
